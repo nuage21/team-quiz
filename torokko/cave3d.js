@@ -1,0 +1,298 @@
+// 洞窟の背景を3Dで描く（WebGL）。使えない端末では null を返し、平面の絵のままにする。
+// 岩肌・砂利・レール・枕木・柱・たいまつを、光と影を計算して描く。
+window.Cave3D = (function () {
+  const FRAG = `
+precision highp float;
+uniform vec2 uR; uniform float uT;
+uniform vec3 uPos; uniform vec3 uAng;
+uniform vec2 uGlow; uniform vec2 uBar;
+
+float h1(vec3 p){ p=fract(p*0.3183099+0.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float noise(vec3 x){ vec3 i=floor(x); vec3 f=fract(x); f=f*f*(3.0-2.0*f);
+  return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float fbm3(vec3 p){ float s=0.5*noise(p); p=p*2.03+vec3(1.7,9.2,3.1); s+=0.25*noise(p); p=p*2.01+vec3(4.1,2.3,7.7); s+=0.125*noise(p); return s/0.875; }
+float fbm5(vec3 p){ float a=0.5,s=0.0; for(int i=0;i<5;i++){ s+=a*noise(p); p=p*2.02+vec3(1.7,9.2,3.1); a*=0.5; } return s; }
+float smin(float a,float b,float k){ float h=clamp(0.5+0.5*(b-a)/k,0.0,1.0); return mix(b,a,h)-k*h*(1.0-h); }
+float box(vec3 p, vec3 b){ vec3 q=abs(p)-b; return length(max(q,0.0))+min(max(q.x,max(q.y,q.z)),0.0); }
+
+const vec2 SL=vec2(-2.05,9.2); const vec2 DL=vec2(-0.26,0.9656);
+const vec2 SR=vec2( 2.05,9.2); const vec2 DR=vec2( 0.26,0.9656);
+const vec3 FL=vec3(-3.3,2.62,8.95); const vec3 FR=vec3(3.3,2.62,8.95);
+
+float tunnel(vec3 p, vec2 s, vec2 d){ vec2 q=p.xz-s; float al=dot(q,d); float pe=q.x*d.y-q.y*d.x;
+  return max(length(vec2(pe,(p.y-0.75)*0.95))-1.5,-al); }
+
+// 線路1本ぶん（2本のレールと枕木）。a→b の区間
+vec2 track(vec3 p, vec2 a, vec2 b, float inner, float tc){
+  vec2 ba=b-a; float L=length(ba); vec2 dn=ba/L; vec2 q=p.xz-a;
+  float t=dot(q,dn); float s=q.x*dn.y-q.y*dn.x; float e=max(max(-t,t-L),0.0);
+  vec2 rq=abs(vec2(abs(s)-0.5,p.y-0.1))-vec2(0.03,0.065);
+  float rail=max(length(max(rq,0.0))+min(max(rq.x,rq.y),0.0),e);
+  if(inner*s>0.0) rail=max(rail,tc-t);
+  float u=mod(t,0.62)-0.31;
+  float sl=max(box(vec3(u,p.y-0.035,s),vec3(0.1,0.04,0.78)),e);
+  return rail<sl ? vec2(rail,3.0) : vec2(sl,4.0);
+}
+
+vec2 map(vec3 p){
+  // 岩：大きな空洞と、奥の2つのトンネルをくり抜く
+  float m=max(length(vec2(p.x*0.8,p.y-1.1))-3.1,p.z-10.0);
+  m=max(m,-16.0-p.z);
+  float cav=smin(m,min(tunnel(p,SL,DL),tunnel(p,SR,DR)),0.5);
+  float rg=1.0-abs(2.0*noise(p*vec3(2.2,1.4,2.2))-1.0);
+  float rock=-cav+(fbm3(p*1.1)-0.5)*0.9+rg*rg*0.18+(noise(p*5.0)-0.5)*0.08;
+  vec2 r=vec2(rock*0.7,1.0);
+  float fl=p.y+(noise(p*9.0)-0.5)*0.03;
+  if(fl<r.x) r=vec2(fl,2.0);
+  if(p.y<0.4){
+    vec2 a=track(p,vec2(0.0,-16.0),vec2(0.0,4.0),0.0,0.0); if(a.x<r.x) r=a;
+    a=track(p,vec2(0.0,4.0),SL,1.0,1.15); if(a.x<r.x) r=a;
+    a=track(p,vec2(0.0,4.0),SR,-1.0,1.15); if(a.x<r.x) r=a;
+    a=track(p,SL,SL+DL*30.0,0.0,0.0); if(a.x<r.x) r=a;
+    a=track(p,SR,SR+DR*30.0,0.0,0.0); if(a.x<r.x) r=a;
+  }
+  // 石の柱（溝つき）とたいまつ
+  if(p.z>8.0 && p.z<11.0){
+    for(int i=0;i<3;i++){
+      float cx=i==0?-3.3:(i==1?0.0:3.3); float cz=i==1?9.55:9.35;
+      vec3 q=p-vec3(cx,0.0,cz); float an=atan(q.z,q.x);
+      float col=max(length(q.xz)-0.36-0.018*cos(an*14.0),q.y-3.3);
+      col=min(col,box(q-vec3(0.0,3.38,0.0),vec3(0.52,0.12,0.52)));
+      col=min(col,box(q-vec3(0.0,0.1,0.0),vec3(0.5,0.1,0.5)));
+      col+=(noise(p*6.0)-0.5)*0.03;
+      if(col<r.x) r=vec2(col,5.0);
+    }
+    for(int i=0;i<2;i++){
+      vec3 f=i==0?FL:FR; vec3 q=p-f+vec3(0.0,0.42,0.0);
+      float st=max(length(q.xz)-0.045,abs(q.y)-0.3);
+      float cup=max(length(q.xz-vec2(0.0,0.0))-0.11,abs(q.y-0.32)-0.07);
+      st=min(st,cup);
+      if(st<r.x) r=vec2(st,4.0);
+    }
+    // 行き止まりの板
+    for(int i=0;i<2;i++){
+      float on=i==0?uBar.x:uBar.y;
+      if(on>0.5){
+        vec2 s=i==0?SL:SR; vec2 d=i==0?DL:DR; vec2 q=p.xz-s;
+        float al=dot(q,d)-0.7; float pe=q.x*d.y-q.y*d.x;
+        vec3 l=vec3(pe,p.y-1.1,al);
+        float c1=cos(0.45),s1=sin(0.45);
+        float b1=box(vec3(c1*l.x-s1*l.y,s1*l.x+c1*l.y,l.z),vec3(1.5,0.13,0.05));
+        float b2=box(vec3(c1*l.x+s1*l.y,-s1*l.x+c1*l.y,l.z-0.06),vec3(1.5,0.13,0.05));
+        float b3=box(l-vec3(0.0,-0.55,0.03),vec3(1.4,0.12,0.05));
+        float bb=min(min(b1,b2),b3);
+        if(bb<r.x) r=vec2(bb,6.0);
+      }
+    }
+  }
+  return r;
+}
+
+vec3 calcN(vec3 p){ vec2 e=vec2(1.0,-1.0)*0.0025;
+  return normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x); }
+
+float shadow(vec3 ro, vec3 rd, float maxt){ float res=1.0,t=0.06;
+  for(int i=0;i<18;i++){ float h=map(ro+rd*t).x; res=min(res,9.0*h/t); t+=clamp(h,0.04,0.5); if(res<0.02||t>maxt) break; }
+  return clamp(res,0.0,1.0); }
+
+float ao(vec3 p, vec3 n){ float o=0.0,s=1.0; for(int i=1;i<=4;i++){ float h=0.07*float(i); o+=(h-map(p+n*h).x)*s; s*=0.7; } return clamp(1.0-2.2*o,0.0,1.0); }
+
+vec3 flick(vec3 f, float k){ return f+vec3(0.0,0.03*sin(uT*9.0+k),0.0); }
+float fpow(float k){ return 1.0+0.18*sin(uT*13.0+k)+0.12*sin(uT*23.0+k*2.0)+0.1*(noise(vec3(uT*6.0,k,0.0))-0.5); }
+
+vec3 light(vec3 p, vec3 n, vec3 rd, vec3 lp, vec3 lc, float spec, float shin){
+  vec3 l=lp-p; float d=length(l); l/=d;
+  float df=max(dot(n,l),0.0); if(df<=0.0) return vec3(0.0);
+  float sh=shadow(p+n*0.02,l,d-0.15);
+  float att=1.0/(1.0+0.35*d*d);
+  float sp=pow(max(dot(reflect(-l,n),-rd),0.0),shin)*spec;
+  return lc*(df+sp)*sh*att;
+}
+
+void main(){
+  vec2 uv=(gl_FragCoord.xy-0.5*uR)/uR.y;
+  float cy=cos(uAng.x),sy=sin(uAng.x),cp=cos(uAng.y),sp=sin(uAng.y),cr=cos(uAng.z),sr=sin(uAng.z);
+  vec3 fw=vec3(sy*cp,sp,cy*cp);
+  vec3 rt=normalize(vec3(cy,0.0,-sy)); vec3 up=cross(fw,rt);
+  vec3 rt2=rt*cr+up*sr; vec3 up2=up*cr-rt*sr;
+  vec3 ro=uPos; vec3 rd=normalize(uv.x*rt2+uv.y*up2+1.25*fw);
+
+  float t=0.05; vec2 h=vec2(0.0); bool hit=false;
+  for(int i=0;i<130;i++){ h=map(ro+rd*t); if(abs(h.x)<0.0015*t){ hit=true; break; } t+=h.x*0.7; if(t>45.0) break; }
+
+  vec3 col=vec3(0.0);
+  float fa=fpow(1.0), fb=fpow(4.0);
+  vec3 tc=vec3(1.0,0.55,0.22)*5.0;
+  vec3 gl=vec3(1.0,0.78,0.35);
+  vec3 gpL=vec3(SL.x+DL.x*13.0,1.0,SL.y+DL.y*13.0);
+  vec3 gpR=vec3(SR.x+DR.x*13.0,1.0,SR.y+DR.y*13.0);
+  if(hit){
+    vec3 p=ro+rd*t; vec3 n=calcN(p);
+    float m=h.y; vec3 alb; float spec=0.05, shin=8.0;
+    if(m<1.5){
+      float f=fbm5(p*1.7);
+      alb=mix(vec3(0.16,0.12,0.09),vec3(0.40,0.32,0.24),f*f*1.3);
+      alb*=0.75+0.35*smoothstep(0.3,0.7,noise(vec3(p.x*0.6,p.y*7.0+f*4.0,p.z*0.6)));
+      alb=mix(alb,vec3(0.12,0.14,0.13),smoothstep(0.62,0.8,noise(p*3.0))*0.6);
+      n=normalize(n+(vec3(noise(p*11.0),noise(p*11.0+3.1),noise(p*11.0+7.3))-0.5)*0.55+(vec3(noise(p*31.0),noise(p*31.0+2.0),noise(p*31.0+5.0))-0.5)*0.35);
+      spec=0.12; shin=14.0;
+    } else if(m<2.5){
+      float g=noise(p*30.0), g2=noise(p*7.0);
+      alb=mix(vec3(0.14,0.11,0.09),vec3(0.36,0.31,0.26),g)*(0.7+0.5*g2);
+      n=normalize(n+(vec3(noise(p*40.0),0.0,noise(p*40.0+5.0))-0.5)*0.8);
+      spec=0.08; shin=20.0;
+    } else if(m<3.5){
+      float rust=smoothstep(0.35,0.75,fbm3(p*vec3(8.0,30.0,8.0)));
+      alb=mix(vec3(0.30,0.30,0.32),vec3(0.36,0.17,0.07),rust);
+      if(n.y>0.8){ alb=vec3(0.62,0.62,0.65); spec=2.5; shin=70.0; } else { spec=0.6; shin=30.0; }
+    } else if(m<4.5){
+      float gr=sin((p.z+p.y*0.5+noise(p*vec3(1.5,8.0,8.0))*0.25)*140.0)*0.5+0.5;
+      alb=mix(vec3(0.13,0.08,0.05),vec3(0.24,0.16,0.09),gr*0.6+0.4*noise(p*vec3(2.0,20.0,20.0)))*(0.7+0.5*noise(p*3.0));
+      spec=0.1; shin=10.0;
+    } else if(m<5.5){
+      float f=fbm5(p*3.0);
+      alb=mix(vec3(0.45,0.37,0.27),vec3(0.66,0.56,0.42),f);
+      alb*=(0.75+0.25*noise(p*vec3(2.0,20.0,2.0)))*mix(0.45,1.0,smoothstep(0.0,1.4,p.y))*0.8;
+      spec=0.1; shin=12.0;
+    } else {
+      float gr=noise(p*vec3(3.0,30.0,30.0))*0.6+noise(p*vec3(1.0,60.0,60.0))*0.4;
+      alb=mix(vec3(0.14,0.08,0.04),vec3(0.30,0.19,0.10),gr)*(0.6+0.6*noise(p*4.0));
+      spec=0.1; shin=10.0;
+    }
+    float o=ao(p,n);
+    vec3 li=vec3(0.035,0.035,0.04)*o;
+    li+=light(p,n,rd,flick(FL,1.0)+vec3(0.0,0.0,-0.25),tc*fa,spec,shin);
+    li+=light(p,n,rd,flick(FR,4.0)+vec3(0.0,0.0,-0.25),tc*fb,spec,shin);
+    // トロッコの前照灯
+    vec3 lp=ro+vec3(0.0,-0.25,0.0); vec3 l=lp-p; float d=length(l); l/=d;
+    float cone=smoothstep(0.8,0.95,dot(-l,fw));
+    li+=vec3(1.0,0.85,0.65)*1.6*cone*max(dot(n,l),0.0)/(1.0+0.08*d*d)*o;
+    li+=vec3(1.0,0.85,0.65)*1.6*cone*pow(max(dot(reflect(-l,n),-rd),0.0),shin)*spec/(1.0+0.08*d*d);
+    if(uGlow.x>0.01) li+=light(p,n,rd,gpL,gl*14.0*uGlow.x,spec,shin);
+    if(uGlow.y>0.01) li+=light(p,n,rd,gpR,gl*14.0*uGlow.y,spec,shin);
+    col=alb*li;
+    col=mix(col,vec3(0.006,0.004,0.003),1.0-exp(-0.012*t*t*0.12));
+  }
+  // たいまつの炎と光のにじみ
+  for(int i=0;i<2;i++){
+    vec3 f=i==0?flick(FL,1.0):flick(FR,4.0); float fp=i==0?fa:fb;
+    float t0=dot(f-ro,rd);
+    if(t0>0.0 && (!hit || t0<t+0.3)){
+      vec3 q=ro+rd*t0-f; float wob=noise(vec3(q.x*8.0,q.y*6.0-uT*7.0,float(i)*3.0));
+      float hy=clamp(q.y+0.08,0.0,0.5); float w=mix(0.11,0.0,smoothstep(0.0,0.42,hy))*(0.8+0.5*wob);
+      float dd=length(vec2(length(q.xz)/max(w,0.001),(q.y+0.06)*6.0*step(q.y,-0.08)+0.0))-1.0;
+      float fl=smoothstep(0.3,-0.4,dd)*step(-0.14,q.y)*step(q.y,0.42);
+      float core=fl*smoothstep(0.25,0.0,hy);
+      col+=vec3(1.0,0.32,0.04)*fl*0.7*fp+vec3(1.0,0.7,0.25)*core*0.6;
+      col+=vec3(1.0,0.45,0.12)*0.004/(0.03+dot(q,q))*fp;
+    }
+  }
+  // 正解のトンネルの金色の光
+  for(int i=0;i<2;i++){
+    float g=i==0?uGlow.x:uGlow.y;
+    if(g>0.01){ vec3 f=i==0?gpL:gpR; float t0=dot(f-ro,rd); if(t0>0.0){ vec3 q=ro+rd*t0-f;
+      col+=gl*g*(0.45/(0.05+dot(q,q)))*0.35; } }
+  }
+  col*=1.3;
+  col=(col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);
+  col=pow(clamp(col,0.0,1.0),vec3(0.4545));
+  vec2 q=gl_FragCoord.xy/uR; col*=0.35+0.65*pow(16.0*q.x*q.y*(1.0-q.x)*(1.0-q.y),0.22);
+  col+=(h1(vec3(gl_FragCoord.xy,floor(uT*24.0)))-0.5)*0.035;
+  gl_FragColor=vec4(col,1.0);
+}`;
+
+  function init(canvas) {
+    let gl;
+    try { gl = canvas.getContext("webgl", { antialias: false, preserveDrawingBuffer: true }); } catch (e) { gl = null; }
+    if (!gl) return null;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); return null; } return s; };
+    const vs = sh(gl.VERTEX_SHADER, "attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}");
+    const fs = sh(gl.FRAGMENT_SHADER, FRAG);
+    if (!vs || !fs) return null;
+    const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    gl.useProgram(pr);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const U = {}; ["uR", "uT", "uPos", "uAng", "uGlow", "uBar"].forEach((n) => (U[n] = gl.getUniformLocation(pr, n)));
+
+    const HOME = { x: 0, y: 1.55, z: 1.2, yaw: 0, pitch: -0.06, roll: 0 };
+    const cam = Object.assign({}, HOME);
+    const glow = [0, 0], bar = [0, 0];
+    let anim = null, scale = 0.55, slowFrames = 0, last = 0;
+    const SL = [-2.05, 9.2], DL = [-0.26, 0.9656], SR = [2.05, 9.2], DR = [0.26, 0.9656];
+
+    function resize() {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      const W = Math.max(2, Math.round(w * scale)), Hh = Math.max(2, Math.round(h * scale));
+      if (canvas.width !== W || canvas.height !== Hh) { canvas.width = W; canvas.height = Hh; }
+    }
+    const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+    const easeIn = (t) => t * t * t;
+    // 点の列をなぞって動く
+    function path(points, ms, fn) {
+      return new Promise((res) => { anim = { points, ms, start: performance.now(), fn: fn || ease, res }; });
+    }
+    function step(now) {
+      if (!anim) return;
+      const a = anim, k = Math.max(0, Math.min(1, (now - a.start) / a.ms)), e = a.fn(k);
+      const n = a.points.length - 1, f = e * n, i = Math.min(n - 1, Math.floor(f)), u = f - i;
+      const A = a.points[i], B = a.points[i + 1];
+      for (const key in B) cam[key] = A[key] + (B[key] - A[key]) * u;
+      if (k >= 1) { anim = null; a.res(); }
+    }
+    const at = (o) => Object.assign({}, cam, o);
+    function tunnelPt(side, d, y) { const S = side ? SR : SL, D = side ? DR : DL; return { x: S[0] + D[0] * d, z: S[1] + D[1] * d, y: y ?? 1.35 }; }
+
+    function frame(now) {
+      requestAnimationFrame(frame);
+      if (document.hidden) return;
+      if (now - last < 30) return;
+      const dt = now - last; last = now;
+      step(now);
+      // 重い端末では描く細かさを落とす
+      if (dt > 70) { if (++slowFrames > 8 && scale > 0.3) { scale = Math.max(0.3, scale - 0.07); slowFrames = 0; } } else slowFrames = 0;
+      resize();
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      const bob = anim ? 0.012 * Math.sin(now / 60) : 0.006 * Math.sin(now / 900);
+      gl.uniform2f(U.uR, canvas.width, canvas.height);
+      gl.uniform1f(U.uT, now / 1000);
+      gl.uniform3f(U.uPos, cam.x, cam.y + bob, cam.z);
+      gl.uniform3f(U.uAng, cam.yaw, cam.pitch, cam.roll);
+      gl.uniform2f(U.uGlow, glow[0], glow[1]);
+      gl.uniform2f(U.uBar, bar[0], bar[1]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    requestAnimationFrame(frame);
+
+    function fade(side, to, ms) {
+      const from = glow[side], s = performance.now();
+      const tick = () => { const k = Math.min(1, (performance.now() - s) / ms); glow[side] = from + (to - from) * k; if (k < 1) requestAnimationFrame(tick); };
+      tick();
+    }
+
+    return {
+      reset() { anim = null; Object.assign(cam, HOME); glow[0] = glow[1] = 0; bar[0] = bar[1] = 0; },
+      lean(side) { const s = side ? 1 : -1; return path([at({}), at({ x: s * 0.35, yaw: s * 0.2, roll: s * 0.05 })], 1100); },
+      glow(side) { fade(side, 1, 500); },
+      bar(side) { bar[side] = 1; },
+      go(side) {
+        const s = side ? 1 : -1, d = side ? DR : DL, yaw = Math.atan2(d[0], d[1]);
+        const p1 = tunnelPt(side, -1.6), p2 = tunnelPt(side, 2.5), p3 = tunnelPt(side, 6.5);
+        return path([at({}), { x: s * 0.6, y: 1.5, z: 4.6, yaw: s * 0.32, pitch: -0.03, roll: s * 0.03 },
+          { ...p1, yaw: yaw + s * 0.12, pitch: 0, roll: s * 0.04 }, { ...p2, yaw, pitch: 0, roll: 0 }, { ...p3, yaw, pitch: 0.02, roll: 0 }], 1500, easeIn);
+      },
+      goDead(side) {
+        const s = side ? 1 : -1, d = side ? DR : DL, yaw = Math.atan2(d[0], d[1]);
+        const p1 = tunnelPt(side, -1.9);
+        return path([at({}), { x: s * 0.6, y: 1.5, z: 4.6, yaw: s * 0.32, pitch: -0.03, roll: s * 0.03 }, { ...p1, yaw, pitch: -0.05, roll: s * 0.02 }], 1100, easeIn);
+      },
+      center() { return path([at({}), at({ x: 0, z: 7.6, yaw: 0, pitch: 0.02, roll: 0 })], 900, easeIn); },
+      // 試験用：今のカメラ
+      _cam: cam,
+    };
+  }
+  return { init };
+})();
