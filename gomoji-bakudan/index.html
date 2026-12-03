@@ -226,7 +226,7 @@
   <div class="seats" id="lobbySeats"></div>
   <div class="row">
     <label class="opt">問題数
-      <select id="optCount"><option>5</option><option selected>10</option><option>15</option><option value="0">全部</option></select>
+      <select id="optCount"><option value="5">5問（約8分）</option><option value="8">8問（約12分）</option><option value="10" selected>10問（約15分）</option></select>
     </label>
     <label class="opt">制限時間
       <select id="optTime"><option value="20">20秒</option><option value="30" selected>30秒</option><option value="45">45秒</option><option value="60">60秒</option></select>
@@ -236,6 +236,7 @@
     </label>
     <button id="btnStart">スタート</button>
   </div>
+  <div class="row"><span class="sub" id="poolInfo"></span><button class="ghost" id="btnResetUsed">出た問題の記録を消す</button></div>
   <div class="row">
     <button class="ghost" id="btnFull">全画面にする</button>
     <button class="ghost" id="btnEdit">お題を編集</button>
@@ -301,47 +302,32 @@
 
 <script src="lib/peerjs.min.js"></script>
 <script src="lib/qrcode.js"></script>
+<script src="questions.js"></script>
 <script>
 // =====================================================================
 // 最初から入っているお題（答えは5文字・1つに決まるもの）
 // =====================================================================
-const DEFAULT_QUESTIONS = [
-  ["オーストラリアの首都", "キャンベラ"],
-  ["首都がキトで、赤道の真下にある南アメリカの国", "エクアドル"],
-  ["首都がマニラの国", "フィリピン"],
-  ["首都がオスロの国", "ノルウェー"],
-  ["首都がワルシャワの国", "ポーランド"],
-  ["首都がリスボンの国", "ポルトガル"],
-  ["首都がコペンハーゲンの国", "デンマーク"],
-  ["首都が北京（ペキン）の国", "ちゅうごく"],
-  ["世界で一番高い山", "エベレスト"],
-  ["日本で一番長い川", "しなのがわ"],
-  ["栃木県の県庁所在地", "うつのみや"],
-  ["2024年から発行の五千円札に描かれている人物", "つだうめこ"],
-  ["2月29日がある年のこと", "うるうどし"],
-  ["3月3日、女の子の成長を祝う行事", "ひなまつり"],
-  ["5月5日の祝日", "こどものひ"],
-  ["1年の最後の日、12月31日のこと", "おおみそか"],
-  ["お正月に子どもがもらうお金", "おとしだま"],
-  ["お腹に袋があり、跳ねて進むオーストラリアの動物", "カンガルー"],
-  ["氷の上で石を滑らせて的をねらうスポーツ", "カーリング"],
-  ["あごにはさんで、弓でひく弦楽器", "バイオリン"],
-  ["桃から生まれた昔話の主人公", "ももたろう"],
-  ["竹の中から生まれ、最後は月へ帰った姫", "かぐやひめ"],
-  ["舞踏会でガラスの靴を落とした姫", "シンデレラ"],
-  ["ケチャップライスを卵で包んだ料理", "オムライス"],
-  ["白くてふわふわ、たき火であぶるととろけるお菓子", "マシュマロ"],
-  ["雪の玉を2つ重ねて作る人形", "ゆきだるま"],
-  ["小さいものを大きく見るためのレンズ", "むしめがね"],
-  ["5月5日のころ、屋外に飾る魚の形ののぼり", "こいのぼり"],
-  ["頭に大きな角がある、夏の人気の昆虫", "かぶとむし"],
-  ["10本のピンをボールで倒すスポーツ", "ボウリング"],
-  ["口に当てて、吹いたり吸ったりして音を出す小さな楽器", "ハーモニカ"],
-  ["鈴のついた輪を叩いたり振ったりする楽器", "タンバリン"],
-];
 const SEATS = 5;
 const STORAGE_KEY = "gomoji-bakudan-questions";
 const ID_PREFIX = "gomoji-bakudan-v1-";
+
+// 出た問題を覚えて、全部出し切るまで同じ問題を出さない（この端末のブラウザに記録する）
+const USED_KEY = ID_PREFIX + "used";
+function usedSet() { try { return new Set(JSON.parse(localStorage.getItem(USED_KEY) || "[]")); } catch (e) { return new Set(); } }
+function markUsed(key) { const u = usedSet(); u.add(key); localStorage.setItem(USED_KEY, JSON.stringify([...u])); }
+function freshCount(pool, keyOf) { const u = usedSet(); return pool.filter((q) => !u.has(keyOf(q))).length; }
+function pickFresh(pool, n, keyOf) {
+  const used = usedSet();
+  let list = shuffle(pool.filter((q) => !used.has(keyOf(q))));
+  if (list.length < n) { // 足りなくなったら記録を消して、ひと回り目に戻る
+    localStorage.removeItem(USED_KEY);
+    list = list.concat(shuffle(pool.filter((q) => used.has(keyOf(q)))));
+  }
+  return list.slice(0, n);
+}
+function renderPool(pool, keyOf) {
+  $("poolInfo").textContent = `まだ出ていない問題：${freshCount(pool, keyOf)} / ${pool.length} 問`;
+}
 
 // =====================================================================
 // 共通の道具
@@ -538,6 +524,7 @@ function renderLobby() {
   $("lobbySeats").innerHTML = H.seats.map((s, i) => `
     <div class="seat ${s.conn ? "on" : "off"}"><div class="n">${i + 1}</div>
     <div class="who">${s.conn ? esc(s.name) : s.name ? "（切断）" + esc(s.name) : "まだ"}</div></div>`).join("");
+  renderPool(loadQuestions(), (q) => q[0]);
 }
 
 function startGame() {
@@ -548,7 +535,7 @@ function startGame() {
   const n = Number($("optCount").value);
   H.timeLimit = Number($("optTime").value);
   H.openMode = $("optOpen").value;
-  H.order = shuffle(qs).slice(0, n || qs.length);
+  H.order = pickFresh(qs, n, (q) => q[0]);
   H.qi = 0; H.score = 0; H.log = [];
   $("qTotal").textContent = H.order.length;
   show("host-game");
@@ -615,6 +602,7 @@ function markOpened(i, ok) {
 function startAnswering() {
   H.phase = "answering";
   H.deadline = Date.now() + H.timeLimit * 1000;
+  markUsed(H.current[0]);
   $("clue").textContent = H.current[0];
   $("msg").textContent = "スマホで自分の番号の文字を送ろう！";
   renderSeatsInGame();
@@ -893,7 +881,8 @@ $("btnStart").addEventListener("click", startGame);
 $("btnAgain").addEventListener("click", startGame);
 $("btnLobby").addEventListener("click", backToLobby);
 $("btnEdit").addEventListener("click", openEdit);
-$("btnBack").addEventListener("click", () => show("host-lobby"));
+$("btnBack").addEventListener("click", () => { show("host-lobby"); renderLobby(); });
+$("btnResetUsed").addEventListener("click", () => { if (confirm("出た問題の記録を消して、全部の問題をもう一度出せるようにしますか？")) { localStorage.removeItem(USED_KEY); renderLobby(); } });
 $("btnSave").addEventListener("click", saveEdit);
 $("btnReset").addEventListener("click", () => { localStorage.removeItem(STORAGE_KEY); openEdit(); $("editMsg").textContent = "最初のお題に戻しました"; });
 $("btnFull").addEventListener("click", () => {

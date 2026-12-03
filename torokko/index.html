@@ -161,13 +161,14 @@
     </div>
   </div>
   <div class="seats" id="lobbySeats"></div>
-  <div class="sub">多数決で進む道を決めます。同じ数に割れたら、トロッコは止まれず落ちてしまいます。</div>
+  <div class="sub">多数決で進む道を決めます。同じ数に割れたら、トロッコは止まれず落ちてしまいます。1回は5問（目安 約6分）。</div>
   <div class="row">
     <label class="opt">1問の時間
       <select id="optTime"><option value="10">10秒</option><option value="15">15秒</option><option value="20" selected>20秒</option><option value="30">30秒</option></select>
     </label>
     <button id="btnStart">出発！</button>
   </div>
+  <div class="row"><span class="sub" id="poolInfo"></span><button class="ghost" id="btnResetUsed">出た問題の記録を消す</button></div>
   <div class="row"><button class="ghost" id="btnFull">全画面にする</button></div>
 </section>
 
@@ -216,46 +217,33 @@
 
 <script src="lib/peerjs.min.js"></script>
 <script src="lib/qrcode.js"></script>
+<script src="questions.js"></script>
 <script>
 // =====================================================================
 // お題（c が選択肢、a が正解の番号。0 が最初の選択肢）。出すときに選択肢の並びは入れ替える
 // =====================================================================
-const QUESTIONS = [
-  { q: "日本で一番大きい湖は？", c: ["琵琶湖", "霞ヶ浦", "猪苗代湖"], a: 0 },
-  { q: "富士山の高さは？", c: ["3776メートル", "3667メートル"], a: 0 },
-  { q: "日本の国鳥は？", c: ["キジ", "トキ", "タンチョウ"], a: 0 },
-  { q: "1円玉1枚の重さは？", c: ["1グラム", "2グラム", "3グラム"], a: 0 },
-  { q: "ジャイアントパンダのしっぽの色は？", c: ["白", "黒"], a: 0 },
-  { q: "タコの心臓はいくつ？", c: ["1つ", "3つ"], a: 1 },
-  { q: "イカの腕（足）は何本？", c: ["8本", "10本"], a: 1 },
-  { q: "人口が2番目に多い都道府県は？", c: ["神奈川県", "大阪府", "愛知県"], a: 0 },
-  { q: "東京都庁がある区は？", c: ["新宿区", "千代田区", "港区"], a: 0 },
-  { q: "太陽に近いのはどっち？", c: ["金星", "火星"], a: 0 },
-  { q: "野球で、守備につく1チームの人数は？", c: ["9人", "11人"], a: 0 },
-  { q: "太陽の光が地球に届くまでの時間は？", c: ["約8分", "約8秒", "約8時間"], a: 0 },
-  { q: "1日は何秒？", c: ["86400秒", "84600秒"], a: 0 },
-  { q: "野生のペンギンが多くくらしているのは？", c: ["南極のまわり", "北極のまわり"], a: 0 },
-  { q: "うるう年の1年は何日？", c: ["366日", "364日"], a: 0 },
-  { q: "カエルの子どもは？", c: ["オタマジャクシ", "ヤゴ", "ボウフラ"], a: 0 },
-  { q: "トンボの幼虫は？", c: ["ヤゴ", "ボウフラ", "オタマジャクシ"], a: 0 },
-  { q: "蚊の幼虫は？", c: ["ボウフラ", "ヤゴ", "イモムシ"], a: 0 },
-  { q: "日本の都道府県の数は？", c: ["47", "48"], a: 0 },
-  { q: "高いのはどっち？", c: ["東京スカイツリー", "東京タワー"], a: 0 },
-  { q: "地球の表面で広いのはどっち？", c: ["海", "陸"], a: 0 },
-  { q: "大人の人間の骨の数はおよそ？", c: ["約200個", "約300個", "約100個"], a: 0 },
-  { q: "1ダースはいくつ？", c: ["12", "10"], a: 0 },
-  { q: "卵を産む哺乳類は？", c: ["カモノハシ", "コウモリ", "イルカ"], a: 0 },
-  { q: "雷の光と音、先に届くのは？", c: ["光", "音"], a: 0 },
-  { q: "日本で一番面積が小さい都道府県は？", c: ["香川県", "大阪府", "沖縄県"], a: 0 },
-  { q: "『源氏物語』を書いたのは？", c: ["紫式部", "清少納言"], a: 0 },
-  { q: "1年で昼が一番長い日は？", c: ["夏至", "冬至"], a: 0 },
-  { q: "空気の中に一番多くふくまれる気体は？", c: ["ちっ素", "酸素", "二酸化炭素"], a: 0 },
-  { q: "日本で一番長い川は？", c: ["信濃川", "利根川", "石狩川"], a: 0 },
-];
 const SEATS = 5;
 const STAGES = 5;
 const LETTERS = ["A", "B", "C"];
 const ID_PREFIX = "torokko-v1-";
+
+// 出た問題を覚えて、全部出し切るまで同じ問題を出さない（この端末のブラウザに記録する）
+const USED_KEY = ID_PREFIX + "used";
+function usedSet() { try { return new Set(JSON.parse(localStorage.getItem(USED_KEY) || "[]")); } catch (e) { return new Set(); } }
+function markUsed(key) { const u = usedSet(); u.add(key); localStorage.setItem(USED_KEY, JSON.stringify([...u])); }
+function freshCount(pool, keyOf) { const u = usedSet(); return pool.filter((q) => !u.has(keyOf(q))).length; }
+function pickFresh(pool, n, keyOf) {
+  const used = usedSet();
+  let list = shuffle(pool.filter((q) => !used.has(keyOf(q))));
+  if (list.length < n) { // 足りなくなったら記録を消して、ひと回り目に戻る
+    localStorage.removeItem(USED_KEY);
+    list = list.concat(shuffle(pool.filter((q) => used.has(keyOf(q)))));
+  }
+  return list.slice(0, n);
+}
+function renderPool(pool, keyOf) {
+  $("poolInfo").textContent = `まだ出ていない問題：${freshCount(pool, keyOf)} / ${pool.length} 問`;
+}
 
 // =====================================================================
 // 共通の道具
@@ -416,6 +404,7 @@ function renderLobby() {
   $("lobbySeats").innerHTML = H.seats.map((s, i) => `
     <div class="seat ${s.conn ? "on" : "off"}"><div class="n">${i + 1}</div>
     <div class="who">${s.conn ? esc(s.name) : s.name ? "（切断）" + esc(s.name) : "まだ"}</div></div>`).join("");
+  renderPool(QUESTIONS, (q) => q.q);
 }
 
 function controls(list) {
@@ -433,6 +422,22 @@ const START = { x: 210, y: 180 };
 function branchEnds(n) { return (n === 2 ? [85, 275] : [45, 175, 305]).map((y) => ({ x: 690, y })); }
 function lerp(a, b, t) { return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; }
 
+// 選択肢の文字を札の幅（約220）に収める。長いときは小さくし、さらに長いときは2行にする
+function labelText(t, y) {
+  const ch = Array.from(String(t)), W = 220;
+  const line = (s, yy, fs) => `<text x="866" y="${yy}" font-size="${fs}" font-weight="bold" fill="#1b2d24" text-anchor="middle">${esc(s)}</text>`;
+  if (ch.length <= 11) return line(t, y + 7, Math.min(27, Math.floor(W / ch.length)));
+  let cut = Math.ceil(ch.length / 2); // 真ん中に近い「、」「（」で切る
+  for (let d = 0; d <= 3; d++) {
+    if ("、・".includes(ch[cut + d - 1])) { cut += d; break; }
+    if ("（".includes(ch[cut + d])) { cut += d; break; }
+    if ("、・".includes(ch[cut - d - 1])) { cut -= d; break; }
+  }
+  const l1 = ch.slice(0, cut).join(""), l2 = ch.slice(cut).join("");
+  const fs = Math.min(22, Math.floor(W / Math.max(cut, ch.length - cut)));
+  return line(l1, y - 5, fs) + line(l2, y + 18, fs);
+}
+
 function drawTrack() {
   const n = H.current.c.length, ends = branchEnds(n);
   const rail = (a, b, id) => `
@@ -444,7 +449,7 @@ function drawTrack() {
     svg += `<g id="label${k}">
       <rect x="710" y="${e.y - 30}" width="280" height="54" rx="12" fill="#ffffff" stroke="#f4a261" stroke-width="4" />
       <text x="728" y="${e.y + 8}" font-size="32" font-weight="900" fill="#f4a261">${LETTERS[k]}</text>
-      <text x="866" y="${e.y + 7}" font-size="27" font-weight="bold" fill="#1b2d24" text-anchor="middle">${esc(H.current.c[k])}</text>
+      ${labelText(H.current.c[k], e.y)}
       <text id="votes${k}" x="850" y="${e.y + 50}" font-size="21" fill="#f8f9fa" text-anchor="middle"></text>
     </g>`;
   });
@@ -500,7 +505,7 @@ function startGame() {
   if (!joined) { alert("まだだれも参加していません"); return; }
   if (joined < SEATS && !confirm(`参加は ${joined} 人です。このまま出発しますか？`)) return;
   H.timeLimit = Number($("optTime").value);
-  H.order = shuffle(QUESTIONS).slice(0, STAGES).map((q) => {
+  H.order = pickFresh(QUESTIONS, STAGES, (q) => q.q).map((q) => {
     const idx = shuffle(q.c.map((_, i) => i));
     return { q: q.q, c: idx.map((i) => q.c[i]), a: idx.indexOf(q.a) };
   });
@@ -529,6 +534,7 @@ function setupQuestion() {
 
 function beginAnswering() {
   H.phase = "answering";
+  markUsed(H.current.q);
   $("clue").textContent = H.current.q;
   H.current.c.forEach((_, k) => { $("label" + k).style.visibility = "visible"; });
   $("msg").textContent = "スマホで進む道を選ぼう！ 時間までは変えられます";
@@ -744,6 +750,7 @@ $("btnJoinRoom").addEventListener("click", () => { const r = $("homeRoom").value
 $("btnStart").addEventListener("click", startGame);
 $("btnAgain").addEventListener("click", startGame);
 $("btnLobby").addEventListener("click", backToLobby);
+$("btnResetUsed").addEventListener("click", () => { if (confirm("出た問題の記録を消して、全部の問題をもう一度出せるようにしますか？")) { localStorage.removeItem(USED_KEY); renderLobby(); } });
 $("btnFull").addEventListener("click", () => {
   const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
   if (req) req.call(el); else alert("この端末では全画面ボタンが使えません。共有ボタン→「ホーム画面に追加」から開くと全画面になります。");

@@ -218,13 +218,14 @@
   <div class="seats" id="lobbySeats"></div>
   <div class="row">
     <label class="opt">問題数
-      <select id="optCount"><option>3</option><option selected>5</option><option>10</option><option value="0">全部</option></select>
+      <select id="optCount"><option value="5">5問（約8分）</option><option value="8" selected>8問（約12分）</option><option value="10">10問（約15分）</option></select>
     </label>
     <label class="opt">制限時間（5人で合計）
       <select id="optTime"><option value="20">20秒</option><option value="30" selected>30秒</option><option value="45">45秒</option><option value="60">60秒</option></select>
     </label>
     <button id="btnStart">スタート</button>
   </div>
+  <div class="row"><span class="sub" id="poolInfo"></span><button class="ghost" id="btnResetUsed">出た問題の記録を消す</button></div>
   <div class="row"><button class="ghost" id="btnFull">全画面にする</button></div>
 </section>
 
@@ -273,33 +274,29 @@
 
 <script src="lib/peerjs.min.js"></script>
 <script src="lib/qrcode.js"></script>
+<script src="questions.js"></script>
 <script>
-// =====================================================================
-// お題（答えが5つ以上あり、答えの一覧が決まっているもの）
-// 1つの答えは「表示名|別の書き方|よみ…」。都道府県は「県」「都」を付けても外しても正解にする。
-// =====================================================================
-const QUESTIONS = [
-  { q: "名前に「山」の字がつく都道府県", a: ["山形県|やまがた", "山梨県|やまなし", "山口県|やまぐち", "富山県|とやま", "和歌山県|わかやま", "岡山県|おかやま"] },
-  { q: "東北地方の県", a: ["青森県|あおもり", "岩手県|いわて", "宮城県|みやぎ", "秋田県|あきた", "山形県|やまがた", "福島県|ふくしま"] },
-  { q: "九州・沖縄地方の県", a: ["福岡県|ふくおか", "佐賀県|さが", "長崎県|ながさき", "熊本県|くまもと", "大分県|おおいた", "宮崎県|みやざき", "鹿児島県|かごしま", "沖縄県|おきなわ"] },
-  { q: "関東地方の都県", a: ["東京都|とうきょう", "神奈川県|かながわ", "埼玉県|さいたま", "千葉県|ちば", "茨城県|いばらき", "栃木県|とちぎ", "群馬県|ぐんま"] },
-  { q: "1週間の曜日", a: ["月曜日|月曜|げつようび|げつよう", "火曜日|火曜|かようび|かよう", "水曜日|水曜|すいようび|すいよう", "木曜日|木曜|もくようび|もくよう", "金曜日|金曜|きんようび|きんよう", "土曜日|土曜|どようび|どよう", "日曜日|日曜|にちようび|にちよう"] },
-  { q: "十二支（えと）の動物", a: ["子|ね|ねずみ|鼠", "丑|うし|牛", "寅|とら|虎", "卯|う|うさぎ|兎", "辰|たつ|竜|龍|りゅう", "巳|み|へび|蛇", "午|うま|馬", "未|ひつじ|羊", "申|さる|猿", "酉|とり|鳥|鶏|にわとり", "戌|いぬ|犬", "亥|い|いのしし|猪"] },
-  { q: "太陽系の惑星", a: ["水星|すいせい", "金星|きんせい", "地球|ちきゅう", "火星|かせい", "木星|もくせい", "土星|どせい", "天王星|てんのうせい", "海王星|かいおうせい"] },
-  { q: "日本でよく言われる「虹の七色」", a: ["赤|赤色|あか|あかいろ|レッド", "橙|橙色|だいだい|だいだいいろ|オレンジ", "黄|黄色|き|きいろ|イエロー", "緑|緑色|みどり|みどりいろ|グリーン", "青|青色|あお|あおいろ|ブルー", "藍|藍色|あい|あいいろ", "紫|紫色|むらさき|むらさきいろ|パープル"] },
-  { q: "春の七草", a: ["せり|芹", "なずな|薺|ぺんぺんぐさ|ぺんぺん草", "ごぎょう|御形|おぎょう", "はこべら|繁縷|はこべ", "ほとけのざ|仏の座", "すずな|菘|かぶ", "すずしろ|蘿蔔|だいこん|大根"] },
-  { q: "秋の七草", a: ["はぎ|萩", "すすき|薄|尾花|おばな", "くず|葛", "なでしこ|撫子", "おみなえし|女郎花", "ふじばかま|藤袴", "ききょう|桔梗"] },
-  { q: "世界の六大陸", a: ["ユーラシア大陸|ユーラシア", "アフリカ大陸|アフリカ", "北アメリカ大陸|北アメリカ|きたあめりか|北米|ほくべい", "南アメリカ大陸|南アメリカ|みなみあめりか|南米|なんべい", "オーストラリア大陸|オーストラリア", "南極大陸|南極|なんきょく|なんきょくたいりく"] },
-  { q: "世界の五大洋（5つの大きな海）", a: ["太平洋|たいへいよう", "大西洋|たいせいよう", "インド洋|いんどよう", "北極海|ほっきょくかい", "南極海|なんきょくかい"] },
-  { q: "G7（主要7か国）の国", a: ["日本|にほん|にっぽん", "アメリカ|米国|べいこく|アメリカ合衆国", "イギリス|英国|えいこく", "フランス", "ドイツ", "イタリア", "カナダ"] },
-  { q: "人間の五感", a: ["視覚|しかく", "聴覚|ちょうかく", "嗅覚|きゅうかく", "味覚|みかく", "触覚|しょっかく"] },
-  { q: "月の和風の呼び名（1月〜12月）", a: ["睦月|むつき", "如月|きさらぎ", "弥生|やよい", "卯月|うづき", "皐月|さつき", "水無月|みなづき", "文月|ふみづき|ふづき", "葉月|はづき", "長月|ながつき", "神無月|かんなづき", "霜月|しもつき", "師走|しわす"] },
-  { q: "将棋の駒（成る前の8種類）", a: ["王将|玉将|王|玉|おうしょう|ぎょくしょう", "飛車|ひしゃ", "角行|角|かくぎょう|かく", "金将|金|きんしょう|きん", "銀将|銀|ぎんしょう|ぎん", "桂馬|けいま", "香車|きょうしゃ", "歩兵|歩|ふひょう|ふ"] },
-  { q: "野球の守備位置（9つ）", a: ["ピッチャー|投手|とうしゅ", "キャッチャー|捕手|ほしゅ", "ファースト|一塁手|一塁|いちるいしゅ", "セカンド|二塁手|二塁|にるいしゅ", "サード|三塁手|三塁|さんるいしゅ", "ショート|遊撃手|ゆうげきしゅ", "レフト|左翼手|さよくしゅ", "センター|中堅手|ちゅうけんしゅ", "ライト|右翼手|うよくしゅ"] },
-];
 const SEATS = 5;
 const LANE = ["#2f80ed", "#27ae60", "#f2c94c", "#f2994a", "#eb5757"]; // 1〜5番のレーンの色
 const ID_PREFIX = "relay-bakudan-v1-";
+
+// 出た問題を覚えて、全部出し切るまで同じ問題を出さない（この端末のブラウザに記録する）
+const USED_KEY = ID_PREFIX + "used";
+function usedSet() { try { return new Set(JSON.parse(localStorage.getItem(USED_KEY) || "[]")); } catch (e) { return new Set(); } }
+function markUsed(key) { const u = usedSet(); u.add(key); localStorage.setItem(USED_KEY, JSON.stringify([...u])); }
+function freshCount(pool, keyOf) { const u = usedSet(); return pool.filter((q) => !u.has(keyOf(q))).length; }
+function pickFresh(pool, n, keyOf) {
+  const used = usedSet();
+  let list = shuffle(pool.filter((q) => !used.has(keyOf(q))));
+  if (list.length < n) { // 足りなくなったら記録を消して、ひと回り目に戻る
+    localStorage.removeItem(USED_KEY);
+    list = list.concat(shuffle(pool.filter((q) => used.has(keyOf(q)))));
+  }
+  return list.slice(0, n);
+}
+function renderPool(pool, keyOf) {
+  $("poolInfo").textContent = `まだ出ていない問題：${freshCount(pool, keyOf)} / ${pool.length} 問`;
+}
 
 // =====================================================================
 // 共通の道具
@@ -314,14 +311,35 @@ function norm(s) {
   return Array.from(String(s || "").normalize("NFKC").replace(/[\s・。、.,!！?？「」]/g, "").toLowerCase())
     .map((c) => { const k = c.charCodeAt(0); return k >= 0x30a1 && k <= 0x30f6 ? String.fromCharCode(k - 0x60) : c; }).join("");
 }
-// 答えの一覧を判定用の形にする
-function parseEntry(str) {
-  const parts = str.split("|").map((x) => x.trim()).filter(Boolean);
-  const keys = new Set(parts.map(norm));
+// のばし棒と長い音をそろえる（トーキョー・とうきょう・とおきょお → 同じ形に）
+const VOWEL = {};
+["あかさたなはまやらわがざだばぱぁゃゎ", "いきしちにひみりぎじぢびぴぃ", "うくすつぬふむゆるぐずづぶぷぅゅ", "えけせてねへめれげぜでべぺぇ", "おこそとのほもよろをごぞどぼぽぉょ"]
+  .forEach((row, v) => Array.from(row).forEach((c) => (VOWEL[c] = "あいうえお"[v])));
+function loose(k) {
+  k = k.replace(/ゔぁ/g, "ば").replace(/ゔぃ/g, "び").replace(/ゔぇ/g, "べ").replace(/ゔぉ/g, "ぼ").replace(/ゔ/g, "ぶ").replace(/ぢ/g, "じ").replace(/づ/g, "ず");
+  let out = "";
+  for (const c of k) {
+    const v = VOWEL[out.slice(-1)];
+    if (c === "ー" && v) out += v;
+    else if (c === "う" && v === "お") out += "お";
+    else if (c === "い" && v === "え") out += "え";
+    else out += c;
+  }
+  return out;
+}
+function key(s) { return loose(norm(s)); }
+// 答えの一覧を判定用の形にする（sfx：付けても外しても正解にする言葉）
+function parseEntry(str, sfx) {
+  let parts = str.split("|").map((x) => x.trim()).filter(Boolean);
+  if (sfx && sfx.length) {
+    const stems = parts.map((p) => { const x = sfx.find((x) => p.endsWith(x)); return x ? p.slice(0, -x.length) : p; }).filter(Boolean);
+    parts = parts.concat(stems, ...sfx.map((x) => stems.map((t) => t + x)));
+  }
+  const keys = new Set(parts.map(key));
   const suf = { "県": "けん", "都": "と", "府": "ふ" }[parts[0].slice(-1)];
   if (suf) {
-    keys.add(norm(parts[0].slice(0, -1)));
-    parts.filter((p) => /^[ぁ-んァ-ンー]+$/.test(p)).forEach((p) => keys.add(norm(p + suf)));
+    keys.add(key(parts[0].slice(0, -1)));
+    parts.filter((p) => /^[ぁ-んァ-ンー]+$/.test(p)).forEach((p) => keys.add(key(p + suf)));
   }
   return { disp: parts[0], keys };
 }
@@ -533,6 +551,7 @@ function renderLobby() {
   $("lobbySeats").innerHTML = H.seats.map((s, i) => `
     <div class="seat ${s.conn ? "on" : "off"}" style="border-top:1.2vmin solid ${LANE[i]}"><div class="n" style="color:${LANE[i]};-webkit-text-stroke:.15vmin #1d2733">${i + 1}</div>
     <div class="who">${s.conn ? esc(s.name) : s.name ? "（切断）" + esc(s.name) : "まだ"}</div></div>`).join("");
+  renderPool(QUESTIONS, (q) => q.q);
 }
 
 // ---- 導火線（一時停止できる） ----
@@ -569,7 +588,7 @@ function startGame() {
   if (joined < SEATS && !confirm(`参加は ${joined} 人です。空いている番号に順番が回ると、そこで時間切れになります。始めますか？`)) return;
   const n = Number($("optCount").value);
   H.timeLimit = Number($("optTime").value);
-  H.order = shuffle(QUESTIONS).slice(0, n || QUESTIONS.length);
+  H.order = pickFresh(QUESTIONS, n, (q) => q.q);
   H.qi = 0; H.score = 0; H.log = [];
   $("qTotal").textContent = H.order.length;
   show("host-game");
@@ -578,7 +597,7 @@ function startGame() {
 
 function setupQuestion() {
   H.current = H.order[H.qi];
-  H.entries = H.current.a.map(parseEntry);
+  H.entries = H.current.a.map((e) => parseEntry(e, H.current.s));
   H.slots = new Array(SEATS).fill(""); H.slotState = new Array(SEATS).fill("");
   H.turn = 0; H.used = new Set(); H.pending = "";
   H.phase = "ready"; H.outcome = null; H.resultText = "";
@@ -625,13 +644,14 @@ function answeringControls() {
 
 function beginAnswering() {
   H.phase = "answering";
+  markUsed(H.current.q);
   $("clue").textContent = H.current.q;
   $("msg").textContent = "1番から順番に、スマホで答えを送ろう！";
   renderSlots(); answeringControls(); startFuse(); broadcast();
 }
 
 function judge(text) {
-  const k = norm(text);
+  const k = key(text);
   const idx = H.entries.findIndex((e) => e.keys.has(k));
   if (idx >= 0 && H.used.has(idx)) { H.slots[H.turn] = text; return fail(`「${H.entries[idx].disp}」はもう出ています`); }
   if (idx >= 0) return accept(idx, H.entries[idx].disp);
@@ -683,7 +703,9 @@ function fail(reason) {
 
 function showOthers(label) {
   const rest = H.entries.filter((_, i) => !H.used.has(i)).map((e) => e.disp);
-  $("answerLine").textContent = rest.length ? `${label}：${rest.join("・")}` : "";
+  // 答えが多いお題は、画面からあふれないよう12個までにして「ほか○個」とする
+  const shown = shuffle(rest).slice(0, 12), more = rest.length - shown.length;
+  $("answerLine").textContent = rest.length ? `${label}：${shown.join("・")}${more > 0 ? ` ほか${more}個` : ""}` : "";
 }
 
 function afterQuestion() {
@@ -832,6 +854,7 @@ $("btnJoinRoom").addEventListener("click", () => { const r = $("homeRoom").value
 $("btnStart").addEventListener("click", startGame);
 $("btnAgain").addEventListener("click", startGame);
 $("btnLobby").addEventListener("click", backToLobby);
+$("btnResetUsed").addEventListener("click", () => { if (confirm("出た問題の記録を消して、全部の問題をもう一度出せるようにしますか？")) { localStorage.removeItem(USED_KEY); renderLobby(); } });
 $("btnFull").addEventListener("click", () => {
   const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
   if (req) req.call(el); else alert("この端末では全画面ボタンが使えません。共有ボタン→「ホーム画面に追加」から開くと全画面になります。");
