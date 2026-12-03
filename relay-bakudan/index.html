@@ -566,7 +566,7 @@ function stopFuse() { const f = H.fuse; f.remain = fuseRemain(); f.running = fal
 function startGame() {
   audio();
   const joined = H.seats.filter((s) => s.conn).length;
-  if (joined < SEATS && !confirm(`参加は ${joined} 人です。空いている番号は、司会が「口頭で正解」ボタンで代わりに進めます。始めますか？`)) return;
+  if (joined < SEATS && !confirm(`参加は ${joined} 人です。空いている番号に順番が回ると、そこで時間切れになります。始めますか？`)) return;
   const n = Number($("optCount").value);
   H.timeLimit = Number($("optTime").value);
   H.order = shuffle(QUESTIONS).slice(0, n || QUESTIONS.length);
@@ -619,7 +619,6 @@ function controls(list) {
 }
 function answeringControls() {
   controls([
-    [`${H.turn + 1}番を口頭で正解にする`, "ghost", () => accept(-1, "（口頭で正解）")],
     ["× ミス", "ghost", () => fail(`${H.turn + 1}番が×`)],
   ]);
 }
