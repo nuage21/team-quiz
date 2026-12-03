@@ -112,6 +112,27 @@
 
   @keyframes pop { 0% { transform: scale(.2); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
   @keyframes fall { to { transform: translateY(115vh) rotate(720deg); } }
+
+  /* スタジオ風の演出（スポットライト・金のふち・フラッシュ） */
+  body { background: radial-gradient(ellipse 80% 60% at 50% -5%, rgba(255,255,255,.2), transparent 70%), var(--bg); }
+  body::before {
+    content: ""; position: fixed; left: 50%; top: -20vh; width: 300vmax; height: 300vmax; margin-left: -150vmax;
+    background: repeating-conic-gradient(from 0deg at 50% 0%, rgba(255,255,255,.07) 0deg 2.5deg, transparent 2.5deg 12deg);
+    -webkit-mask-image: radial-gradient(circle at 50% 0%, #000 0%, transparent 45%); mask-image: radial-gradient(circle at 50% 0%, #000 0%, transparent 45%);
+    transform-origin: 50% 0%; animation: beams 9s ease-in-out infinite alternate; pointer-events: none; z-index: 0;
+  }
+  .screen { z-index: 1; }
+  h1, h2 { text-shadow: 0 0 3vmin rgba(255,213,74,.7); }
+  .clue, .pclue { border: .5vmin solid #ffd54a; box-shadow: 0 0 3vmin rgba(255,213,74,.45), inset 0 0 3vmin rgba(255,213,74,.15); }
+  .card, .slot .ans { filter: drop-shadow(0 0 1.4vmin rgba(255,213,74,.55)); }
+  .card.tame { animation: tame .9s ease-in-out; }
+  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 12; }
+  #flash.on { animation: flash .7s ease-out; }
+  body.quake .screen { animation: quake .6s; }
+  @keyframes beams { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+  @keyframes tame { 0%,100% { transform: scale(1) rotate(0); } 20% { transform: scale(1.08) rotate(-3deg); } 40% { transform: scale(1.1) rotate(3deg); } 60% { transform: scale(1.12) rotate(-3deg); } 80% { transform: scale(1.14) rotate(3deg); } }
+  @keyframes flash { 0% { opacity: .95; } 100% { opacity: 0; } }
+  @keyframes quake { 0%,100% { transform: translate(0,0); } 15% { transform: translate(-3vmin,2vmin); } 30% { transform: translate(3vmin,-2vmin); } 45% { transform: translate(-2vmin,-3vmin); } 60% { transform: translate(2vmin,3vmin); } 80% { transform: translate(-1vmin,1vmin); } }
 </style>
 </head>
 <body>
@@ -190,6 +211,7 @@
   <div id="pBody" style="display:flex;flex-direction:column;align-items:center;gap:2.5vh;width:100%"></div>
 </section>
 
+<div id="flash"></div>
 <div id="overlay"><div class="big" id="ovBig"></div><div class="small" id="ovSmall"></div></div>
 
 <script src="lib/peerjs.min.js"></script>
@@ -253,12 +275,19 @@ function overlay(kind, big, small) { $("overlay").className = "show " + kind; $(
 function hideOverlay() { $("overlay").className = ""; }
 function confetti() {
   const colors = ["#f4a261", "#2ec27e", "#4cc9f0", "#f72585", "#ffffff"];
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 180; i++) {
     const c = document.createElement("div");
     c.className = "confetti"; c.style.left = Math.random() * 100 + "vw"; c.style.background = colors[i % colors.length];
     c.style.animationDuration = 1.5 + Math.random() * 1.5 + "s"; c.style.animationDelay = Math.random() * 0.5 + "s";
     document.body.appendChild(c); setTimeout(() => c.remove(), 3600);
   }
+}
+
+// 爆発・落下のときの白いフラッシュと画面のゆれ
+function flashQuake() {
+  const f = $("flash"); f.classList.remove("on"); void f.offsetWidth; f.classList.add("on");
+  document.body.classList.remove("quake"); void document.body.offsetWidth; document.body.classList.add("quake");
+  setTimeout(() => document.body.classList.remove("quake"), 700);
 }
 
 let ac = null;
@@ -270,6 +299,7 @@ function tone(freq, dur, type = "square", vol = 0.15, when = 0) {
   o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur);
 }
 const sfx = {
+  drum() { for (let i = 0; i < 16; i++) tone(110 + i * 8, 0.05, "triangle", 0.1 + i * 0.012, i * 0.055); },
   tick(h) { tone(h ? 1200 : 800, 0.05, "square", 0.08); },
   vote() { tone(660, 0.06, "triangle", 0.12); },
   rattle() { for (let i = 0; i < 10; i++) tone(i % 2 ? 140 : 180, 0.06, "square", 0.06, i * 0.2); },
@@ -536,7 +566,7 @@ function decide() {
   }
   const pick = top[0], ok = pick === H.current.a;
   $("msg").textContent = `${LETTERS[pick]}「${H.current.c[pick]}」へ進みます…`;
-  sfx.rattle();
+  sfx.drum(); sfx.rattle();
   if (ok) {
     animatePath([START, FORK, ends[pick]], 2400, () => passStage(pick));
   } else {
@@ -578,7 +608,7 @@ function fallDown(from, angle, why) {
     H.resultText = `${why}。正解は「${H.current.c[H.current.a]}」`;
     H.log.push(["×", H.current.q, H.current.c[H.current.a]]);
     markCorrect();
-    overlay("boom", "落下…！", why); broadcast();
+    flashQuake(); overlay("boom", "落下…！", why); broadcast();
     setTimeout(() => { hideOverlay(); afterQuestion(); }, 2600);
   });
 }
