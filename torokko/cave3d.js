@@ -70,12 +70,15 @@ vec2 map(vec3 p){
       st=min(st,cup);
       if(st<r.x) r=vec2(st,4.0);
     }
+
+  }
+  if(p.z>11.0 && (uBar.x>0.5 || uBar.y>0.5)){
     // 行き止まりの板
     for(int i=0;i<2;i++){
       float on=i==0?uBar.x:uBar.y;
       if(on>0.5){
         vec2 s=i==0?SL:SR; vec2 d=i==0?DL:DR; vec2 q=p.xz-s;
-        float al=dot(q,d)-0.7; float pe=q.x*d.y-q.y*d.x;
+        float al=dot(q,d)-4.9; float pe=q.x*d.y-q.y*d.x;
         vec3 l=vec3(pe,p.y-1.1,al);
         float c1=cos(0.45),s1=sin(0.45);
         float b1=box(vec3(c1*l.x-s1*l.y,s1*l.x+c1*l.y,l.z),vec3(1.5,0.13,0.05));
@@ -299,16 +302,20 @@ void main(){
       lean(side) { const s = side ? 1 : -1; return path([at({}), at({ x: s * 0.35, yaw: s * 0.2, roll: s * 0.05 })], 1100); },
       glow(side) { fade(side, 1, 500); },
       bar(side) { bar[side] = 1; },
-      go(side) {
+      // 正解でもまちがいでも同じ動きで、暗いトンネルの中まで進む
+      approach(side) {
         const s = side ? 1 : -1, d = side ? DR : DL, yaw = Math.atan2(d[0], d[1]);
-        const p1 = tunnelPt(side, -1.6), p2 = tunnelPt(side, 2.5), p3 = tunnelPt(side, 6.5);
-        return path([at({}), { x: s * 0.6, y: 1.5, z: 4.6, yaw: s * 0.32, pitch: -0.03, roll: s * 0.03 },
-          { ...p1, yaw: yaw + s * 0.12, pitch: 0, roll: s * 0.04 }, { ...p2, yaw, pitch: 0, roll: 0 }, { ...p3, yaw, pitch: 0.02, roll: 0 }], 1500, easeIn);
+        return path([at({}), at({ x: s * 0.35, yaw: s * 0.2, roll: s * 0.05 }),
+          { x: s * 0.6, y: 1.5, z: 4.6, yaw: s * 0.32, pitch: -0.03, roll: s * 0.03 },
+          { ...tunnelPt(side, -1.6), yaw: yaw + s * 0.12, pitch: 0, roll: s * 0.04 },
+          { ...tunnelPt(side, 1.2), yaw, pitch: -0.02, roll: 0 }, { ...tunnelPt(side, 3.4), yaw, pitch: -0.03, roll: 0 }], 3000, ease);
       },
-      goDead(side) {
+      // ここで初めて結果を見せる
+      reveal(side, ok) {
         const s = side ? 1 : -1, d = side ? DR : DL, yaw = Math.atan2(d[0], d[1]);
-        const p1 = tunnelPt(side, -1.9);
-        return path([at({}), { x: s * 0.6, y: 1.5, z: 4.6, yaw: s * 0.32, pitch: -0.03, roll: s * 0.03 }, { ...p1, yaw, pitch: -0.05, roll: s * 0.02 }], 1100, easeIn);
+        if (ok) { fade(side, 1, 350); return path([at({}), { ...tunnelPt(side, 10), yaw, pitch: 0.02, roll: 0 }], 1100, easeIn); }
+        bar[side] = 1;
+        return path([at({}), { ...tunnelPt(side, 3.15), yaw, pitch: -0.09, roll: s * 0.08 }], 250, ease);
       },
       center() { return path([at({}), at({ x: 0, z: 7.6, yaw: 0, pitch: 0.02, roll: 0 })], 900, easeIn); },
       // 試験用：今のカメラ

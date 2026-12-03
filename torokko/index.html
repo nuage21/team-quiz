@@ -614,20 +614,17 @@ function initCave() {
     else { CAVE = false; $("cave").remove(); }
   });
 }
-function stage(act, k) {
+function stage(act, k, ok) {
   if (CAVE && CAVE.ok) {
     if (act === "reset") CAVE.reset();
-    else if (act === "lean") CAVE.lean(k);
-    else if (act === "glow") CAVE.glow(k);
-    else if (act === "go") CAVE.go(k);
-    else if (act === "dead") { CAVE.bar(k); CAVE.goDead(k); }
+    else if (act === "approach") CAVE.approach(k);
+    else if (act === "reveal") CAVE.reveal(k, ok);
     else if (act === "center") CAVE.center();
     return;
   }
   const w = $("world");
   if (act === "reset") w.className = "";
-  else if (act === "lean") w.className = k ? "leanR" : "leanL";
-  else if (act === "go" || act === "dead") w.className = k ? "goR" : "goL";
+  else if (act === "approach") { w.className = k ? "leanR" : "leanL"; setTimeout(() => { if (H.phase === "moving") w.className = k ? "goR" : "goL"; }, 1500); }
   else if (act === "center") w.className = "goC";
 }
 
@@ -720,20 +717,21 @@ function decide() {
   const pick = top[0], ok = pick === H.current.a;
   $("msg").textContent = `${LR[pick]}「${H.current.c[pick]}」へ進みます…`;
   $("choice" + pick).classList.add("pick"); $("choice" + (1 - pick)).classList.add("hide");
+  // 進んでいる間は正解でもまちがいでも同じ見た目・同じ音。トンネルの中で初めて結果がわかる
   sfx.drum(); sfx.rattle();
-  stage("lean", pick);
+  stage("approach", pick);
+  setTimeout(() => sfx.rattle(), 1500);
   setTimeout(() => {
     if (ok) {
-      $("hole" + pick).setAttribute("class", "hole open"); stage("glow", pick); sfx.good();
-      setTimeout(() => stage("go", pick), 500);
-      setTimeout(() => { $("world").classList.add("whiteout"); flash("gold"); }, 1500);
-      setTimeout(() => passStage(pick), 1900);
+      $("hole" + pick).setAttribute("class", "hole open"); stage("reveal", pick, true); sfx.good();
+      setTimeout(() => { $("world").classList.add("whiteout"); flash("gold"); }, 800);
+      setTimeout(() => passStage(pick), 1200);
     } else {
-      $("hole" + pick).setAttribute("class", "hole dead"); $("bar" + pick).setAttribute("class", "bar on"); sfx.rattle();
-      setTimeout(() => stage("dead", pick), 300);
-      setTimeout(() => crash(`${LR[pick]}「${H.current.c[pick]}」は行き止まり`), 1300);
+      $("hole" + pick).setAttribute("class", "hole dead"); $("bar" + pick).setAttribute("class", "bar on"); stage("reveal", pick, false);
+      flash("red"); $("host-game").classList.add("shake");
+      setTimeout(() => crash(`${LR[pick]}「${H.current.c[pick]}」は行き止まり`), 900);
     }
-  }, 1300);
+  }, 3100);
 }
 
 function flash(color) { const f = $("flash"); f.className = color; void f.offsetWidth; f.className = color + " on"; }
