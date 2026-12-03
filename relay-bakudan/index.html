@@ -10,28 +10,36 @@
 <title>リレーバクダン</title>
 <style>
   :root {
-    --bg: #2b1a3d; --panel: #45285f; --accent: #ffd166;
-    --ok: #2ec27e; --ng: #e63946; --text: #f8f9fa; --muted: #c2b3d6;
+    --bg: #e6ebf0; --panel: #ffffff; --ink: #1d2733; --accent: #1d2733;
+    --ok: #27ae60; --ng: #e5484d; --text: #1d2733; --muted: #5b6b7c;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
-    margin: 0; height: 100%; background: var(--bg); color: var(--text);
-    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    margin: 0; height: 100%; color: var(--text);
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
     touch-action: manipulation; overflow: hidden;
+    background: radial-gradient(ellipse 90% 70% at 50% 0%, #ffffff, transparent 70%), linear-gradient(180deg, #f4f6f8, #cfd6de);
   }
-  .screen { display: none; position: fixed; inset: 0; padding: 3vh 4vw; flex-direction: column; align-items: center; justify-content: center; gap: 2.5vh; -webkit-user-select: none; user-select: none; }
+  /* 左右のメカっぽいフレーム（視線を散らさない細さ） */
+  body::before, body::after {
+    content: ""; position: fixed; top: 0; bottom: 0; width: 2.6vw; z-index: 0; pointer-events: none;
+    background: repeating-linear-gradient(180deg, transparent 0 3vmin, rgba(0,0,0,.18) 3vmin 3.4vmin), linear-gradient(90deg, #b8c1cb, #8d97a3 60%, #6f7884);
+  }
+  body::before { left: 0; box-shadow: .3vw 0 0 #5c6570; }
+  body::after { right: 0; transform: scaleX(-1); box-shadow: .3vw 0 0 #5c6570; }
+  .screen { display: none; position: fixed; inset: 0; padding: 3vh 5vw; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vh; -webkit-user-select: none; user-select: none; z-index: 1; }
   .screen.active { display: flex; }
-  h1 { font-size: 9vmin; margin: 0; letter-spacing: .05em; text-align: center; }
-  h2 { font-size: 5vmin; margin: 0; text-align: center; }
+  h1 { font-size: 9vmin; margin: 0; letter-spacing: .05em; text-align: center; font-weight: 900; }
+  h2 { font-size: 5vmin; margin: 0; text-align: center; font-weight: 900; }
   .bomb { display: inline-block; animation: wobble 1.2s infinite ease-in-out; }
   .sub { color: var(--muted); font-size: 2.6vmin; margin: 0; text-align: center; line-height: 1.6; }
   button {
-    font: inherit; font-weight: bold; color: #2b1a3d; background: var(--accent);
+    font: inherit; font-weight: bold; color: #fff; background: var(--accent);
     border: none; border-radius: 2vmin; padding: 2vmin 5vmin; font-size: 4vmin;
-    box-shadow: 0 .8vmin 0 #b38f2e; cursor: pointer;
+    box-shadow: 0 .8vmin 0 #000; cursor: pointer;
   }
-  button:active { transform: translateY(.6vmin); box-shadow: 0 .2vmin 0 #b38f2e; }
-  button.ghost { background: transparent; color: var(--text); border: .4vmin solid var(--muted); box-shadow: none; font-size: 2.8vmin; padding: 1.4vmin 3vmin; }
+  button:active { transform: translateY(.6vmin); box-shadow: 0 .2vmin 0 #000; }
+  button.ghost { background: #fff; color: var(--ink); border: .4vmin solid #9aa5b1; box-shadow: none; font-size: 2.8vmin; padding: 1.4vmin 3vmin; }
   button.ok { background: var(--ok); box-shadow: 0 .8vmin 0 #1b7a4f; color: #fff; }
   button.ng { background: var(--ng); box-shadow: 0 .8vmin 0 #9b1c26; color: #fff; }
   button:disabled { opacity: .35; }
@@ -39,59 +47,68 @@
   .opt { display: flex; gap: 1.5vmin; align-items: center; font-size: 2.8vmin; }
   .opt select { font: inherit; font-size: 2.8vmin; padding: .8vmin 1.5vmin; border-radius: 1vmin; }
   .msg { font-size: 3.6vmin; font-weight: bold; min-height: 4.5vmin; text-align: center; }
-  input[type=text] { font: inherit; border-radius: 2vmin; border: .5vmin solid var(--accent); text-align: center; -webkit-user-select: text; user-select: text; }
+  input[type=text] { font: inherit; border-radius: 2vmin; border: .5vmin solid var(--ink); text-align: center; background: #fff; -webkit-user-select: text; user-select: text; }
 
   /* ロビー（iPad） */
   .lobby { display: flex; gap: 5vmin; align-items: center; justify-content: center; width: 100%; }
-  .qr { background: #fff; padding: 2vmin; border-radius: 2vmin; line-height: 0; }
+  .qr { background: #fff; padding: 2vmin; border-radius: 2vmin; line-height: 0; border: .4vmin solid #9aa5b1; }
   .qr img { width: 34vmin; height: 34vmin; image-rendering: pixelated; }
   .roominfo { display: flex; flex-direction: column; gap: 1.5vmin; }
-  .roomcode { font-size: 12vmin; font-weight: 900; color: var(--accent); letter-spacing: .15em; line-height: 1; }
+  .roomcode { font-size: 12vmin; font-weight: 900; letter-spacing: .15em; line-height: 1; }
   .url { font-size: 2.2vmin; color: var(--muted); word-break: break-all; max-width: 50vw; -webkit-user-select: text; user-select: text; }
   .seats { display: flex; gap: 2vmin; justify-content: center; }
-  .seat { width: 17vmin; background: var(--panel); border-radius: 2vmin; padding: 1.5vmin; text-align: center; border: .4vmin solid transparent; }
+  .seat { width: 17vmin; background: #fff; border-radius: 2vmin; padding: 1.5vmin; text-align: center; box-shadow: 0 .4vmin 1vmin rgba(0,0,0,.12); }
   .seat .n { font-size: 5vmin; font-weight: 900; }
   .seat .who { font-size: 2.6vmin; min-height: 3.4vmin; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .seat.on { border-color: var(--ok); }
+  .seat.on { outline: .5vmin solid var(--ok); }
   .seat.off .who { color: var(--muted); }
 
-  /* 出題（iPad） */
-  #host-game { justify-content: flex-start; }
-  .topbar { width: 100%; display: flex; justify-content: space-between; font-size: 3vmin; color: var(--muted); }
-  .topbar b { color: var(--text); }
+  /* 出題（iPad）：5本のチューブと落ちる爆弾 */
+  #host-game { justify-content: flex-start; gap: 1.4vh; }
+  .topbar { width: 100%; display: flex; justify-content: space-between; font-size: 3vmin; color: var(--muted); font-weight: bold; }
+  .topbar b { color: var(--ink); }
   .clue {
-    background: var(--panel); border-radius: 2.5vmin; padding: 3vmin 4vmin; width: 100%;
-    font-size: 5.6vmin; font-weight: bold; text-align: center; line-height: 1.4; min-height: 17vh;
-    display: flex; align-items: center; justify-content: center;
+    background: #fff; border: .5vmin solid #9aa5b1; border-radius: 2vmin; padding: 2vmin 4vmin; width: 100%;
+    font-size: 5.2vmin; font-weight: 900; text-align: center; line-height: 1.35; min-height: 12vh;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 .6vmin 1.4vmin rgba(0,0,0,.12);
   }
-  .slots { display: flex; gap: 1.8vmin; justify-content: center; width: 100%; }
-  .slot { flex: 1; max-width: 19vmin; display: flex; flex-direction: column; align-items: center; gap: .8vmin; }
-  .slot .ans {
-    width: 100%; height: 15vmin; border-radius: 2vmin; background: #fff; color: #2b1a3d;
-    border: .6vmin solid #7a6296; display: flex; align-items: center; justify-content: center;
-    font-size: 3.6vmin; font-weight: bold; text-align: center; padding: 1vmin; line-height: 1.2; word-break: break-all;
+  .stage { flex: 1; min-height: 0; width: 100%; display: flex; align-items: stretch; justify-content: center; gap: 4vmin; }
+  .sidebox { align-self: center; width: 19vmin; background: #1d2733; color: #fff; border-radius: 2vmin; padding: 1.6vmin; text-align: center; border: .5vmin solid #9aa5b1; }
+  .sidebox .lbl { font-size: 2.4vmin; color: #b8c1cb; font-weight: bold; }
+  .sidebox .big { font-size: 10vmin; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .lanes { display: flex; gap: 2.2vmin; height: 100%; }
+  .lane { width: 14vmin; display: flex; flex-direction: column; align-items: center; }
+  .cap { width: 100%; background: linear-gradient(#5d6875, #2f3741); border-radius: 1.6vmin 1.6vmin .4vmin .4vmin; padding: .6vmin .6vmin .8vmin; text-align: center; color: #fff; border-bottom: 1vmin solid var(--c); }
+  .cap .no { display: block; font-size: 4.2vmin; font-weight: 900; line-height: 1.1; color: var(--c); }
+  .cap .who { display: block; font-size: 2vmin; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tube {
+    position: relative; flex: 1; width: 80%; overflow: hidden;
+    border-left: .6vmin solid var(--c); border-right: .6vmin solid var(--c);
+    background: linear-gradient(90deg, rgba(255,255,255,.95), rgba(255,255,255,.4) 35%, rgba(255,255,255,.75) 62%, rgba(190,200,210,.7));
+    box-shadow: inset 0 0 2vmin rgba(0,0,0,.1);
   }
-  .slot .no { font-size: 3vmin; font-weight: 900; }
-  .slot .who { font-size: 2.4vmin; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .slot.now .ans { border-color: var(--accent); animation: pulse 1s infinite; background: #fff8e1; }
-  .slot.good .ans { border-color: var(--ok); background: #e7fbef; }
-  .slot.bad .ans { border-color: var(--ng); background: #fde8ea; }
-  .answerline { font-size: 3vmin; min-height: 4vmin; color: var(--accent); font-weight: bold; text-align: center; line-height: 1.5; }
+  .tube .fill { position: absolute; inset: 0; background: var(--c); opacity: 0; transition: opacity .4s; }
+  .lane.good .fill { opacity: .9; }
+  .lane.bad .fill { opacity: .35; background: var(--ng); }
+  .tube .txt { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-height: 96%; font-weight: 900; color: var(--ink); text-align: center; line-height: 1.08; }
+  .lane.good .txt { color: #fff; text-shadow: 0 .3vmin .6vmin rgba(0,0,0,.4); animation: pop .4s; }
+  .lane.c3.good .txt { color: var(--ink); text-shadow: none; }
+  .lane.now .tube { box-shadow: 0 0 2.6vmin var(--c), inset 0 0 2vmin rgba(0,0,0,.1); }
+  .lane.now .cap { box-shadow: 0 0 2.4vmin var(--c); }
+  .base { width: 100%; height: 2vmin; border-radius: .5vmin; background: linear-gradient(#ff8a8a, #c0392b); box-shadow: 0 0 1.2vmin rgba(229,72,77,.6); }
+  .bombBall { position: absolute; left: 50%; top: 0; width: 10vmin; height: 10vmin; margin-left: -5vmin; font-size: 8vmin; line-height: 10vmin; text-align: center; filter: drop-shadow(0 .6vmin .6vmin rgba(0,0,0,.35)); }
+  #host-game.hurry .bombBall { animation: jitter .12s infinite alternate; }
+  #host-game.hurry .lane.now .base { animation: blink .4s infinite; }
+  #host-game.hurry #count { color: #ff6b6b; animation: blink .5s infinite; }
+  #host-game.hurry::after { content: ""; position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 9vmin 2vmin rgba(229,72,77,.85); animation: blink .5s infinite; }
+  .answerline { font-size: 3vmin; min-height: 4vmin; font-weight: bold; text-align: center; line-height: 1.5; }
+  .controls { min-height: 11vmin; }
 
-  .fusewrap { width: 100%; display: flex; align-items: center; gap: 2vmin; }
-  .fusebomb { font-size: 9vmin; line-height: 1; }
-  .fuse { flex: 1; height: 1.6vmin; background: #5a3f75; border-radius: 1vmin; position: relative; }
-  .fuse-left { position: absolute; left: 0; top: 0; bottom: 0; background: #e2cfa8; border-radius: 1vmin; width: 100%; }
-  .spark { position: absolute; top: 50%; width: 5vmin; height: 5vmin; margin: -2.5vmin 0 0 -2.5vmin; font-size: 5vmin; line-height: 5vmin; text-align: center; animation: flick .15s infinite alternate; }
-  .count { font-size: 8vmin; font-weight: bold; width: 12vmin; text-align: right; font-variant-numeric: tabular-nums; }
-  .count.hurry { color: var(--ng); }
-  .controls { min-height: 12vmin; }
-
-  .score { font-size: 14vmin; font-weight: 900; color: var(--accent); }
+  .score { font-size: 14vmin; font-weight: 900; }
   .history { font-size: 2.6vmin; color: var(--muted); max-height: 32vh; overflow-y: auto; text-align: left; line-height: 1.7; }
 
-  /* スマホ（回答者） */
-  .p-screen { padding: 4vh 6vw; gap: 2.5vh; }
+  /* スマホ（回答者）：白とグレー、自分の色だけ差し色 */
+  .p-screen { padding: 4vh 8vw; gap: 2.2vh; }
   .p-screen h1 { font-size: 10vw; }
   .p-screen .sub, .p-screen .msg { font-size: 4.5vw; }
   .p-screen button { font-size: 6vw; padding: 3vw 8vw; border-radius: 3vw; }
@@ -99,52 +116,45 @@
   .pseats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.5vw; width: 100%; }
   .pseats button { padding: 4vw 0; font-size: 8vw; }
   .pseats small { display: block; font-size: 3vw; font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .myseat { font-size: 5vw; color: var(--muted); text-align: center; }
-  .myseat b { font-size: 9vw; color: var(--accent); }
-  .pclue { background: var(--panel); border-radius: 3vw; padding: 4vw; width: 100%; font-size: 5.5vw; font-weight: bold; text-align: center; line-height: 1.4; }
+  .myseat { font-size: 5vw; color: var(--muted); text-align: center; font-weight: bold; }
+  .myseat b { font-size: 10vw; -webkit-text-stroke: .25vw var(--ink); }
+  .pclue { background: #fff; border: .6vw solid #9aa5b1; border-radius: 3vw; padding: 4vw; width: 100%; font-size: 5.5vw; font-weight: 900; text-align: center; line-height: 1.4; }
   .plist { width: 100%; display: flex; flex-direction: column; gap: 1.2vw; font-size: 4.2vw; }
-  .plist div { background: rgba(255,255,255,.08); border-radius: 2vw; padding: 1.6vw 3vw; display: flex; gap: 3vw; }
-  .plist div.me { outline: .6vw solid var(--accent); }
-  .plist div.now { background: rgba(255,209,102,.25); }
+  .plist div { background: #fff; border-radius: 2vw; padding: 1.6vw 3vw; display: flex; gap: 3vw; border-left: 2vw solid var(--c); }
+  .plist div.me { outline: .6vw solid var(--ink); }
+  .plist div.now { background: #fff4cc; }
   .pcount { font-size: 12vw; font-weight: 900; font-variant-numeric: tabular-nums; }
   .pcount.hurry { color: var(--ng); }
   #pText { font-size: 8vw !important; }
   .presult { font-size: 15vw; font-weight: 900; }
-  .myturn { font-size: 8vw; font-weight: 900; color: var(--accent); animation: pulse 1s infinite; }
+  .myturn { font-size: 8vw; font-weight: 900; animation: pulse 1s infinite; }
 
+  /* 重ね表示 */
   #overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 10; pointer-events: none; text-align: center; }
   #overlay.show { display: flex; }
-  #overlay.boom { background: radial-gradient(circle, #fff6d5 0%, #ffb703 25%, #e63946 55%, rgba(43,26,61,.9) 80%); animation: shake .5s; }
-  #overlay.clear { background: rgba(43,26,61,.75); }
-  #overlay .big { font-size: 16vmin; font-weight: 900; text-shadow: 0 1vmin 0 rgba(0,0,0,.35); animation: pop .5s; }
+  #overlay.boom { background: radial-gradient(circle, #fff6d5 0%, #ffb703 22%, #e5484d 50%, rgba(29,39,51,.92) 78%); color: #fff; }
+  #overlay.clear { background: linear-gradient(180deg, transparent 30%, rgba(255,255,255,.92) 38%, rgba(255,255,255,.92) 62%, transparent 70%); }
+  #overlay .big { font-size: 16vmin; font-weight: 900; animation: pop .5s; text-shadow: 0 1vmin 0 rgba(0,0,0,.35); }
+  #overlay.clear .big {
+    font-size: 20vmin; text-shadow: none; color: transparent;
+    background: linear-gradient(100deg, #2f80ed, #27ae60, #f2c94c, #f2994a, #eb5757); -webkit-background-clip: text; background-clip: text;
+    filter: drop-shadow(0 .9vmin 0 #1d2733); animation: sweep .7s ease-out;
+  }
   #overlay .small { font-size: 5vmin; font-weight: bold; margin-top: 2vmin; }
   .confetti { position: fixed; top: -5vh; width: 1.6vmin; height: 2.6vmin; border-radius: .3vmin; animation: fall linear forwards; z-index: 11; }
-
-  @keyframes wobble { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
-  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
-  @keyframes flick { from { transform: scale(.8) rotate(-15deg); } to { transform: scale(1.2) rotate(15deg); } }
-  @keyframes pop { 0% { transform: scale(.2); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
-  @keyframes shake { 0%,100% { transform: translate(0,0); } 20% { transform: translate(-2vmin,1vmin); } 40% { transform: translate(2vmin,-1vmin); } 60% { transform: translate(-1vmin,2vmin); } 80% { transform: translate(1vmin,-2vmin); } }
-  @keyframes fall { to { transform: translateY(115vh) rotate(720deg); } }
-
-  /* スタジオ風の演出（スポットライト・金のふち・フラッシュ） */
-  body { background: radial-gradient(ellipse 80% 60% at 50% -5%, rgba(255,255,255,.2), transparent 70%), var(--bg); }
-  body::before {
-    content: ""; position: fixed; left: 50%; top: -20vh; width: 300vmax; height: 300vmax; margin-left: -150vmax;
-    background: repeating-conic-gradient(from 0deg at 50% 0%, rgba(255,255,255,.07) 0deg 2.5deg, transparent 2.5deg 12deg);
-    -webkit-mask-image: radial-gradient(circle at 50% 0%, #000 0%, transparent 45%); mask-image: radial-gradient(circle at 50% 0%, #000 0%, transparent 45%);
-    transform-origin: 50% 0%; animation: beams 9s ease-in-out infinite alternate; pointer-events: none; z-index: 0;
-  }
-  .screen { z-index: 1; }
-  h1, h2 { text-shadow: 0 0 3vmin rgba(255,213,74,.7); }
-  .clue, .pclue { border: .5vmin solid #ffd54a; box-shadow: 0 0 3vmin rgba(255,213,74,.45), inset 0 0 3vmin rgba(255,213,74,.15); }
-  .card, .slot .ans { filter: drop-shadow(0 0 1.4vmin rgba(255,213,74,.55)); }
-  .card.tame { animation: tame .9s ease-in-out; }
   #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 12; }
   #flash.on { animation: flash .7s ease-out; }
   body.quake .screen { animation: quake .6s; }
-  @keyframes beams { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
-  @keyframes tame { 0%,100% { transform: scale(1) rotate(0); } 20% { transform: scale(1.08) rotate(-3deg); } 40% { transform: scale(1.1) rotate(3deg); } 60% { transform: scale(1.12) rotate(-3deg); } 80% { transform: scale(1.14) rotate(3deg); } }
+
+  @keyframes wobble { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  @keyframes pop { 0% { transform: translate(-50%,-50%) scale(.2); } 70% { transform: translate(-50%,-50%) scale(1.15); } 100% { transform: translate(-50%,-50%) scale(1); } }
+  #overlay .big { animation-name: popbig; }
+  @keyframes popbig { 0% { transform: scale(.2); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+  @keyframes sweep { 0% { transform: translateX(-120vw) skewX(-20deg); } 70% { transform: translateX(3vw) skewX(-8deg); } 100% { transform: translateX(0) skewX(0); } }
+  @keyframes jitter { from { transform: translate(-.4vmin, 0) rotate(-6deg); } to { transform: translate(.4vmin, 0) rotate(6deg); } }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+  @keyframes fall { to { transform: translateY(115vh) rotate(720deg); } }
   @keyframes flash { 0% { opacity: .95; } 100% { opacity: 0; } }
   @keyframes quake { 0%,100% { transform: translate(0,0); } 15% { transform: translate(-3vmin,2vmin); } 30% { transform: translate(3vmin,-2vmin); } 45% { transform: translate(-2vmin,-3vmin); } 60% { transform: translate(2vmin,3vmin); } 80% { transform: translate(-1vmin,1vmin); } }
 </style>
@@ -191,13 +201,12 @@
 <section id="host-game" class="screen">
   <div class="topbar"><span>第 <b id="qNo">1</b> 問 / <b id="qTotal">5</b></span><span>部屋 <b id="roomSmall"></b>　クリア <b id="scoreNow">0</b></span></div>
   <div class="clue" id="clue"></div>
-  <div class="slots" id="slots"></div>
-  <div class="answerline" id="answerLine"></div>
-  <div class="fusewrap">
-    <div class="fusebomb">💣</div>
-    <div class="fuse"><div class="fuse-left" id="fuseLeft"></div><div class="spark" id="spark">✨</div></div>
-    <div class="count" id="count"></div>
+  <div class="stage">
+    <div class="sidebox"><div class="lbl">つないだ数</div><div class="big"><span id="linked">0</span><span style="font-size:5vmin">/5</span></div></div>
+    <div class="lanes" id="lanes"></div>
+    <div class="sidebox"><div class="lbl">のこり時間</div><div class="big" id="count"></div></div>
   </div>
+  <div class="answerline" id="answerLine"></div>
   <div class="msg" id="msg"></div>
   <div class="row controls" id="controls"></div>
 </section>
@@ -258,6 +267,7 @@ const QUESTIONS = [
   { q: "野球の守備位置（9つ）", a: ["ピッチャー|投手|とうしゅ", "キャッチャー|捕手|ほしゅ", "ファースト|一塁手|一塁|いちるいしゅ", "セカンド|二塁手|二塁|にるいしゅ", "サード|三塁手|三塁|さんるいしゅ", "ショート|遊撃手|ゆうげきしゅ", "レフト|左翼手|さよくしゅ", "センター|中堅手|ちゅうけんしゅ", "ライト|右翼手|うよくしゅ"] },
 ];
 const SEATS = 5;
+const LANE = ["#2f80ed", "#27ae60", "#f2c94c", "#f2994a", "#eb5757"]; // 1〜5番のレーンの色
 const ID_PREFIX = "relay-bakudan-v1-";
 
 // =====================================================================
@@ -435,18 +445,20 @@ function sendState(i) {
 
 function renderLobby() {
   $("lobbySeats").innerHTML = H.seats.map((s, i) => `
-    <div class="seat ${s.conn ? "on" : "off"}"><div class="n">${i + 1}</div>
+    <div class="seat ${s.conn ? "on" : "off"}" style="border-top:1.2vmin solid ${LANE[i]}"><div class="n" style="color:${LANE[i]};-webkit-text-stroke:.15vmin #1d2733">${i + 1}</div>
     <div class="who">${s.conn ? esc(s.name) : s.name ? "（切断）" + esc(s.name) : "まだ"}</div></div>`).join("");
 }
 
 // ---- 導火線（一時停止できる） ----
 function fuseRemain() { const f = H.fuse; return f.running ? Math.max(0, f.deadline - Date.now()) : f.remain; }
+// 残り時間に合わせて、爆弾をチューブの上から下へ落とす
 function drawFuse() {
   const r = fuseRemain() / (H.timeLimit * 1000);
-  $("fuseLeft").style.width = r * 100 + "%"; $("spark").style.left = r * 100 + "%";
-  $("spark").style.visibility = r > 0 ? "visible" : "hidden";
+  const b = $("bombBall");
+  if (b) b.style.top = `calc((100% - 10vmin) * ${(1 - r).toFixed(4)})`;
   const sec = Math.ceil(fuseRemain() / 1000);
-  $("count").textContent = sec; $("count").classList.toggle("hurry", sec <= 5);
+  $("count").textContent = sec;
+  $("host-game").classList.toggle("hurry", H.phase === "answering" && H.fuse.running && sec <= 5);
   return sec;
 }
 function startFuse() {
@@ -488,19 +500,27 @@ function setupQuestion() {
   $("qNo").textContent = H.qi + 1; $("scoreNow").textContent = H.score;
   $("clue").textContent = "？？？"; $("answerLine").textContent = "";
   $("msg").textContent = "準備ができたらお題を出してください";
-  renderSlots(); drawFuse();
+  renderSlots();
   controls([["お題を出す", "", beginAnswering]]);
   broadcast();
 }
 
+// チューブの中に1文字ずつ縦に並べる（伸ばし棒は縦向きにする）
+function tategaki(t) { return Array.from(String(t)).map((c) => (c === "ー" || c === "－" ? "｜" : esc(c))).join("<br>"); }
+
 function renderSlots() {
   if (!H.current) return;
-  $("slots").innerHTML = H.slots.map((t, i) => {
+  $("lanes").innerHTML = H.slots.map((t, i) => {
     const s = H.seats[i];
-    const cls = H.slotState[i] || (H.phase === "answering" && i === H.turn ? "now" : "");
+    const now = (H.phase === "answering" || H.phase === "ready") && i === H.turn;
     const who = s.name ? esc(s.name) + (s.conn ? "" : "（切断）") : "（空き）";
-    return `<div class="slot ${cls}"><div class="no">${i + 1}</div><div class="ans">${esc(t)}</div><div class="who">${who}</div></div>`;
+    return `<div class="lane c${i + 1} ${H.slotState[i]} ${now ? "now" : ""}" style="--c:${LANE[i]}">
+      <div class="cap"><span class="no">${i + 1}</span><span class="who">${who}</span></div>
+      <div class="tube"><div class="fill"></div><div class="txt" style="font-size:${Math.min(4.4, 34 / Math.max(1, Array.from(t).length)).toFixed(2)}vmin">${tategaki(t)}</div>${i === H.turn ? '<div class="bombBall" id="bombBall">💣</div>' : ""}</div>
+      <div class="base"></div></div>`;
   }).join("");
+  $("linked").textContent = H.slotState.filter((x) => x === "good").length;
+  drawFuse();
 }
 
 function controls(list) {
@@ -552,6 +572,7 @@ function accept(idx, disp) {
     stopFuse(); renderSlots();
     H.phase = "done"; H.outcome = "clear"; H.score++;
     H.resultText = "5人つながった！";
+    $("msg").textContent = "";
     $("scoreNow").textContent = H.score;
     H.log.push(["○", H.current.q, ""]);
     sfx.clear(); overlay("clear", "クリア！", H.resultText); confetti(); broadcast();
@@ -664,11 +685,12 @@ function renderPlay() {
   const typing = $("pText") ? $("pText").value : "";
   show("p-play");
   $("pSeatNo").textContent = s.seat + 1;
+  $("pSeatNo").style.color = LANE[s.seat];
   $("pNameShow").textContent = s.name;
   clearInterval(P.timer);
   const body = $("pBody");
   const list = () => `<div class="plist">${s.slots.map((t, i) =>
-    `<div class="${i === s.seat ? "me" : ""} ${s.phase === "answering" && i === s.turn ? "now" : ""}"><b>${i + 1}</b><span>${esc(s.names[i] || "")}</span><span style="margin-left:auto">${esc(t)}</span></div>`).join("")}</div>`;
+    `<div style="--c:${LANE[i]}" class="${i === s.seat ? "me" : ""} ${s.phase === "answering" && i === s.turn ? "now" : ""}"><b>${i + 1}</b><span>${esc(s.names[i] || "")}</span><span style="margin-left:auto">${esc(t)}</span></div>`).join("")}</div>`;
   if (s.phase === "lobby") {
     body.innerHTML = `<div class="msg">参加できました！<br>会場の画面でゲームが始まるのを待ってください</div>`;
   } else if (s.phase === "ready") {
