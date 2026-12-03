@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="5文字バクダン">
+<title>5文字バクダン</title>
+<style>
+  :root {
+    --bg: #14213d; --panel: #1f3263; --accent: #ffb703;
+    --ok: #2ec27e; --ng: #e63946; --text: #f8f9fa; --muted: #a9b4d0;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    touch-action: manipulation; overflow: hidden;
+  }
+  .screen { display: none; position: fixed; inset: 0; padding: 3vh 4vw; flex-direction: column; align-items: center; justify-content: center; gap: 2.5vh; -webkit-user-select: none; user-select: none; }
+  .screen.active { display: flex; }
+  h1 { font-size: 9vmin; margin: 0; letter-spacing: .05em; text-align: center; }
+  h2 { font-size: 5vmin; margin: 0; text-align: center; }
+  .bomb { display: inline-block; animation: wobble 1.2s infinite ease-in-out; }
+  .sub { color: var(--muted); font-size: 2.6vmin; margin: 0; text-align: center; line-height: 1.6; }
+  button {
+    font: inherit; font-weight: bold; color: #14213d; background: var(--accent);
+    border: none; border-radius: 2vmin; padding: 2vmin 5vmin; font-size: 4vmin;
+    box-shadow: 0 .8vmin 0 #b37f00; cursor: pointer;
+  }
+  button:active { transform: translateY(.6vmin); box-shadow: 0 .2vmin 0 #b37f00; }
+  button.ghost { background: transparent; color: var(--text); border: .4vmin solid var(--muted); box-shadow: none; font-size: 2.8vmin; padding: 1.4vmin 3vmin; }
+  button.ok { background: var(--ok); box-shadow: 0 .8vmin 0 #1b7a4f; color: #fff; }
+  button:disabled { opacity: .35; }
+  .row { display: flex; gap: 3vmin; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .opt { display: flex; gap: 1.5vmin; align-items: center; font-size: 2.8vmin; }
+  .opt select { font: inherit; font-size: 2.8vmin; padding: .8vmin 1.5vmin; border-radius: 1vmin; }
+  .msg { font-size: 3.6vmin; font-weight: bold; min-height: 4.5vmin; text-align: center; }
+  input[type=text] { font: inherit; border-radius: 2vmin; border: .5vmin solid var(--accent); text-align: center; -webkit-user-select: text; user-select: text; }
+
+  /* ロビー（iPad） */
+  .lobby { display: flex; gap: 5vmin; align-items: center; justify-content: center; width: 100%; }
+  .qr { background: #fff; padding: 2vmin; border-radius: 2vmin; line-height: 0; }
+  .qr img { width: 34vmin; height: 34vmin; image-rendering: pixelated; }
+  .roominfo { display: flex; flex-direction: column; gap: 1.5vmin; }
+  .roomcode { font-size: 12vmin; font-weight: 900; color: var(--accent); letter-spacing: .15em; line-height: 1; }
+  .url { font-size: 2.2vmin; color: var(--muted); word-break: break-all; max-width: 50vw; -webkit-user-select: text; user-select: text; }
+  .seats { display: flex; gap: 2vmin; justify-content: center; }
+  .seat { width: 17vmin; background: var(--panel); border-radius: 2vmin; padding: 1.5vmin; text-align: center; border: .4vmin solid transparent; }
+  .seat .n { font-size: 5vmin; font-weight: 900; }
+  .seat .who { font-size: 2.6vmin; min-height: 3.4vmin; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seat.on { border-color: var(--ok); }
+  .seat.off .who { color: var(--muted); }
+
+  /* 出題（iPad） */
+  #host-game { justify-content: flex-start; }
+  .topbar { width: 100%; display: flex; justify-content: space-between; font-size: 3vmin; color: var(--muted); }
+  .topbar b { color: var(--text); }
+  .clue {
+    background: var(--panel); border-radius: 2.5vmin; padding: 3vmin 4vmin; width: 100%;
+    font-size: 5.6vmin; font-weight: bold; text-align: center; line-height: 1.4; min-height: 19vh;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .boxes { display: flex; gap: 2.2vmin; justify-content: center; }
+  .box { display: flex; flex-direction: column; align-items: center; gap: .8vmin; width: 16vmin; }
+  .box .num { font-size: 2.4vmin; color: var(--muted); max-width: 16vmin; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .box .state { font-size: 2.4vmin; min-height: 3vmin; font-weight: bold; }
+  .box .state.done { color: var(--ok); }
+  .card { width: 15vmin; height: 15vmin; perspective: 600px; }
+  .card-inner { position: relative; width: 100%; height: 100%; transition: transform .5s; transform-style: preserve-3d; }
+  .card.open .card-inner { transform: rotateY(180deg); }
+  .face { position: absolute; inset: 0; border-radius: 2vmin; display: flex; align-items: center; justify-content: center; backface-visibility: hidden; -webkit-backface-visibility: hidden; font-weight: bold; background: #fff; color: #14213d; border: .6vmin solid var(--accent); }
+  .front { font-size: 7vmin; }
+  .back { font-size: 10vmin; transform: rotateY(180deg); }
+  .card.good .back { border-color: var(--ok); background: #e7fbef; }
+  .card.bad .back { border-color: var(--ng); background: #fde8ea; }
+  .card.next .front { animation: pulse 1s infinite; }
+  .answerline { font-size: 4vmin; min-height: 5vmin; color: var(--accent); font-weight: bold; }
+
+  .fusewrap { width: 100%; display: flex; align-items: center; gap: 2vmin; }
+  .fusebomb { font-size: 9vmin; line-height: 1; }
+  .fuse { flex: 1; height: 1.6vmin; background: #3a4a78; border-radius: 1vmin; position: relative; }
+  .fuse-left { position: absolute; left: 0; top: 0; bottom: 0; background: #d9c7a3; border-radius: 1vmin; width: 100%; }
+  .spark { position: absolute; top: 50%; width: 5vmin; height: 5vmin; margin: -2.5vmin 0 0 -2.5vmin; font-size: 5vmin; line-height: 5vmin; text-align: center; animation: flick .15s infinite alternate; }
+  .count { font-size: 8vmin; font-weight: bold; width: 12vmin; text-align: right; font-variant-numeric: tabular-nums; }
+  .count.hurry { color: var(--ng); }
+  .controls { min-height: 12vmin; }
+
+  /* 結果・編集 */
+  .score { font-size: 14vmin; font-weight: 900; color: var(--accent); }
+  .history { font-size: 2.6vmin; color: var(--muted); max-height: 32vh; overflow-y: auto; text-align: left; line-height: 1.7; }
+  textarea { width: 100%; height: 55vh; font-size: 2.4vmin; border-radius: 1.5vmin; padding: 2vmin; font-family: inherit; -webkit-user-select: text; user-select: text; }
+
+  /* スマホ（回答者） */
+  .p-screen { padding: 4vh 6vw; gap: 3vh; }
+  .p-screen h1 { font-size: 10vw; }
+  .p-screen .sub, .p-screen .msg { font-size: 4.5vw; }
+  .p-screen button { font-size: 6vw; padding: 3vw 8vw; border-radius: 3vw; }
+  .p-screen input[type=text] { font-size: 6vw; padding: 2.5vw; width: 80vw; }
+  .pseats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.5vw; width: 100%; }
+  .pseats button { padding: 4vw 0; font-size: 8vw; }
+  .pseats small { display: block; font-size: 3vw; font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .myseat { font-size: 5vw; color: var(--muted); text-align: center; }
+  .myseat b { font-size: 9vw; color: var(--accent); }
+  .pclue { background: var(--panel); border-radius: 3vw; padding: 4vw; width: 100%; font-size: 5.5vw; font-weight: bold; text-align: center; line-height: 1.4; }
+  .pboxes { display: flex; gap: 2vw; }
+  .pboxes span { width: 12vw; height: 12vw; border-radius: 2vw; border: .8vw solid #3a4a78; display: flex; align-items: center; justify-content: center; font-size: 6vw; font-weight: bold; }
+  .pboxes span.me { border-color: var(--accent); background: var(--accent); color: #14213d; }
+  .pcount { font-size: 12vw; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .pcount.hurry { color: var(--ng); }
+  #pChar { font-size: 22vw !important; width: 40vw !important; height: 40vw; padding: 0 !important; }
+  .presult { font-size: 15vw; font-weight: 900; }
+
+  /* 爆発・クリアの重ね表示 */
+  #overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 10; pointer-events: none; text-align: center; }
+  #overlay.show { display: flex; }
+  #overlay.boom { background: radial-gradient(circle, #fff6d5 0%, #ffb703 25%, #e63946 55%, rgba(20,33,61,.9) 80%); animation: shake .5s; }
+  #overlay.clear { background: rgba(20,33,61,.75); }
+  #overlay .big { font-size: 16vmin; font-weight: 900; text-shadow: 0 1vmin 0 rgba(0,0,0,.35); animation: pop .5s; }
+  #overlay .small { font-size: 5vmin; font-weight: bold; margin-top: 2vmin; }
+  .confetti { position: fixed; top: -5vh; width: 1.6vmin; height: 2.6vmin; border-radius: .3vmin; animation: fall linear forwards; z-index: 11; }
+
+  @keyframes wobble { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  @keyframes flick { from { transform: scale(.8) rotate(-15deg); } to { transform: scale(1.2) rotate(15deg); } }
+  @keyframes pop { 0% { transform: scale(.2); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+  @keyframes shake { 0%,100% { transform: translate(0,0); } 20% { transform: translate(-2vmin,1vmin); } 40% { transform: translate(2vmin,-1vmin); } 60% { transform: translate(-1vmin,2vmin); } 80% { transform: translate(1vmin,-2vmin); } }
+  @keyframes fall { to { transform: translateY(115vh) rotate(720deg); } }
+</style>
+</head>
+<body>
+
+<!-- ===== 入口 ===== -->
+<section id="home" class="screen">
+  <h1><span class="bomb">💣</span> 5文字バクダン</h1>
+  <p class="sub">5人がスマホで1文字ずつ答えを送り、全員そろえばセーフ。<br>1文字でも違ったら…ドカン！</p>
+  <button id="btnMakeRoom">この端末を会場の画面にする（iPad）</button>
+  <div class="row">
+    <input type="text" id="homeRoom" inputmode="numeric" maxlength="4" placeholder="部屋番号" style="font-size:4vmin;width:28vmin;padding:1.5vmin">
+    <button class="ghost" id="btnJoinRoom">スマホで参加する</button>
+  </div>
+</section>
+
+<!-- ===== iPad：ロビー ===== -->
+<section id="host-lobby" class="screen">
+  <h2>💣 5文字バクダン　回答者を待っています</h2>
+  <div class="lobby">
+    <div class="qr" id="qr"></div>
+    <div class="roominfo">
+      <div class="sub" style="text-align:left">スマホのカメラでQRコードを読むか、<br>部屋番号を入れて参加してください</div>
+      <div class="roomcode" id="roomCode">----</div>
+      <div class="url" id="roomUrl"></div>
+      <div class="msg" id="lobbyMsg" style="text-align:left"></div>
+    </div>
+  </div>
+  <div class="seats" id="lobbySeats"></div>
+  <div class="row">
+    <label class="opt">問題数
+      <select id="optCount"><option>5</option><option selected>10</option><option>15</option><option value="0">全部</option></select>
+    </label>
+    <label class="opt">制限時間
+      <select id="optTime"><option value="20">20秒</option><option value="30" selected>30秒</option><option value="45">45秒</option><option value="60">60秒</option></select>
+    </label>
+    <button id="btnStart">スタート</button>
+  </div>
+  <div class="row">
+    <button class="ghost" id="btnFull">全画面にする</button>
+    <button class="ghost" id="btnEdit">お題を編集</button>
+  </div>
+</section>
+
+<!-- ===== iPad：出題 ===== -->
+<section id="host-game" class="screen">
+  <div class="topbar"><span>第 <b id="qNo">1</b> 問 / <b id="qTotal">10</b></span><span>部屋 <b id="roomSmall"></b>　クリア <b id="scoreNow">0</b></span></div>
+  <div class="clue" id="clue"></div>
+  <div class="boxes" id="boxes"></div>
+  <div class="answerline" id="answerLine"></div>
+  <div class="fusewrap">
+    <div class="fusebomb">💣</div>
+    <div class="fuse"><div class="fuse-left" id="fuseLeft"></div><div class="spark" id="spark">✨</div></div>
+    <div class="count" id="count"></div>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div class="row controls" id="controls"></div>
+</section>
+
+<!-- ===== iPad：結果 ===== -->
+<section id="host-result" class="screen">
+  <h1>結果</h1>
+  <div class="score" id="finalScore"></div>
+  <div class="history" id="history"></div>
+  <div class="row">
+    <button id="btnAgain">同じメンバーでもう一度</button>
+    <button class="ghost" id="btnLobby">参加画面へ</button>
+  </div>
+</section>
+
+<!-- ===== iPad：お題の編集 ===== -->
+<section id="host-edit" class="screen">
+  <p class="sub">1行に1問。「お題,こたえ」の形で書きます。こたえは5文字のひらがな・カタカナ。小さい「ゃ」「ッ」や「ー」も1文字と数えます。</p>
+  <textarea id="editArea"></textarea>
+  <div class="row">
+    <button id="btnSave">保存</button>
+    <button class="ghost" id="btnReset">最初のお題に戻す</button>
+    <button class="ghost" id="btnBack">戻る</button>
+  </div>
+  <div class="msg" id="editMsg"></div>
+</section>
+
+<!-- ===== スマホ：席えらび ===== -->
+<section id="p-join" class="screen p-screen">
+  <h1>💣 5文字バクダン</h1>
+  <div class="msg" id="pJoinMsg">会場の画面につないでいます…</div>
+  <input type="text" id="pName" maxlength="10" placeholder="なまえ（ニックネーム）">
+  <div class="sub">自分の番号をえらんでください（1番＝1文字目）</div>
+  <div class="pseats" id="pSeats"></div>
+</section>
+
+<!-- ===== スマホ：プレイ ===== -->
+<section id="p-play" class="screen p-screen">
+  <div class="myseat">あなたは <b id="pSeatNo"></b> 番　<span id="pNameShow"></span></div>
+  <div class="pboxes" id="pBoxes"></div>
+  <div id="pBody" style="display:flex;flex-direction:column;align-items:center;gap:3vh;width:100%"></div>
+</section>
+
+<div id="overlay"><div class="big" id="ovBig"></div><div class="small" id="ovSmall"></div></div>
+
+<script src="lib/peerjs.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script>
+// =====================================================================
+// 最初から入っているお題（答えは5文字・1つに決まるもの）
+// =====================================================================
+const DEFAULT_QUESTIONS = [
+  ["オーストラリアの首都", "キャンベラ"],
+  ["首都がキトで、赤道の真下にある南アメリカの国", "エクアドル"],
+  ["首都がマニラの国", "フィリピン"],
+  ["首都がオスロの国", "ノルウェー"],
+  ["首都がワルシャワの国", "ポーランド"],
+  ["首都がリスボンの国", "ポルトガル"],
+  ["首都がコペンハーゲンの国", "デンマーク"],
+  ["首都が北京（ペキン）の国", "ちゅうごく"],
+  ["世界で一番高い山", "エベレスト"],
+  ["日本で一番長い川", "しなのがわ"],
+  ["栃木県の県庁所在地", "うつのみや"],
+  ["2024年から発行の五千円札に描かれている人物", "つだうめこ"],
+  ["2月29日がある年のこと", "うるうどし"],
+  ["3月3日、女の子の成長を祝う行事", "ひなまつり"],
+  ["5月5日の祝日", "こどものひ"],
+  ["1年の最後の日、12月31日のこと", "おおみそか"],
+  ["お正月に子どもがもらうお金", "おとしだま"],
+  ["お腹に袋があり、跳ねて進むオーストラリアの動物", "カンガルー"],
+  ["氷の上で石を滑らせて的をねらうスポーツ", "カーリング"],
+  ["あごにはさんで、弓でひく弦楽器", "バイオリン"],
+  ["桃から生まれた昔話の主人公", "ももたろう"],
+  ["竹の中から生まれ、最後は月へ帰った姫", "かぐやひめ"],
+  ["舞踏会でガラスの靴を落とした姫", "シンデレラ"],
+  ["ケチャップライスを卵で包んだ料理", "オムライス"],
+  ["白くてふわふわ、たき火であぶるととろけるお菓子", "マシュマロ"],
+  ["雪の玉を2つ重ねて作る人形", "ゆきだるま"],
+  ["小さいものを大きく見るためのレンズ", "むしめがね"],
+  ["5月5日のころ、屋外に飾る魚の形ののぼり", "こいのぼり"],
+  ["頭に大きな角がある、夏の人気の昆虫", "かぶとむし"],
+  ["10本のピンをボールで倒すスポーツ", "ボウリング"],
+  ["口に当てて、吹いたり吸ったりして音を出す小さな楽器", "ハーモニカ"],
+  ["鈴のついた輪を叩いたり振ったりする楽器", "タンバリン"],
+];
+const SEATS = 5;
+const STORAGE_KEY = "gomoji-bakudan-questions";
+const ID_PREFIX = "gomoji-bakudan-v1-";
+
+// =====================================================================
+// 共通の道具
+// =====================================================================
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+function show(id) { document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === id)); }
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// カタカナとひらがなを同じ文字として比べる
+function kana(s) { return Array.from(s || "").map((c) => { const k = c.charCodeAt(0); return k >= 0x30a1 && k <= 0x30f6 ? String.fromCharCode(k - 0x60) : c; }).join(""); }
+
+// 通信サーバーの指定（ふだんは PeerJS の無料サーバー。試験用に ?ph=&pp=&ps= で差し替えられる）
+function peerOptions() {
+  const o = { debug: 1 };
+  if (params.get("ph")) {
+    o.host = params.get("ph");
+    o.port = Number(params.get("pp") || 443);
+    o.secure = params.get("ps") !== "0";
+    o.path = params.get("pt") || "/";
+  }
+  return o;
+}
+function serverQuery() {
+  return ["ph", "pp", "ps", "pt"].filter((k) => params.get(k)).map((k) => `&${k}=${encodeURIComponent(params.get(k))}`).join("");
+}
+
+// 重ね表示と紙吹雪
+function overlay(kind, big, small) { $("overlay").className = "show " + kind; $("ovBig").textContent = big; $("ovSmall").textContent = small || ""; }
+function hideOverlay() { $("overlay").className = ""; }
+function confetti() {
+  const colors = ["#ffb703", "#2ec27e", "#4cc9f0", "#f72585", "#ffffff"];
+  for (let i = 0; i < 70; i++) {
+    const c = document.createElement("div");
+    c.className = "confetti";
+    c.style.left = Math.random() * 100 + "vw";
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = 1.5 + Math.random() * 1.5 + "s";
+    c.style.animationDelay = Math.random() * 0.5 + "s";
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 3600);
+  }
+}
+
+// 効果音（その場で合成。音源ファイルは使わない）
+let ac = null;
+function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return ac; }
+function tone(freq, dur, type = "square", vol = 0.15, when = 0) {
+  const a = audio(), t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur);
+}
+const sfx = {
+  tick(h) { tone(h ? 1200 : 800, 0.05, "square", 0.08); },
+  flip() { tone(500, 0.08, "triangle", 0.2); tone(750, 0.1, "triangle", 0.2, 0.06); },
+  good() { tone(880, 0.12, "sine", 0.25); tone(1320, 0.18, "sine", 0.25, 0.1); },
+  clear() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.22, "triangle", 0.25, i * 0.12)); },
+  boom() {
+    const a = audio(), len = a.sampleRate * 1.6, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
+    const src = a.createBufferSource(); src.buffer = buf;
+    const f = a.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 700;
+    const g = a.createGain(); g.gain.value = 1.2;
+    src.connect(f).connect(g).connect(a.destination); src.start();
+    tone(60, 0.8, "sine", 0.6);
+  },
+};
+
+// =====================================================================
+// iPad（会場の画面）側
+// =====================================================================
+const H = {
+  peer: null, code: "", seats: [],
+  order: [], qi: 0, score: 0, log: [],
+  current: null, chars: [], answers: [], revealIdx: 0,
+  phase: "lobby", timeLimit: 30, deadline: 0, timer: null, outcome: null,
+};
+for (let i = 0; i < SEATS; i++) H.seats.push({ name: "", cid: "", conn: null });
+
+function loadQuestions() {
+  try { const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); if (Array.isArray(s) && s.length) return s; } catch (e) {}
+  return DEFAULT_QUESTIONS.slice();
+}
+
+function hostStart() {
+  audio();
+  H.code = sessionStorage.getItem("gb-room") || String(Math.floor(1000 + Math.random() * 9000));
+  openHostPeer();
+  show("host-lobby");
+  renderLobby();
+}
+
+function openHostPeer() {
+  $("lobbyMsg").textContent = "部屋を準備しています…";
+  const peer = new Peer(ID_PREFIX + H.code, peerOptions());
+  H.peer = peer;
+  peer.on("open", () => {
+    sessionStorage.setItem("gb-room", H.code);
+    const url = `${location.origin}${location.pathname}?room=${H.code}${serverQuery()}`;
+    $("roomCode").textContent = H.code;
+    $("roomSmall").textContent = H.code;
+    $("roomUrl").textContent = url;
+    const qr = qrcode(0, "M"); qr.addData(url); qr.make();
+    $("qr").innerHTML = qr.createImgTag(8, 0);
+    $("lobbyMsg").textContent = "";
+  });
+  peer.on("connection", (conn) => {
+    conn.on("data", (m) => hostReceive(conn, m));
+    conn.on("open", () => conn.send({ t: "lobby", seats: seatList() }));
+    conn.on("close", () => hostDrop(conn));
+    conn.on("error", () => hostDrop(conn));
+  });
+  peer.on("disconnected", () => { if (!peer.destroyed) setTimeout(() => peer.reconnect(), 2000); });
+  peer.on("error", (err) => {
+    if (err.type === "unavailable-id") {
+      // 同じ番号が使われていたら番号を変えて作り直す
+      peer.destroy(); sessionStorage.removeItem("gb-room");
+      H.code = String(Math.floor(1000 + Math.random() * 9000));
+      openHostPeer();
+    } else if (["network", "server-error", "socket-error", "socket-closed"].includes(err.type)) {
+      $("lobbyMsg").textContent = "通信サーバーにつながりません。ネット接続を確かめて再読み込みしてください";
+    }
+  });
+}
+
+function seatList() { return H.seats.map((s) => ({ name: s.name, taken: !!s.conn })); }
+
+function hostReceive(conn, m) {
+  if (!m || typeof m !== "object") return;
+  if (m.t === "join") {
+    const i = Number(m.seat);
+    if (!(i >= 0 && i < SEATS)) return;
+    const s = H.seats[i];
+    // 別の人が入っている席は取れない（同じスマホの入り直しはOK）
+    if (s.conn && s.conn !== conn && s.cid !== m.cid && s.conn.open) {
+      conn.send({ t: "taken", seats: seatList() });
+      return;
+    }
+    // 同じスマホが別の席にいたら、そちらは空ける
+    H.seats.forEach((o, j) => { if (j !== i && (o.conn === conn || (o.cid && o.cid === m.cid))) { o.conn = null; o.name = ""; o.cid = ""; } });
+    if (s.conn && s.conn !== conn) { try { s.conn.close(); } catch (e) {} }
+    s.conn = conn; s.cid = String(m.cid || ""); s.name = String(m.name || "").slice(0, 10) || `${i + 1}番`;
+    conn.seat = i;
+    renderLobby(); renderSeatsInGame();
+    broadcast();
+  } else if (m.t === "answer") {
+    const i = conn.seat;
+    if (i === undefined || H.phase !== "answering" || H.seats[i].conn !== conn) return;
+    const ch = Array.from(String(m.ch || "").trim())[0] || "";
+    if (!ch) return;
+    H.answers[i] = ch;
+    renderSeatsInGame();
+    sendState(i);
+    if (H.answers.slice(0, SEATS).every((a) => a)) closeAnswers("全員そろいました！");
+  }
+}
+
+function hostDrop(conn) {
+  const i = conn.seat;
+  if (i === undefined || H.seats[i].conn !== conn) return;
+  H.seats[i].conn = null; // 名前と cid は残し、同じスマホが戻ってきたら同じ席に入れる
+  renderLobby(); renderSeatsInGame(); broadcastLobby();
+}
+
+function broadcastLobby() { H.seats.forEach((s) => s.conn && s.conn.open && s.conn.send({ t: "lobby", seats: seatList() })); }
+function broadcast() { for (let i = 0; i < SEATS; i++) sendState(i); }
+function sendState(i) {
+  const s = H.seats[i];
+  if (!s.conn || !s.conn.open) return;
+  const showClue = ["answering", "reveal", "done"].includes(H.phase);
+  s.conn.send({
+    t: "state", phase: H.phase, seat: i, name: s.name,
+    qNo: H.qi + 1, qTotal: H.order.length, score: H.score,
+    clue: showClue && H.current ? H.current[0] : "",
+    len: H.chars.length || SEATS,
+    remainMs: H.phase === "answering" ? Math.max(0, H.deadline - Date.now()) : 0,
+    mine: H.answers[i] || "",
+    outcome: H.phase === "done" ? H.outcome : null,
+    correct: H.phase === "done" && H.current ? H.current[1] : "",
+  });
+}
+
+function renderLobby() {
+  $("lobbySeats").innerHTML = H.seats.map((s, i) => `
+    <div class="seat ${s.conn ? "on" : "off"}"><div class="n">${i + 1}</div>
+    <div class="who">${s.conn ? esc(s.name) : s.name ? "（切断）" + esc(s.name) : "まだ"}</div></div>`).join("");
+}
+
+function startGame() {
+  audio();
+  const joined = H.seats.filter((s) => s.conn).length;
+  if (joined < SEATS && !confirm(`参加は ${joined} 人です。空いている番号は答えが出せずドカンになります。始めますか？`)) return;
+  const qs = loadQuestions();
+  const n = Number($("optCount").value);
+  H.timeLimit = Number($("optTime").value);
+  H.order = shuffle(qs).slice(0, n || qs.length);
+  H.qi = 0; H.score = 0; H.log = [];
+  $("qTotal").textContent = H.order.length;
+  show("host-game");
+  setupQuestion();
+}
+
+function setupQuestion() {
+  H.current = H.order[H.qi];
+  H.chars = Array.from(H.current[1]);
+  H.answers = new Array(SEATS).fill("");
+  H.revealIdx = 0; H.outcome = null; H.phase = "ready";
+  $("qNo").textContent = H.qi + 1;
+  $("scoreNow").textContent = H.score;
+  $("clue").textContent = "？？？";
+  $("answerLine").textContent = "";
+  $("msg").textContent = `答えは ${H.chars.length} 文字。準備ができたらお題を出してください`;
+  $("boxes").innerHTML = H.chars.map((c, i) => `
+    <div class="box">
+      <div class="card" id="card${i}"><div class="card-inner">
+        <div class="face front">${i + 1}</div><div class="face back" id="back${i}"></div>
+      </div></div>
+      <div class="num" id="seatName${i}"></div>
+      <div class="state" id="seatState${i}"></div>
+    </div>`).join("");
+  renderSeatsInGame();
+  setFuse(1);
+  $("count").textContent = H.timeLimit;
+  $("count").classList.remove("hurry");
+  controls([["お題を出す", "", startAnswering]]);
+  broadcast();
+}
+
+function renderSeatsInGame() {
+  if (!H.chars.length) return;
+  H.chars.forEach((_, i) => {
+    const s = H.seats[i] || {};
+    const nm = $("seatName" + i), st = $("seatState" + i);
+    if (!nm) return;
+    nm.textContent = s.name ? s.name + (s.conn ? "" : "（切断）") : `${i + 1}番（空き）`;
+    if (H.phase === "answering") { st.textContent = H.answers[i] ? "✔ 送信済み" : "考え中…"; st.className = "state" + (H.answers[i] ? " done" : ""); }
+    else { st.textContent = ""; st.className = "state"; }
+  });
+}
+
+function controls(list) {
+  const box = $("controls"); box.innerHTML = "";
+  list.forEach(([label, cls, fn]) => {
+    const b = document.createElement("button");
+    b.textContent = label; if (cls) b.className = cls;
+    b.addEventListener("click", fn); box.appendChild(b);
+  });
+}
+function setFuse(r) { $("fuseLeft").style.width = r * 100 + "%"; $("spark").style.left = r * 100 + "%"; $("spark").style.visibility = r > 0 ? "visible" : "hidden"; }
+
+function startAnswering() {
+  H.phase = "answering";
+  H.deadline = Date.now() + H.timeLimit * 1000;
+  $("clue").textContent = H.current[0];
+  $("msg").textContent = "スマホで自分の番号の文字を送ろう！";
+  renderSeatsInGame();
+  controls([["ここで締め切る", "ghost", () => closeAnswers("締め切りました")]]);
+  broadcast();
+  let last = H.timeLimit;
+  H.timer = setInterval(() => {
+    const remain = Math.max(0, H.deadline - Date.now()) / 1000;
+    setFuse(remain / H.timeLimit);
+    const sec = Math.ceil(remain);
+    $("count").textContent = sec;
+    $("count").classList.toggle("hurry", sec <= 5);
+    if (sec !== last) { last = sec; if (sec > 0) sfx.tick(sec <= 5); }
+    if (remain <= 0) closeAnswers("時間切れ！");
+  }, 50);
+}
+
+function closeAnswers(text) {
+  if (H.phase !== "answering") return;
+  clearInterval(H.timer);
+  H.phase = "reveal";
+  renderSeatsInGame();
+  $("msg").textContent = text + "　1番から順にオープン！";
+  broadcast();
+  nextRevealControls();
+}
+
+function nextRevealControls() {
+  document.querySelectorAll(".card").forEach((c) => c.classList.remove("next"));
+  $("card" + H.revealIdx).classList.add("next");
+  controls([[`${H.revealIdx + 1}番をオープン`, "", openCard]]);
+}
+
+function openCard() {
+  const i = H.revealIdx, card = $("card" + i), a = H.answers[i];
+  $("back" + i).textContent = a || "？";
+  card.classList.remove("next");
+  card.classList.add("open");
+  sfx.flip();
+  controls([]);
+  const ok = a && kana(a) === kana(H.chars[i]);
+  setTimeout(() => {
+    if (ok) {
+      card.classList.add("good"); sfx.good();
+      H.revealIdx++;
+      if (H.revealIdx >= H.chars.length) return clearQuestion();
+      $("msg").textContent = "セーフ！";
+      nextRevealControls();
+    } else {
+      card.classList.add("bad");
+      explode(a ? `${i + 1}番がちがう文字` : `${i + 1}番が答えを送れなかった`);
+    }
+  }, 700);
+}
+
+function explode(reason) {
+  H.phase = "done"; H.outcome = "boom";
+  sfx.boom();
+  H.log.push(["×", H.current[0], H.current[1], reason]);
+  overlay("boom", "ドカーン！", reason);
+  broadcast();
+  setTimeout(() => {
+    hideOverlay();
+    // 残りのカードも開けて、みんなの答えを見せる
+    H.chars.forEach((_, i) => { $("back" + i).textContent = H.answers[i] || "？"; $("card" + i).classList.add("open"); });
+    $("answerLine").textContent = `正解は「${H.current[1]}」`;
+    $("msg").textContent = "";
+    afterQuestion();
+  }, 2200);
+}
+
+function clearQuestion() {
+  H.phase = "done"; H.outcome = "clear";
+  H.score++;
+  $("scoreNow").textContent = H.score;
+  sfx.clear();
+  H.log.push(["○", H.current[0], H.current[1], ""]);
+  overlay("clear", "クリア！", `正解は「${H.current[1]}」`);
+  confetti();
+  broadcast();
+  setTimeout(() => { hideOverlay(); $("answerLine").textContent = `正解は「${H.current[1]}」`; $("msg").textContent = "全員そろった！"; afterQuestion(); }, 2400);
+}
+
+function afterQuestion() {
+  const last = H.qi >= H.order.length - 1;
+  controls([[last ? "結果を見る" : "次の問題へ", "", () => { if (last) return finish(); H.qi++; setupQuestion(); }]]);
+}
+
+function finish() {
+  H.phase = "result";
+  $("finalScore").textContent = `${H.score} / ${H.order.length} 問クリア`;
+  $("history").innerHTML = H.log.map(([r, q, a, why]) => `${r}　${esc(q)} → ${esc(a)}${why ? "（" + esc(why) + "）" : ""}`).join("<br>");
+  show("host-result");
+  broadcast();
+}
+
+function backToLobby() { H.phase = "lobby"; H.chars = []; show("host-lobby"); renderLobby(); broadcast(); }
+
+// お題の編集
+function openEdit() { $("editArea").value = loadQuestions().map(([q, a]) => `${q},${a}`).join("\n"); $("editMsg").textContent = ""; show("host-edit"); }
+function saveEdit() {
+  const list = [], bad = [];
+  $("editArea").value.split("\n").map((l) => l.trim()).filter(Boolean).forEach((l, i) => {
+    const k = Math.max(l.lastIndexOf(","), l.lastIndexOf("、"), l.lastIndexOf("，"));
+    const q = k > 0 ? l.slice(0, k).trim() : "", a = k > 0 ? l.slice(k + 1).trim() : "";
+    if (!q || Array.from(a).length !== SEATS) bad.push(i + 1); else list.push([q, a]);
+  });
+  if (!list.length) { $("editMsg").textContent = "保存できるお題がありません"; return; }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  $("editMsg").textContent = `${list.length} 問を保存しました` + (bad.length ? `（${bad.join("・")}行目は答えが5文字でないなどの理由で外しました）` : "");
+}
+
+// =====================================================================
+// スマホ（回答者）側
+// =====================================================================
+const P = { peer: null, conn: null, room: "", seat: -1, cid: "", state: null, timer: null, lastOutcomeKey: "" };
+
+function playerStart(room) {
+  P.room = room;
+  P.cid = localStorage.getItem("gb-cid") || Math.random().toString(36).slice(2) + Date.now().toString(36);
+  localStorage.setItem("gb-cid", P.cid);
+  $("pName").value = localStorage.getItem("gb-name") || "";
+  const saved = JSON.parse(sessionStorage.getItem("gb-seat") || "null");
+  if (saved && saved.room === room) P.seat = saved.seat;
+  show("p-join");
+  renderPSeats(null);
+  P.peer = new Peer(undefined, peerOptions());
+  P.peer.on("open", connectToHost);
+  P.peer.on("error", (err) => {
+    if (err.type === "peer-unavailable") { $("pJoinMsg").textContent = `部屋 ${room} が見つかりません。番号を確かめるか、少し待ってから再読み込みしてください`; setTimeout(connectToHost, 4000); }
+    else if (["network", "server-error", "socket-error", "socket-closed"].includes(err.type)) $("pJoinMsg").textContent = "通信サーバーにつながりません。電波を確かめてください";
+  });
+  P.peer.on("disconnected", () => { if (!P.peer.destroyed) setTimeout(() => P.peer.reconnect(), 2000); });
+}
+
+function connectToHost() {
+  if (P.conn && P.conn.open) return;
+  $("pJoinMsg").textContent = "会場の画面につないでいます…";
+  const conn = P.peer.connect(ID_PREFIX + P.room, { reliable: true });
+  P.conn = conn;
+  conn.on("open", () => {
+    $("pJoinMsg").textContent = "つながりました！";
+    if (P.seat >= 0) sendJoin(P.seat); // 入り直しのときは同じ番号で戻る
+  });
+  conn.on("data", playerReceive);
+  conn.on("close", () => {
+    if (P.conn !== conn) return;
+    $("pJoinMsg").textContent = "接続が切れました。つなぎ直しています…";
+    if (P.seat >= 0) { show("p-join"); }
+    setTimeout(connectToHost, 2000);
+  });
+}
+
+function sendJoin(i) {
+  const name = $("pName").value.trim().slice(0, 10);
+  localStorage.setItem("gb-name", name);
+  P.seat = i;
+  sessionStorage.setItem("gb-seat", JSON.stringify({ room: P.room, seat: i }));
+  P.conn.send({ t: "join", seat: i, name, cid: P.cid });
+}
+
+function renderPSeats(seats) {
+  $("pSeats").innerHTML = "";
+  for (let i = 0; i < SEATS; i++) {
+    const s = seats ? seats[i] : null;
+    const b = document.createElement("button");
+    b.innerHTML = `${i + 1}<small>${s && s.taken ? esc(s.name) : "あき"}</small>`;
+    b.disabled = !seats || (s && s.taken && i !== P.seat);
+    b.addEventListener("click", () => {
+      if (!$("pName").value.trim()) { $("pJoinMsg").textContent = "先になまえを入れてください"; $("pName").focus(); return; }
+      sendJoin(i);
+    });
+    $("pSeats").appendChild(b);
+  }
+}
+
+function playerReceive(m) {
+  if (!m || typeof m !== "object") return;
+  if (m.t === "lobby") { if (!P.state) renderPSeats(m.seats); return; }
+  if (m.t === "taken") { P.seat = -1; sessionStorage.removeItem("gb-seat"); renderPSeats(m.seats); $("pJoinMsg").textContent = "その番号はもう使われています。ほかの番号をえらんでください"; return; }
+  if (m.t === "state") { P.state = m; P.seat = m.seat; renderPlay(); }
+}
+
+function renderPlay() {
+  const s = P.state;
+  show("p-play");
+  $("pSeatNo").textContent = s.seat + 1;
+  $("pNameShow").textContent = s.name;
+  $("pBoxes").innerHTML = Array.from({ length: s.len }, (_, i) => `<span class="${i === s.seat ? "me" : ""}">${i + 1}</span>`).join("");
+  clearInterval(P.timer);
+  const body = $("pBody");
+  if (s.phase === "lobby") {
+    body.innerHTML = `<div class="msg">参加できました！<br>会場の画面でゲームが始まるのを待ってください</div>`;
+  } else if (s.phase === "ready") {
+    body.innerHTML = `<div class="msg">第${s.qNo}問<br>お題が出るのを待っています…</div><div class="sub">あなたは答えの <b>${s.seat + 1}文字目</b> を担当します</div>`;
+  } else if (s.phase === "answering") {
+    body.innerHTML = `
+      <div class="pclue">${esc(s.clue)}</div>
+      <div class="pcount" id="pCount"></div>
+      <div class="sub">答えの <b>${s.seat + 1}文字目</b> を送ってね</div>
+      <input type="text" id="pChar" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="${esc(s.mine)}">
+      <button id="pSend">${s.mine ? "送り直す" : "送る"}</button>
+      <div class="msg" id="pSent">${s.mine ? `送信済み：「${esc(s.mine)}」（締め切りまで直せます）` : ""}</div>`;
+    $("pSend").addEventListener("click", () => {
+      const v = Array.from($("pChar").value.trim());
+      if (v.length !== 1) { $("pSent").textContent = v.length ? "1文字だけ入れてください" : "文字を入れてください"; return; }
+      P.conn.send({ t: "answer", ch: v[0] });
+      $("pSent").textContent = "送っています…";
+    });
+    const end = Date.now() + s.remainMs;
+    const tick = () => {
+      const sec = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      const el = $("pCount"); if (!el) return;
+      el.textContent = sec; el.classList.toggle("hurry", sec <= 5);
+    };
+    tick(); P.timer = setInterval(tick, 200);
+  } else if (s.phase === "reveal") {
+    body.innerHTML = `<div class="pclue">${esc(s.clue)}</div><div class="msg">締め切り！<br>あなたの答え：「${esc(s.mine || "なし")}」<br>会場の画面に注目！</div>`;
+  } else if (s.phase === "done") {
+    const boom = s.outcome === "boom";
+    body.innerHTML = `<div class="presult" style="color:${boom ? "var(--ng)" : "var(--ok)"}">${boom ? "ドカーン！" : "クリア！"}</div>
+      <div class="msg">正解は「${esc(s.correct)}」<br>あなたの答え：「${esc(s.mine || "なし")}」</div><div class="sub">次の問題を待っています…</div>`;
+    const key = s.qNo + s.outcome;
+    if (P.lastOutcomeKey !== key) { P.lastOutcomeKey = key; if (navigator.vibrate) navigator.vibrate(boom ? [300, 100, 300] : 100); }
+  } else if (s.phase === "result") {
+    body.innerHTML = `<div class="presult">おつかれさま！</div><div class="msg">${s.score} / ${s.qTotal} 問クリア</div>`;
+  }
+}
+
+// =====================================================================
+// 起動
+// =====================================================================
+$("btnMakeRoom").addEventListener("click", hostStart);
+$("btnJoinRoom").addEventListener("click", () => {
+  const r = $("homeRoom").value.trim();
+  if (/^\d{4}$/.test(r)) location.search = `?room=${r}${serverQuery()}`;
+});
+$("btnStart").addEventListener("click", startGame);
+$("btnAgain").addEventListener("click", startGame);
+$("btnLobby").addEventListener("click", backToLobby);
+$("btnEdit").addEventListener("click", openEdit);
+$("btnBack").addEventListener("click", () => show("host-lobby"));
+$("btnSave").addEventListener("click", saveEdit);
+$("btnReset").addEventListener("click", () => { localStorage.removeItem(STORAGE_KEY); openEdit(); $("editMsg").textContent = "最初のお題に戻しました"; });
+$("btnFull").addEventListener("click", () => {
+  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (req) req.call(el); else alert("この端末では全画面ボタンが使えません。共有ボタン→「ホーム画面に追加」から開くと全画面になります。");
+});
+
+const room = params.get("room");
+if (room && /^\d{4}$/.test(room)) playerStart(room);
+else if (params.get("host") === "1") hostStart();
+else show("home");
+</script>
+</body>
+</html>

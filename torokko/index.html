@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="トロッコ分かれ道">
+<title>トロッコ分かれ道</title>
+<style>
+  :root {
+    --bg: #1b2d24; --panel: #2c4a3b; --accent: #f4a261;
+    --ok: #2ec27e; --ng: #e63946; --text: #f8f9fa; --muted: #b5cbbf;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    touch-action: manipulation; overflow: hidden;
+  }
+  .screen { display: none; position: fixed; inset: 0; padding: 3vh 4vw; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vh; -webkit-user-select: none; user-select: none; }
+  .screen.active { display: flex; }
+  h1 { font-size: 9vmin; margin: 0; letter-spacing: .05em; text-align: center; }
+  h2 { font-size: 5vmin; margin: 0; text-align: center; }
+  .sub { color: var(--muted); font-size: 2.6vmin; margin: 0; text-align: center; line-height: 1.6; }
+  button {
+    font: inherit; font-weight: bold; color: #1b2d24; background: var(--accent);
+    border: none; border-radius: 2vmin; padding: 2vmin 5vmin; font-size: 4vmin;
+    box-shadow: 0 .8vmin 0 #b0703d; cursor: pointer;
+  }
+  button:active { transform: translateY(.6vmin); box-shadow: 0 .2vmin 0 #b0703d; }
+  button.ghost { background: transparent; color: var(--text); border: .4vmin solid var(--muted); box-shadow: none; font-size: 2.8vmin; padding: 1.4vmin 3vmin; }
+  button:disabled { opacity: .35; }
+  .row { display: flex; gap: 3vmin; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .opt { display: flex; gap: 1.5vmin; align-items: center; font-size: 2.8vmin; }
+  .opt select { font: inherit; font-size: 2.8vmin; padding: .8vmin 1.5vmin; border-radius: 1vmin; }
+  .msg { font-size: 3.6vmin; font-weight: bold; min-height: 4.5vmin; text-align: center; }
+  input[type=text] { font: inherit; border-radius: 2vmin; border: .5vmin solid var(--accent); text-align: center; -webkit-user-select: text; user-select: text; }
+
+  /* ロビー（iPad） */
+  .lobby { display: flex; gap: 5vmin; align-items: center; justify-content: center; width: 100%; }
+  .qr { background: #fff; padding: 2vmin; border-radius: 2vmin; line-height: 0; }
+  .qr img { width: 34vmin; height: 34vmin; image-rendering: pixelated; }
+  .roominfo { display: flex; flex-direction: column; gap: 1.5vmin; }
+  .roomcode { font-size: 12vmin; font-weight: 900; color: var(--accent); letter-spacing: .15em; line-height: 1; }
+  .url { font-size: 2.2vmin; color: var(--muted); word-break: break-all; max-width: 50vw; -webkit-user-select: text; user-select: text; }
+  .seats { display: flex; gap: 2vmin; justify-content: center; }
+  .seat { width: 17vmin; background: var(--panel); border-radius: 2vmin; padding: 1.5vmin; text-align: center; border: .4vmin solid transparent; }
+  .seat .n { font-size: 5vmin; font-weight: 900; }
+  .seat .who { font-size: 2.6vmin; min-height: 3.4vmin; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seat.on { border-color: var(--ok); }
+  .seat.off .who { color: var(--muted); }
+
+  /* 出題（iPad） */
+  #host-game { justify-content: flex-start; gap: 1.6vh; }
+  .topbar { width: 100%; display: flex; justify-content: space-between; font-size: 3vmin; color: var(--muted); }
+  .topbar b { color: var(--text); }
+  .progress { display: flex; gap: 1.2vmin; }
+  .progress span { width: 4vmin; height: 4vmin; border-radius: 50%; border: .4vmin solid var(--muted); display: inline-flex; align-items: center; justify-content: center; font-size: 2.2vmin; color: var(--muted); }
+  .progress span.done { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .progress span.now { border-color: var(--accent); color: var(--accent); }
+  .clue {
+    background: var(--panel); border-radius: 2.5vmin; padding: 2.4vmin 4vmin; width: 100%;
+    font-size: 5.2vmin; font-weight: bold; text-align: center; line-height: 1.35; min-height: 14vh;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #track { width: 100%; flex: 1; min-height: 0; }
+  #track text { font-family: inherit; }
+  .fusewrap { width: 100%; display: flex; align-items: center; gap: 2vmin; }
+  .fusebomb { font-size: 6vmin; line-height: 1; }
+  .fuse { flex: 1; height: 1.6vmin; background: #3d5c4c; border-radius: 1vmin; position: relative; }
+  .fuse-left { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 1vmin; width: 100%; }
+  .count { font-size: 6vmin; font-weight: bold; width: 10vmin; text-align: right; font-variant-numeric: tabular-nums; }
+  .count.hurry { color: var(--ng); }
+  .controls { min-height: 10vmin; }
+
+  .score { font-size: 12vmin; font-weight: 900; color: var(--accent); text-align: center; }
+  .history { font-size: 2.6vmin; color: var(--muted); max-height: 32vh; overflow-y: auto; text-align: left; line-height: 1.7; }
+
+  /* スマホ（回答者） */
+  .p-screen { padding: 4vh 6vw; gap: 2.5vh; }
+  .p-screen h1 { font-size: 10vw; }
+  .p-screen .sub, .p-screen .msg { font-size: 4.5vw; }
+  .p-screen button { font-size: 6vw; padding: 3vw 8vw; border-radius: 3vw; }
+  .p-screen input[type=text] { font-size: 6vw; padding: 2.5vw; width: 80vw; }
+  .pseats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.5vw; width: 100%; }
+  .pseats button { padding: 4vw 0; font-size: 8vw; }
+  .pseats small { display: block; font-size: 3vw; font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .myseat { font-size: 5vw; color: var(--muted); text-align: center; }
+  .myseat b { font-size: 9vw; color: var(--accent); }
+  .pclue { background: var(--panel); border-radius: 3vw; padding: 4vw; width: 100%; font-size: 5.5vw; font-weight: bold; text-align: center; line-height: 1.4; }
+  .pcount { font-size: 12vw; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .pcount.hurry { color: var(--ng); }
+  .pchoices { width: 100%; display: flex; flex-direction: column; gap: 3vw; }
+  .pchoices button { width: 100%; text-align: left; background: #fff; color: #1b2d24; box-shadow: 0 1.2vw 0 #8aa596; display: flex; gap: 4vw; align-items: center; }
+  .pchoices button .l { font-size: 7vw; font-weight: 900; color: var(--accent); }
+  .pchoices button.sel { background: var(--accent); box-shadow: 0 1.2vw 0 #b0703d; }
+  .pchoices button.sel .l { color: #fff; }
+  .presult { font-size: 13vw; font-weight: 900; text-align: center; }
+
+  #overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 10; pointer-events: none; text-align: center; }
+  #overlay.show { display: flex; }
+  #overlay.boom { background: radial-gradient(circle, rgba(0,0,0,.2) 0%, rgba(0,0,0,.85) 70%); }
+  #overlay.clear { background: rgba(27,45,36,.7); }
+  #overlay.pass { background: transparent; }
+  #overlay .big { font-size: 15vmin; font-weight: 900; text-shadow: 0 1vmin 0 rgba(0,0,0,.4); animation: pop .5s; }
+  #overlay.boom .big { color: var(--ng); }
+  #overlay.pass .big { color: var(--ok); }
+  #overlay .small { font-size: 5vmin; font-weight: bold; margin-top: 2vmin; text-shadow: 0 .5vmin 0 rgba(0,0,0,.4); }
+  .confetti { position: fixed; top: -5vh; width: 1.6vmin; height: 2.6vmin; border-radius: .3vmin; animation: fall linear forwards; z-index: 11; }
+
+  @keyframes pop { 0% { transform: scale(.2); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+  @keyframes fall { to { transform: translateY(115vh) rotate(720deg); } }
+</style>
+</head>
+<body>
+
+<!-- ===== 入口 ===== -->
+<section id="home" class="screen">
+  <h1>🛤️ トロッコ分かれ道</h1>
+  <p class="sub">分かれ道ごとに2択・3択のクイズ。5人がスマホで選び、多数決で進みます。<br>1問でもまちがえたら落ちて終わり。5問続けて正解すればゴール！</p>
+  <button id="btnMakeRoom">この端末を会場の画面にする（iPad）</button>
+  <div class="row">
+    <input type="text" id="homeRoom" inputmode="numeric" maxlength="4" placeholder="部屋番号" style="font-size:4vmin;width:28vmin;padding:1.5vmin">
+    <button class="ghost" id="btnJoinRoom">スマホで参加する</button>
+  </div>
+</section>
+
+<!-- ===== iPad：ロビー ===== -->
+<section id="host-lobby" class="screen">
+  <h2>🛤️ トロッコ分かれ道　乗る人を待っています</h2>
+  <div class="lobby">
+    <div class="qr" id="qr"></div>
+    <div class="roominfo">
+      <div class="sub" style="text-align:left">スマホのカメラでQRコードを読むか、<br>部屋番号を入れて参加してください</div>
+      <div class="roomcode" id="roomCode">----</div>
+      <div class="url" id="roomUrl"></div>
+      <div class="msg" id="lobbyMsg" style="text-align:left"></div>
+    </div>
+  </div>
+  <div class="seats" id="lobbySeats"></div>
+  <div class="sub">多数決で進む道を決めます。同じ数に割れたら、トロッコは止まれず落ちてしまいます。</div>
+  <div class="row">
+    <label class="opt">1問の時間
+      <select id="optTime"><option value="10">10秒</option><option value="15">15秒</option><option value="20" selected>20秒</option><option value="30">30秒</option></select>
+    </label>
+    <button id="btnStart">出発！</button>
+  </div>
+  <div class="row"><button class="ghost" id="btnFull">全画面にする</button></div>
+</section>
+
+<!-- ===== iPad：出題 ===== -->
+<section id="host-game" class="screen">
+  <div class="topbar"><div class="progress" id="progress"></div><span>部屋 <b id="roomSmall"></b></span></div>
+  <div class="clue" id="clue"></div>
+  <svg id="track" viewBox="0 0 1000 380" preserveAspectRatio="xMidYMid meet"></svg>
+  <div class="fusewrap">
+    <div class="fusebomb">⏱️</div>
+    <div class="fuse"><div class="fuse-left" id="fuseLeft"></div></div>
+    <div class="count" id="count"></div>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div class="row controls" id="controls"></div>
+</section>
+
+<!-- ===== iPad：結果 ===== -->
+<section id="host-result" class="screen">
+  <h1>結果</h1>
+  <div class="score" id="finalScore"></div>
+  <div class="history" id="history"></div>
+  <div class="row">
+    <button id="btnAgain">同じメンバーでもう一度</button>
+    <button class="ghost" id="btnLobby">参加画面へ</button>
+  </div>
+</section>
+
+<!-- ===== スマホ：席えらび ===== -->
+<section id="p-join" class="screen p-screen">
+  <h1>🛤️ トロッコ分かれ道</h1>
+  <div class="msg" id="pJoinMsg">会場の画面につないでいます…</div>
+  <input type="text" id="pName" maxlength="10" placeholder="なまえ（ニックネーム）">
+  <div class="sub">空いている番号をえらんでください</div>
+  <div class="pseats" id="pSeats"></div>
+</section>
+
+<!-- ===== スマホ：プレイ ===== -->
+<section id="p-play" class="screen p-screen">
+  <div class="myseat">あなたは <b id="pSeatNo"></b> 番　<span id="pNameShow"></span></div>
+  <div id="pBody" style="display:flex;flex-direction:column;align-items:center;gap:2.5vh;width:100%"></div>
+</section>
+
+<div id="overlay"><div class="big" id="ovBig"></div><div class="small" id="ovSmall"></div></div>
+
+<script src="lib/peerjs.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script>
+// =====================================================================
+// お題（c が選択肢、a が正解の番号。0 が最初の選択肢）。出すときに選択肢の並びは入れ替える
+// =====================================================================
+const QUESTIONS = [
+  { q: "日本で一番大きい湖は？", c: ["琵琶湖", "霞ヶ浦", "猪苗代湖"], a: 0 },
+  { q: "富士山の高さは？", c: ["3776メートル", "3667メートル"], a: 0 },
+  { q: "日本の国鳥は？", c: ["キジ", "トキ", "タンチョウ"], a: 0 },
+  { q: "1円玉1枚の重さは？", c: ["1グラム", "2グラム", "3グラム"], a: 0 },
+  { q: "ジャイアントパンダのしっぽの色は？", c: ["白", "黒"], a: 0 },
+  { q: "タコの心臓はいくつ？", c: ["1つ", "3つ"], a: 1 },
+  { q: "イカの腕（足）は何本？", c: ["8本", "10本"], a: 1 },
+  { q: "人口が2番目に多い都道府県は？", c: ["神奈川県", "大阪府", "愛知県"], a: 0 },
+  { q: "東京都庁がある区は？", c: ["新宿区", "千代田区", "港区"], a: 0 },
+  { q: "太陽に近いのはどっち？", c: ["金星", "火星"], a: 0 },
+  { q: "野球で、守備につく1チームの人数は？", c: ["9人", "11人"], a: 0 },
+  { q: "太陽の光が地球に届くまでの時間は？", c: ["約8分", "約8秒", "約8時間"], a: 0 },
+  { q: "1日は何秒？", c: ["86400秒", "84600秒"], a: 0 },
+  { q: "野生のペンギンが多くくらしているのは？", c: ["南極のまわり", "北極のまわり"], a: 0 },
+  { q: "うるう年の1年は何日？", c: ["366日", "364日"], a: 0 },
+  { q: "カエルの子どもは？", c: ["オタマジャクシ", "ヤゴ", "ボウフラ"], a: 0 },
+  { q: "トンボの幼虫は？", c: ["ヤゴ", "ボウフラ", "オタマジャクシ"], a: 0 },
+  { q: "蚊の幼虫は？", c: ["ボウフラ", "ヤゴ", "イモムシ"], a: 0 },
+  { q: "日本の都道府県の数は？", c: ["47", "48"], a: 0 },
+  { q: "高いのはどっち？", c: ["東京スカイツリー", "東京タワー"], a: 0 },
+  { q: "地球の表面で広いのはどっち？", c: ["海", "陸"], a: 0 },
+  { q: "大人の人間の骨の数はおよそ？", c: ["約200個", "約300個", "約100個"], a: 0 },
+  { q: "1ダースはいくつ？", c: ["12", "10"], a: 0 },
+  { q: "卵を産む哺乳類は？", c: ["カモノハシ", "コウモリ", "イルカ"], a: 0 },
+  { q: "雷の光と音、先に届くのは？", c: ["光", "音"], a: 0 },
+  { q: "日本で一番面積が小さい都道府県は？", c: ["香川県", "大阪府", "沖縄県"], a: 0 },
+  { q: "『源氏物語』を書いたのは？", c: ["紫式部", "清少納言"], a: 0 },
+  { q: "1年で昼が一番長い日は？", c: ["夏至", "冬至"], a: 0 },
+  { q: "空気の中に一番多くふくまれる気体は？", c: ["ちっ素", "酸素", "二酸化炭素"], a: 0 },
+  { q: "日本で一番長い川は？", c: ["信濃川", "利根川", "石狩川"], a: 0 },
+];
+const SEATS = 5;
+const STAGES = 5;
+const LETTERS = ["A", "B", "C"];
+const ID_PREFIX = "torokko-v1-";
+
+// =====================================================================
+// 共通の道具
+// =====================================================================
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+function show(id) { document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === id)); }
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function peerOptions() {
+  const o = { debug: 1 };
+  if (params.get("ph")) { o.host = params.get("ph"); o.port = Number(params.get("pp") || 443); o.secure = params.get("ps") !== "0"; o.path = params.get("pt") || "/"; }
+  return o;
+}
+function serverQuery() { return ["ph", "pp", "ps", "pt"].filter((k) => params.get(k)).map((k) => `&${k}=${encodeURIComponent(params.get(k))}`).join(""); }
+function overlay(kind, big, small) { $("overlay").className = "show " + kind; $("ovBig").textContent = big; $("ovSmall").textContent = small || ""; }
+function hideOverlay() { $("overlay").className = ""; }
+function confetti() {
+  const colors = ["#f4a261", "#2ec27e", "#4cc9f0", "#f72585", "#ffffff"];
+  for (let i = 0; i < 80; i++) {
+    const c = document.createElement("div");
+    c.className = "confetti"; c.style.left = Math.random() * 100 + "vw"; c.style.background = colors[i % colors.length];
+    c.style.animationDuration = 1.5 + Math.random() * 1.5 + "s"; c.style.animationDelay = Math.random() * 0.5 + "s";
+    document.body.appendChild(c); setTimeout(() => c.remove(), 3600);
+  }
+}
+
+let ac = null;
+function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return ac; }
+function tone(freq, dur, type = "square", vol = 0.15, when = 0) {
+  const a = audio(), t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur);
+}
+const sfx = {
+  tick(h) { tone(h ? 1200 : 800, 0.05, "square", 0.08); },
+  vote() { tone(660, 0.06, "triangle", 0.12); },
+  rattle() { for (let i = 0; i < 10; i++) tone(i % 2 ? 140 : 180, 0.06, "square", 0.06, i * 0.2); },
+  good() { [660, 880, 1100].forEach((f, i) => tone(f, 0.18, "triangle", 0.25, i * 0.1)); },
+  fall() {
+    const a = audio(), t = a.currentTime, o = a.createOscillator(), g = a.createGain();
+    o.type = "sawtooth"; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(60, t + 1.4);
+    g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + 1.5);
+  },
+  clear() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, 0.22, "triangle", 0.25, i * 0.12)); },
+};
+
+// =====================================================================
+// iPad（会場の画面）側
+// =====================================================================
+const H = {
+  peer: null, code: "", seats: [],
+  order: [], qi: 0, score: 0, log: [],
+  current: null, votes: [], fell: false,
+  phase: "lobby", timeLimit: 20, outcome: null, resultText: "",
+  deadline: 0, timer: null,
+};
+for (let i = 0; i < SEATS; i++) H.seats.push({ name: "", cid: "", conn: null });
+
+function hostStart() {
+  audio();
+  H.code = sessionStorage.getItem("tk-room") || String(Math.floor(1000 + Math.random() * 9000));
+  openHostPeer();
+  show("host-lobby");
+  renderLobby();
+}
+
+function openHostPeer() {
+  $("lobbyMsg").textContent = "部屋を準備しています…";
+  const peer = new Peer(ID_PREFIX + H.code, peerOptions());
+  H.peer = peer;
+  peer.on("open", () => {
+    sessionStorage.setItem("tk-room", H.code);
+    const url = `${location.origin}${location.pathname}?room=${H.code}${serverQuery()}`;
+    $("roomCode").textContent = H.code; $("roomSmall").textContent = H.code; $("roomUrl").textContent = url;
+    const qr = qrcode(0, "M"); qr.addData(url); qr.make();
+    $("qr").innerHTML = qr.createImgTag(8, 0);
+    $("lobbyMsg").textContent = "";
+  });
+  peer.on("connection", (conn) => {
+    conn.on("data", (m) => hostReceive(conn, m));
+    conn.on("open", () => conn.send({ t: "lobby", seats: seatList() }));
+    conn.on("close", () => hostDrop(conn));
+    conn.on("error", () => hostDrop(conn));
+  });
+  peer.on("disconnected", () => { if (!peer.destroyed) setTimeout(() => peer.reconnect(), 2000); });
+  peer.on("error", (err) => {
+    if (err.type === "unavailable-id") {
+      peer.destroy(); sessionStorage.removeItem("tk-room");
+      H.code = String(Math.floor(1000 + Math.random() * 9000));
+      openHostPeer();
+    } else if (["network", "server-error", "socket-error", "socket-closed"].includes(err.type)) {
+      $("lobbyMsg").textContent = "通信サーバーにつながりません。ネット接続を確かめて再読み込みしてください";
+    }
+  });
+}
+
+function seatList() { return H.seats.map((s) => ({ name: s.name, taken: !!s.conn })); }
+
+function hostReceive(conn, m) {
+  if (!m || typeof m !== "object") return;
+  if (m.t === "join") {
+    const i = Number(m.seat);
+    if (!(i >= 0 && i < SEATS)) return;
+    const s = H.seats[i];
+    if (s.conn && s.conn !== conn && s.cid !== m.cid && s.conn.open) { conn.send({ t: "taken", seats: seatList() }); return; }
+    H.seats.forEach((o, j) => { if (j !== i && (o.conn === conn || (o.cid && o.cid === m.cid))) { o.conn = null; o.name = ""; o.cid = ""; } });
+    if (s.conn && s.conn !== conn) { try { s.conn.close(); } catch (e) {} }
+    s.conn = conn; s.cid = String(m.cid || ""); s.name = String(m.name || "").slice(0, 10) || `${i + 1}番`;
+    conn.seat = i;
+    renderLobby(); if (H.current) drawVotes(); broadcast();
+  } else if (m.t === "vote") {
+    const i = conn.seat;
+    if (i === undefined || H.seats[i].conn !== conn || H.phase !== "answering") return;
+    const v = Number(m.idx);
+    if (!(v >= 0 && v < H.current.c.length)) return;
+    H.votes[i] = v;
+    sfx.vote(); drawVotes(); sendState(i);
+    const joined = H.seats.map((s, j) => j).filter((j) => H.seats[j].conn);
+    if (joined.length && joined.every((j) => H.votes[j] !== null)) $("msg").textContent = "全員が選びました。「決定！」で進みます";
+  }
+}
+
+function hostDrop(conn) {
+  const i = conn.seat;
+  if (i === undefined || H.seats[i].conn !== conn) return;
+  H.seats[i].conn = null;
+  renderLobby();
+  H.seats.forEach((s) => s.conn && s.conn.open && s.conn.send({ t: "lobby", seats: seatList() }));
+}
+
+function broadcast() { for (let i = 0; i < SEATS; i++) sendState(i); }
+function sendState(i) {
+  const s = H.seats[i];
+  if (!s.conn || !s.conn.open) return;
+  const showQ = ["answering", "moving", "done"].includes(H.phase);
+  s.conn.send({
+    t: "state", phase: H.phase, seat: i, name: s.name,
+    stage: H.qi + 1, stages: H.order.length, score: H.score,
+    clue: showQ ? H.current.q : "", choices: showQ ? H.current.c : [],
+    myVote: H.votes[i] ?? null,
+    remainMs: H.phase === "answering" ? Math.max(0, H.deadline - Date.now()) : 0,
+    outcome: H.phase === "done" ? H.outcome : null, resultText: H.phase === "done" ? H.resultText : "",
+  });
+}
+
+function renderLobby() {
+  $("lobbySeats").innerHTML = H.seats.map((s, i) => `
+    <div class="seat ${s.conn ? "on" : "off"}"><div class="n">${i + 1}</div>
+    <div class="who">${s.conn ? esc(s.name) : s.name ? "（切断）" + esc(s.name) : "まだ"}</div></div>`).join("");
+}
+
+function controls(list) {
+  const box = $("controls"); box.innerHTML = "";
+  list.forEach(([label, cls, fn]) => {
+    const b = document.createElement("button");
+    b.textContent = label; if (cls) b.className = cls;
+    b.addEventListener("click", fn); box.appendChild(b);
+  });
+}
+
+// ---- 線路の絵 ----
+const FORK = { x: 380, y: 180 };
+const START = { x: 210, y: 180 };
+function branchEnds(n) { return (n === 2 ? [85, 275] : [45, 175, 305]).map((y) => ({ x: 690, y })); }
+function lerp(a, b, t) { return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; }
+
+function drawTrack() {
+  const n = H.current.c.length, ends = branchEnds(n);
+  const rail = (a, b, id) => `
+    <line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#6b4f3a" stroke-width="26" stroke-dasharray="6 20" />
+    <line ${id ? `id="${id}"` : ""} x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#c9b79c" stroke-width="8" stroke-linecap="round" />`;
+  let svg = rail({ x: 20, y: 180 }, FORK);
+  ends.forEach((e, k) => { svg += rail(FORK, e, "rail" + k); });
+  ends.forEach((e, k) => {
+    svg += `<g id="label${k}">
+      <rect x="710" y="${e.y - 30}" width="280" height="54" rx="12" fill="#ffffff" stroke="#f4a261" stroke-width="4" />
+      <text x="728" y="${e.y + 8}" font-size="32" font-weight="900" fill="#f4a261">${LETTERS[k]}</text>
+      <text x="866" y="${e.y + 7}" font-size="27" font-weight="bold" fill="#1b2d24" text-anchor="middle">${esc(H.current.c[k])}</text>
+      <text id="votes${k}" x="850" y="${e.y + 50}" font-size="21" fill="#f8f9fa" text-anchor="middle"></text>
+    </g>`;
+  });
+  svg += `<g id="cart" transform="translate(${START.x},${START.y})">
+    <g id="cartBody">
+      <circle cx="-30" cy="-8" r="12" fill="#333" stroke="#999" stroke-width="3" />
+      <circle cx="30" cy="-8" r="12" fill="#333" stroke="#999" stroke-width="3" />
+      <rect x="-58" y="-58" width="116" height="44" rx="8" fill="#b5651d" stroke="#5c3310" stroke-width="4" />
+      <line x1="-58" y1="-36" x2="58" y2="-36" stroke="#5c3310" stroke-width="3" />
+      <text x="0" y="-62" font-size="24" text-anchor="middle">🙂🙂🙂🙂🙂</text>
+    </g></g>`;
+  $("track").innerHTML = svg;
+  drawVotes();
+}
+
+function drawVotes() {
+  if (!H.current) return;
+  H.current.c.forEach((_, k) => {
+    const el = $("votes" + k); if (!el) return;
+    const who = H.seats.map((s, i) => (H.votes[i] === k ? s.name : null)).filter(Boolean);
+    el.textContent = !who.length ? "" : who.length <= 3 ? `${who.length}人：${who.join("・")}` : `${who.length}人：${who.slice(0, 2).join("・")} ほか${who.length - 2}人`;
+  });
+}
+
+function setCart(p, angle) { $("cart").setAttribute("transform", `translate(${p.x},${p.y}) rotate(${angle || 0})`); }
+function animatePath(points, ms, done) {
+  const segs = []; let total = 0;
+  for (let i = 1; i < points.length; i++) { const d = Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y); segs.push(d); total += d; }
+  const t0 = performance.now();
+  const step = (now) => {
+    let dist = Math.min(1, (now - t0) / ms) * total, i = 0;
+    while (i < segs.length - 1 && dist > segs[i]) { dist -= segs[i]; i++; }
+    const a = points[i], b = points[i + 1], t = segs[i] ? dist / segs[i] : 1;
+    setCart(lerp(a, b, t), Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI);
+    if (now - t0 < ms) requestAnimationFrame(step); else done();
+  };
+  requestAnimationFrame(step);
+}
+function animateFall(from, angle, done) {
+  const t0 = performance.now();
+  const step = (now) => {
+    const t = (now - t0) / 1000;
+    setCart({ x: from.x + 120 * t, y: from.y + 500 * t * t }, angle + 140 * t);
+    if (t < 1.3) requestAnimationFrame(step); else done();
+  };
+  requestAnimationFrame(step);
+}
+
+// ---- 進行 ----
+function startGame() {
+  audio();
+  const joined = H.seats.filter((s) => s.conn).length;
+  if (!joined) { alert("まだだれも参加していません"); return; }
+  if (joined < SEATS && !confirm(`参加は ${joined} 人です。このまま出発しますか？`)) return;
+  H.timeLimit = Number($("optTime").value);
+  H.order = shuffle(QUESTIONS).slice(0, STAGES).map((q) => {
+    const idx = shuffle(q.c.map((_, i) => i));
+    return { q: q.q, c: idx.map((i) => q.c[i]), a: idx.indexOf(q.a) };
+  });
+  H.qi = 0; H.score = 0; H.log = []; H.fell = false;
+  show("host-game");
+  setupQuestion();
+}
+
+function renderProgress() {
+  $("progress").innerHTML = H.order.map((_, i) => `<span class="${i < H.score ? "done" : i === H.qi ? "now" : ""}">${i + 1}</span>`).join("");
+}
+
+function setupQuestion() {
+  H.current = H.order[H.qi];
+  H.votes = new Array(SEATS).fill(null);
+  H.phase = "ready"; H.outcome = null; H.resultText = "";
+  renderProgress();
+  $("clue").textContent = `第${H.qi + 1}の分かれ道`;
+  drawTrack();
+  H.current.c.forEach((_, k) => { $("label" + k).style.visibility = "hidden"; });
+  $("fuseLeft").style.width = "100%"; $("count").textContent = H.timeLimit; $("count").classList.remove("hurry");
+  $("msg").textContent = "準備ができたら問題を出してください";
+  controls([["問題を出す", "", beginAnswering]]);
+  broadcast();
+}
+
+function beginAnswering() {
+  H.phase = "answering";
+  $("clue").textContent = H.current.q;
+  H.current.c.forEach((_, k) => { $("label" + k).style.visibility = "visible"; });
+  $("msg").textContent = "スマホで進む道を選ぼう！ 時間までは変えられます";
+  controls([["決定！", "", decide]]);
+  H.deadline = Date.now() + H.timeLimit * 1000;
+  let last = H.timeLimit;
+  clearInterval(H.timer);
+  H.timer = setInterval(() => {
+    const remain = Math.max(0, H.deadline - Date.now()) / 1000;
+    $("fuseLeft").style.width = (remain / H.timeLimit) * 100 + "%";
+    const sec = Math.ceil(remain);
+    $("count").textContent = sec; $("count").classList.toggle("hurry", sec <= 5);
+    if (sec !== last) { last = sec; if (sec > 0) sfx.tick(sec <= 5); }
+    if (remain <= 0) decide();
+  }, 50);
+  broadcast();
+}
+
+function decide() {
+  if (H.phase !== "answering") return;
+  clearInterval(H.timer);
+  H.phase = "moving";
+  controls([]);
+  const counts = H.current.c.map((_, k) => H.votes.filter((v) => v === k).length);
+  const max = Math.max(...counts), top = counts.map((c, k) => (c === max ? k : -1)).filter((k) => k >= 0);
+  const ends = branchEnds(H.current.c.length);
+  broadcast();
+  if (max === 0 || top.length > 1) {
+    // 決まらない → 分かれ道の手前で止まれずに落ちる
+    const why = max === 0 ? "だれも選ばなかった" : "意見が割れて決まらなかった";
+    $("msg").textContent = why + "…";
+    sfx.rattle();
+    animatePath([START, FORK], 1200, () => fallDown(FORK, 0, why));
+    return;
+  }
+  const pick = top[0], ok = pick === H.current.a;
+  $("msg").textContent = `${LETTERS[pick]}「${H.current.c[pick]}」へ進みます…`;
+  sfx.rattle();
+  if (ok) {
+    animatePath([START, FORK, ends[pick]], 2400, () => passStage(pick));
+  } else {
+    const brk = lerp(FORK, ends[pick], 0.75);
+    animatePath([START, FORK, brk], 2000, () => {
+      $("rail" + pick).setAttribute("stroke", "#e63946");
+      fallDown(brk, Math.atan2(ends[pick].y - FORK.y, ends[pick].x - FORK.x) * 180 / Math.PI, `${LETTERS[pick]}「${H.current.c[pick]}」はまちがい`);
+    });
+  }
+}
+
+function markCorrect() {
+  $("rail" + H.current.a).setAttribute("stroke", "#2ec27e");
+  $("msg").textContent = `正解は ${LETTERS[H.current.a]}「${H.current.c[H.current.a]}」`;
+}
+
+function passStage(pick) {
+  H.score++;
+  markCorrect();
+  H.log.push(["○", H.current.q, H.current.c[H.current.a]]);
+  renderProgress();
+  H.phase = "done";
+  if (H.score >= H.order.length) {
+    H.outcome = "goal"; H.resultText = `全${H.order.length}問正解！ ゴール！`;
+    sfx.clear(); overlay("clear", "ゴール！", H.resultText); confetti(); broadcast();
+    setTimeout(() => { hideOverlay(); afterQuestion(); }, 3000);
+  } else {
+    H.outcome = "pass"; H.resultText = `正解は「${H.current.c[H.current.a]}」`;
+    sfx.good(); overlay("pass", "正解！", ""); broadcast();
+    setTimeout(() => { hideOverlay(); afterQuestion(); }, 1500);
+  }
+}
+
+function fallDown(from, angle, why) {
+  sfx.fall();
+  animateFall(from, angle, () => {
+    H.fell = true;
+    H.phase = "done"; H.outcome = "fall";
+    H.resultText = `${why}。正解は「${H.current.c[H.current.a]}」`;
+    H.log.push(["×", H.current.q, H.current.c[H.current.a]]);
+    markCorrect();
+    overlay("boom", "落下…！", why); broadcast();
+    setTimeout(() => { hideOverlay(); afterQuestion(); }, 2600);
+  });
+}
+
+function afterQuestion() {
+  const over = H.fell || H.qi >= H.order.length - 1;
+  controls([[over ? "結果を見る" : "次の分かれ道へ", "", () => { if (over) return finish(); H.qi++; setupQuestion(); }]]);
+}
+
+function finish() {
+  H.phase = "result";
+  $("finalScore").textContent = H.score >= H.order.length ? `🎉 ゴール！ 全${H.order.length}問正解` : `${H.score}問目まで正解（${H.score} / ${H.order.length}）`;
+  $("history").innerHTML = H.log.map(([r, q, a]) => `${r}　${esc(q)} → ${esc(a)}`).join("<br>");
+  show("host-result"); broadcast();
+}
+
+function backToLobby() { H.phase = "lobby"; H.current = null; show("host-lobby"); renderLobby(); broadcast(); }
+
+// =====================================================================
+// スマホ（回答者）側
+// =====================================================================
+const P = { peer: null, conn: null, room: "", seat: -1, cid: "", state: null, timer: null, lastKey: "" };
+
+function playerStart(room) {
+  P.room = room;
+  P.cid = localStorage.getItem("tk-cid") || Math.random().toString(36).slice(2) + Date.now().toString(36);
+  localStorage.setItem("tk-cid", P.cid);
+  $("pName").value = localStorage.getItem("tk-name") || "";
+  const saved = JSON.parse(sessionStorage.getItem("tk-seat") || "null");
+  if (saved && saved.room === room) P.seat = saved.seat;
+  show("p-join"); renderPSeats(null);
+  P.peer = new Peer(undefined, peerOptions());
+  P.peer.on("open", connectToHost);
+  P.peer.on("error", (err) => {
+    if (err.type === "peer-unavailable") { $("pJoinMsg").textContent = `部屋 ${room} が見つかりません。番号を確かめるか、少し待ってから再読み込みしてください`; setTimeout(connectToHost, 4000); }
+    else if (["network", "server-error", "socket-error", "socket-closed"].includes(err.type)) $("pJoinMsg").textContent = "通信サーバーにつながりません。電波を確かめてください";
+  });
+  P.peer.on("disconnected", () => { if (!P.peer.destroyed) setTimeout(() => P.peer.reconnect(), 2000); });
+}
+
+function connectToHost() {
+  if (P.conn && P.conn.open) return;
+  $("pJoinMsg").textContent = "会場の画面につないでいます…";
+  const conn = P.peer.connect(ID_PREFIX + P.room, { reliable: true });
+  P.conn = conn;
+  conn.on("open", () => { $("pJoinMsg").textContent = "つながりました！"; if (P.seat >= 0) sendJoin(P.seat); });
+  conn.on("data", playerReceive);
+  conn.on("close", () => {
+    if (P.conn !== conn) return;
+    $("pJoinMsg").textContent = "接続が切れました。つなぎ直しています…";
+    if (P.seat >= 0) show("p-join");
+    setTimeout(connectToHost, 2000);
+  });
+}
+
+function sendJoin(i) {
+  const name = $("pName").value.trim().slice(0, 10);
+  localStorage.setItem("tk-name", name);
+  P.seat = i;
+  sessionStorage.setItem("tk-seat", JSON.stringify({ room: P.room, seat: i }));
+  P.conn.send({ t: "join", seat: i, name, cid: P.cid });
+}
+
+function renderPSeats(seats) {
+  $("pSeats").innerHTML = "";
+  for (let i = 0; i < SEATS; i++) {
+    const s = seats ? seats[i] : null;
+    const b = document.createElement("button");
+    b.innerHTML = `${i + 1}<small>${s && s.taken ? esc(s.name) : "あき"}</small>`;
+    b.disabled = !seats || (s && s.taken && i !== P.seat);
+    b.addEventListener("click", () => {
+      if (!$("pName").value.trim()) { $("pJoinMsg").textContent = "先になまえを入れてください"; $("pName").focus(); return; }
+      sendJoin(i);
+    });
+    $("pSeats").appendChild(b);
+  }
+}
+
+function playerReceive(m) {
+  if (!m || typeof m !== "object") return;
+  if (m.t === "lobby") { if (!P.state) renderPSeats(m.seats); return; }
+  if (m.t === "taken") { P.seat = -1; sessionStorage.removeItem("tk-seat"); renderPSeats(m.seats); $("pJoinMsg").textContent = "その番号はもう使われています。ほかの番号をえらんでください"; return; }
+  if (m.t === "state") { P.state = m; P.seat = m.seat; renderPlay(); }
+}
+
+function renderPlay() {
+  const s = P.state;
+  show("p-play");
+  $("pSeatNo").textContent = s.seat + 1;
+  $("pNameShow").textContent = s.name;
+  clearInterval(P.timer);
+  const body = $("pBody");
+  if (s.phase === "lobby") {
+    body.innerHTML = `<div class="msg">参加できました！<br>会場の画面で出発するのを待ってください</div>`;
+  } else if (s.phase === "ready") {
+    body.innerHTML = `<div class="msg">第${s.stage}の分かれ道<br>問題が出るのを待っています…</div>`;
+  } else if (s.phase === "answering") {
+    body.innerHTML = `
+      <div class="pclue">${esc(s.clue)}</div>
+      <div class="pcount" id="pCount"></div>
+      <div class="pchoices">${s.choices.map((c, k) => `<button data-k="${k}" class="${s.myVote === k ? "sel" : ""}"><span class="l">${LETTERS[k]}</span><span>${esc(c)}</span></button>`).join("")}</div>
+      <div class="sub">${s.myVote === null ? "進む道を選んでください" : "選びました。時間までは変えられます"}</div>`;
+    body.querySelectorAll(".pchoices button").forEach((b) => b.addEventListener("click", () => {
+      P.conn.send({ t: "vote", idx: Number(b.dataset.k) });
+      body.querySelectorAll(".pchoices button").forEach((x) => x.classList.toggle("sel", x === b));
+    }));
+    const end = Date.now() + s.remainMs;
+    const tick = () => {
+      const el = $("pCount"); if (!el) return;
+      const sec = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      el.textContent = sec; el.classList.toggle("hurry", sec <= 5);
+    };
+    tick(); P.timer = setInterval(tick, 200);
+  } else if (s.phase === "moving") {
+    body.innerHTML = `<div class="pclue">${esc(s.clue)}</div><div class="msg">トロッコが走り出しました！<br>会場の画面に注目！</div>`;
+  } else if (s.phase === "done") {
+    const color = s.outcome === "fall" ? "var(--ng)" : "var(--ok)";
+    const big = { fall: "落下…！", pass: "正解！", goal: "ゴール！" }[s.outcome] || "";
+    body.innerHTML = `<div class="presult" style="color:${color}">${big}</div><div class="msg">${esc(s.resultText)}</div>
+      <div class="sub">${s.outcome === "pass" ? "次の分かれ道を待っています…" : "会場の画面を見てください"}</div>`;
+    const key = s.stage + s.outcome;
+    if (P.lastKey !== key) { P.lastKey = key; if (navigator.vibrate) navigator.vibrate(s.outcome === "fall" ? [300, 100, 300] : 100); }
+  } else if (s.phase === "result") {
+    body.innerHTML = `<div class="presult">おつかれさま！</div><div class="msg">${s.score >= s.stages ? "ゴールできました！" : `${s.score}問目まで正解`}</div>`;
+  }
+}
+
+// =====================================================================
+// 起動
+// =====================================================================
+$("btnMakeRoom").addEventListener("click", hostStart);
+$("btnJoinRoom").addEventListener("click", () => { const r = $("homeRoom").value.trim(); if (/^\d{4}$/.test(r)) location.search = `?room=${r}${serverQuery()}`; });
+$("btnStart").addEventListener("click", startGame);
+$("btnAgain").addEventListener("click", startGame);
+$("btnLobby").addEventListener("click", backToLobby);
+$("btnFull").addEventListener("click", () => {
+  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (req) req.call(el); else alert("この端末では全画面ボタンが使えません。共有ボタン→「ホーム画面に追加」から開くと全画面になります。");
+});
+
+const room = params.get("room");
+if (room && /^\d{4}$/.test(room)) playerStart(room);
+else if (params.get("host") === "1") hostStart();
+else show("home");
+</script>
+</body>
+</html>
