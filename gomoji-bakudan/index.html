@@ -232,7 +232,7 @@
       <select id="optTime"><option value="20">20秒</option><option value="30" selected>30秒</option><option value="45">45秒</option><option value="60">60秒</option></select>
     </label>
     <label class="opt">オープン
-      <select id="optOpen"><option value="one" selected>1文字ずつ</option><option value="all">一斉に</option></select>
+      <select id="optOpen"><option value="all" selected>5人いっせいに</option><option value="one">1文字ずつ</option></select>
     </label>
     <button id="btnStart">スタート</button>
   </div>
@@ -411,7 +411,7 @@ const sfx = {
 const H = {
   peer: null, code: "", seats: [],
   order: [], qi: 0, score: 0, log: [],
-  current: null, chars: [], answers: [], revealIdx: 0, openMode: "one",
+  current: null, chars: [], answers: [], revealIdx: 0, openMode: "all",
   phase: "lobby", timeLimit: 30, deadline: 0, timer: null, outcome: null,
 };
 for (let i = 0; i < SEATS; i++) H.seats.push({ name: "", cid: "", conn: null });
