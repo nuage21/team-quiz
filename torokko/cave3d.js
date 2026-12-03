@@ -211,6 +211,172 @@ void main(){
   gl_FragColor=vec4(col,1.0);
 }`;
 
+  // ゴールの神殿（扉・金貨の山・宝箱）
+  const TFRAG = `precision highp float;
+uniform vec2 uR; uniform float uT;
+uniform vec3 uPos; uniform vec3 uAng;
+
+float h1(vec3 p){ p=fract(p*0.3183099+0.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float noise(vec3 x){ vec3 i=floor(x); vec3 f=fract(x); f=f*f*(3.0-2.0*f);
+  return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float fbm3(vec3 p){ float s=0.5*noise(p); p=p*2.03+vec3(1.7,9.2,3.1); s+=0.25*noise(p); p=p*2.01+vec3(4.1,2.3,7.7); s+=0.125*noise(p); return s/0.875; }
+float fbm5(vec3 p){ float a=0.5,s=0.0; for(int i=0;i<5;i++){ s+=a*noise(p); p=p*2.02+vec3(1.7,9.2,3.1); a*=0.5; } return s; }
+float smin(float a,float b,float k){ float h=clamp(0.5+0.5*(b-a)/k,0.0,1.0); return mix(b,a,h)-k*h*(1.0-h); }
+float box(vec3 p, vec3 b){ vec3 q=abs(p)-b; return length(max(q,0.0))+min(max(q.x,max(q.y,q.z)),0.0); }
+
+uniform float uDoor;
+
+const vec3 C1=vec3(-3.3,1.55,9.0); const vec3 C2=vec3(3.1,2.15,13.0); const vec3 C3=vec3(-1.2,1.55,19.5);
+const vec3 ML=vec3(0.0,7.2,13.0);
+
+float hash2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float heap(vec2 q){
+  float a=q.x+3.3, b=q.y-9.0, c=q.x-3.1, d=q.y-13.0, e=q.x+1.2, f=q.y-19.5, g=q.x+5.0, h=q.y-15.5, i=q.x-5.2, j=q.y-6.5;
+  float y=1.55*exp(-(a*a+b*b)/5.0)+2.15*exp(-(c*c+d*d)/7.0)+1.55*exp(-(e*e+f*f)/9.0)+0.9*exp(-(g*g+h*h)/4.0)+0.8*exp(-(i*i+j*j)/3.0);
+  y+=0.28*smoothstep(2.0,7.0,q.y)*(0.6+0.4*sin(q.x*1.3));
+  return y+(noise(vec3(q*3.0,0.0))-0.5)*0.12;
+}
+vec2 rot(vec2 v,float a){ float c=cos(a),s=sin(a); return vec2(c*v.x-s*v.y,s*v.x+c*v.y); }
+
+// 宝箱：本体・ふた（開いている）・金の帯・中の金貨
+vec2 chest(vec3 p, vec3 c, float yaw, vec2 r){
+  vec3 q=p-c; q.xz=rot(q.xz,yaw);
+  float body=box(q-vec3(0.0,0.32,0.0),vec3(0.6,0.32,0.4));
+  float inner=box(q-vec3(0.0,0.62,0.0),vec3(0.54,0.2,0.34));
+  body=max(body,-inner);
+  vec3 l=q-vec3(0.0,0.64,-0.4); l.yz=rot(l.yz,-1.15);
+  float lid=box(l-vec3(0.0,0.06,0.4),vec3(0.6,0.07,0.4));
+  float band=min(box(q-vec3(0.3,0.32,0.0),vec3(0.07,0.335,0.415)),box(q-vec3(-0.3,0.32,0.0),vec3(0.07,0.335,0.415)));
+  band=min(band,box(q-vec3(0.0,0.6,0.0),vec3(0.615,0.045,0.415)));
+  vec3 lb=l-vec3(0.0,0.06,0.4); band=min(band,box(vec3(abs(lb.x)-0.3,lb.y,lb.z),vec3(0.07,0.085,0.41)));
+  band=max(band,-inner);
+  float fill=max((length((q-vec3(0.0,0.58,0.0))/vec3(0.56,0.3,0.36))-1.0)*0.28,-(q.y-0.45));
+  float w=min(body,lid);
+  if(w<r.x) r=vec2(w,3.0);
+  if(band<r.x) r=vec2(band,7.0);
+  if(fill<r.x) r=vec2(fill,2.0);
+  return r;
+}
+
+vec2 map(vec3 p){
+  // 前室（暗い通路）と、奥の広間
+  float hall=box(p-vec3(0.0,4.5,15.0),vec3(7.5,4.5,15.0));
+  float ante=box(p-vec3(0.0,2.5,-5.75),vec3(2.5,2.5,6.25));
+  float wall=-min(hall,ante)+(noise(p*3.0)-0.5)*0.05;
+  vec2 r=vec2(wall,1.0);
+  // 入口の金の枠
+  float fr=max(box(p-vec3(0.0,2.6,0.0),vec3(3.0,2.8,0.35)),-box(p-vec3(0.0,2.5,0.0),vec3(2.5,2.5,1.0)));
+  if(fr<r.x) r=vec2(fr,7.0);
+  // 扉（奥へ開く）
+  float ang=uDoor*1.55;
+  vec3 dl=p-vec3(-2.5,2.5,0.2); dl.xz=rot(dl.xz,ang); float d1=box(dl-vec3(1.25,0.0,0.0),vec3(1.24,2.48,0.12));
+  vec3 dr=p-vec3(2.5,2.5,0.2); dr.xz=rot(dr.xz,-ang); float d2=box(dr-vec3(-1.25,0.0,0.0),vec3(1.24,2.48,0.12));
+  float dd=min(d1,d2); if(dd<r.x) r=vec2(dd,4.0);
+  if(p.z>0.3){
+    // 金貨の山
+    float g=(p.y-heap(p.xz))*0.6; if(g<r.x) r=vec2(g,2.0);
+    // 柱
+    vec3 q=p; q.x=abs(q.x)-5.4; q.z=mod(q.z-1.0,6.0)-3.0;
+    if(p.z<26.0){ float an=atan(q.z,q.x); float col=length(q.xz)-0.55-0.018*cos(an*10.0);
+      col=min(col,box(q-vec3(0.0,8.5,0.0),vec3(0.8,0.3,0.8))); col=min(col,box(q-vec3(0.0,0.2,0.0),vec3(0.8,0.2,0.8)));
+      if(col<r.x) r=vec2(col,5.0); }
+    if(p.y<3.5){
+      r=chest(p,C1,0.5,r); r=chest(p,C2,-0.6,r); r=chest(p,C3,0.2,r);
+      // 宝石
+      vec3 g1=p-vec3(-2.0,heap(vec2(-2.0,8.0))+0.08,8.0); vec3 g2=p-vec3(2.0,heap(vec2(2.0,11.0))+0.08,11.0); vec3 g3=p-vec3(0.6,heap(vec2(0.6,16.0))+0.08,16.0);
+      float gem=min(min(length(g1)-0.17,length(g2)-0.15),length(g3)-0.2);
+      if(gem<r.x) r=vec2(gem,6.0);
+    }
+  }
+  return r;
+}
+
+vec3 calcN(vec3 p){ vec3 n=vec3(0.0);
+  for(int i=0;i<4;i++){ vec3 e=0.5773*(2.0*vec3(float(((i+3)/2)-((i+3)/4)*2),float((i/2)-(i/4)*2),float(i-(i/2)*2))-1.0);
+    n+=e*map(p+0.0025*e).x; }
+  return normalize(n); }
+float shadow(vec3 ro, vec3 rd, float maxt){ float res=1.0,t=0.08;
+  for(int i=0;i<20;i++){ float h=map(ro+rd*t).x; res=min(res,8.0*h/t); t+=clamp(h,0.05,0.8); if(res<0.02||t>maxt) break; }
+  return clamp(res,0.0,1.0); }
+
+vec3 env(vec3 r){ return mix(vec3(0.10,0.06,0.02),vec3(1.2,0.85,0.45),smoothstep(-0.3,0.9,r.y)); }
+
+void main(){
+  vec2 uv=(gl_FragCoord.xy-0.5*uR)/uR.y;
+  float cy=cos(uAng.x),sy=sin(uAng.x),cp=cos(uAng.y),sp=sin(uAng.y),cr=cos(uAng.z),sr=sin(uAng.z);
+  vec3 fw=vec3(sy*cp,sp,cy*cp); vec3 rt=normalize(vec3(cy,0.0,-sy)); vec3 up=cross(fw,rt);
+  vec3 rt2=rt*cr+up*sr; vec3 up2=up*cr-rt*sr;
+  vec3 ro=uPos; vec3 rd=normalize(uv.x*rt2+uv.y*up2+1.25*fw);
+  float t=0.05; vec2 h=vec2(0.0); bool hit=false;
+  for(int i=0;i<120;i++){ h=map(ro+rd*t); if(abs(h.x)<0.0015*t){ hit=true; break; } t+=h.x*0.75; if(t>60.0) break; }
+  vec3 col=vec3(0.0);
+  if(hit){
+    vec3 p=ro+rd*t; vec3 n=calcN(p); float m=h.y;
+    vec3 alb=vec3(0.5); float metal=0.0, rough=0.5;
+    if(m<1.5){ // 石の壁と床
+      float f=fbm5(p*1.5); alb=mix(vec3(0.12,0.09,0.06),vec3(0.32,0.25,0.17),f);
+      if(n.y>0.8){ vec2 tl=abs(fract(p.xz*0.5)-0.5); alb*=0.6+0.4*smoothstep(0.0,0.03,min(tl.x,tl.y)); }
+      if(abs(n.z)>0.8 && p.z>-0.5){ vec2 tl=abs(fract(vec2(p.x*0.5+step(0.5,fract(p.y*0.5))*0.5,p.y)*vec2(1.0,2.0))-0.5); alb*=0.65+0.35*smoothstep(0.0,0.04,min(tl.x,tl.y)); }
+      n=normalize(n+(vec3(noise(p*14.0),noise(p*14.0+3.0),noise(p*14.0+6.0))-0.5)*0.3);
+    } else if(m<2.5){ // 金貨：1枚ずつ向きが違うので、きらきら光る
+      vec2 g=p.xz*3.6+vec2(p.y*1.7,0.0); vec2 ip=floor(g); float best=9.0; vec2 bc=vec2(0.0);
+      for(int j=-1;j<=1;j++) for(int k=-1;k<=1;k++){ vec2 c=ip+vec2(float(j),float(k)); vec2 o=c+vec2(hash2(c),hash2(c+7.7))*0.8+0.1; float dd=length(g-o); if(dd<best){ best=dd; bc=c; } }
+      float rim=smoothstep(0.34,0.40,best); float ring=smoothstep(0.03,0.0,abs(best-0.27));
+      n=normalize(n+vec3(hash2(bc+1.3)-0.5,0.0,hash2(bc+4.1)-0.5)*1.1*(1.0-rim));
+      alb=mix(vec3(1.0,0.72,0.26),vec3(0.18,0.09,0.01),rim)*(1.0-0.35*ring)*(0.8+0.4*hash2(bc+9.1)); metal=1.0; rough=mix(0.18,0.6,rim);
+    } else if(m<3.5){ // 宝箱の木
+      float gr=noise(p*vec3(30.0,3.0,30.0))*0.6+noise(p*vec3(60.0,1.0,60.0))*0.4;
+      alb=mix(vec3(0.09,0.04,0.02),vec3(0.22,0.1,0.04),gr); rough=0.6;
+    } else if(m<4.5){ // 扉：金色の浮き彫り
+      vec2 dq=vec2(abs(p.x)-1.25,p.y-2.6); float rr=length(dq);
+      float ring=smoothstep(0.06,0.0,abs(fract(rr*2.2)-0.5)-0.38)*step(rr,0.95);
+      float edge=step(1.08,abs(dq.x))+step(2.3,abs(dq.y));
+      float sun=smoothstep(0.25,0.2,rr)+step(rr,0.95)*step(0.3,rr)*step(0.92,cos(atan(dq.y,dq.x)*12.0))*0.8;
+      alb=mix(vec3(0.32,0.2,0.07),vec3(1.0,0.76,0.32),clamp(ring+edge+sun,0.0,1.0)); metal=0.9; rough=mix(0.55,0.25,clamp(ring+edge+sun,0.0,1.0));
+    } else if(m<5.5){ // 柱
+      float f=fbm5(p*vec3(3.0,1.0,3.0)); alb=mix(vec3(0.1,0.08,0.055),vec3(0.19,0.15,0.1),f)*mix(0.5,1.0,smoothstep(0.0,2.0,p.y));
+    } else if(m<6.5){ // 宝石
+      alb=p.x<-1.0?vec3(0.95,0.03,0.08):(p.x>1.3?vec3(0.03,0.85,0.3):vec3(0.1,0.35,1.0)); metal=0.6; rough=0.05;
+      n=normalize(n+(vec3(hash2(floor(n.xy*4.0)),hash2(floor(n.yz*4.0)+3.0),hash2(floor(n.zx*4.0)+5.0))-0.5)*0.5);
+    } else { // 金の枠・帯
+      alb=vec3(1.0,0.76,0.32); metal=1.0; rough=0.3;
+    }
+    vec3 v=-rd; vec3 li=vec3(0.0);
+    // 広間の上からの光（影あり）と、たいまつ・かがり火
+    for(int k=0;k<4;k++){
+      vec3 lp; vec3 lc;
+      if(k==0){ lp=ML; lc=vec3(1.0,0.82,0.55)*38.0*(0.15+0.85*uDoor); }
+      else if(k==1){ lp=vec3(-5.0,3.2,7.0); lc=vec3(1.0,0.55,0.2)*6.0*(1.0+0.1*sin(uT*11.0)); }
+      else if(k==2){ lp=vec3(5.0,3.2,19.0); lc=vec3(1.0,0.55,0.2)*6.0*(1.0+0.1*sin(uT*13.0)); }
+      else { lp=vec3(0.0,3.2,-1.2); lc=vec3(1.0,0.6,0.25)*3.5*(1.0+0.08*sin(uT*12.0)); }
+      vec3 l=lp-p; float d=length(l); l/=d; float att=1.0/(1.0+0.25*d*d);
+      float df=max(dot(n,l),0.0); if(df<=0.0) continue;
+      float sh=k==0?shadow(p+n*0.02,l,d-0.3):1.0;
+      vec3 hv=normalize(l+v); float sp=pow(max(dot(n,hv),0.0),mix(200.0,10.0,rough));
+      vec3 dif=alb*(1.0-metal)*df; vec3 spc=mix(vec3(0.04),alb,metal)*sp*(mix(8.0,1.0,rough));
+      li+=(dif+spc*df)*lc*att*sh;
+    }
+    vec3 rr=reflect(rd,n); float fre=pow(1.0-max(dot(n,v),0.0),3.0);
+    li+=mix(vec3(0.04),alb,metal)*env(rr)*(0.25+0.75*fre)*(metal>0.5?0.7:0.03)*(0.2+0.8*uDoor);
+    li+=alb*vec3(0.025,0.018,0.012);
+    col=li;
+    col=mix(col,vec3(0.06,0.035,0.012)*uDoor,1.0-exp(-0.0008*t*t));
+  }
+  // 光のもや（扉が開くと広間から光があふれる）
+  float tmax=hit?t:40.0; float fog=0.0;
+  for(int i=0;i<10;i++){ float s=(float(i)+0.5)/10.0*min(tmax,30.0); vec3 q=ro+rd*s; if(q.z>0.0){ vec3 dl=q-ML; fog+=1.0/(1.0+0.05*dot(dl,dl)); } }
+  col+=vec3(1.0,0.7,0.35)*fog*0.012*min(tmax,30.0)/10.0*uDoor;
+  for(int i=0;i<4;i++){ vec3 f=i==3?vec3(2.2,3.0,-0.6):i==0?vec3(-5.0,3.2,7.0):(i==1?vec3(5.0,3.2,19.0):vec3(-2.2,3.0,-0.6)); float t0=dot(f-ro,rd); if(t0>0.0&&(!hit||t0<t+0.5)){ vec3 q=ro+rd*t0-f; col+=vec3(1.0,0.5,0.15)*0.004/(0.01+dot(q,q)); } }
+  col*=1.2;
+  col=(col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);
+  col=pow(clamp(col,0.0,1.0),vec3(0.4545));
+  vec2 q=gl_FragCoord.xy/uR; col*=0.35+0.65*pow(16.0*q.x*q.y*(1.0-q.x)*(1.0-q.y),0.22);
+  col+=(h1(vec3(gl_FragCoord.xy,floor(uT*24.0)))-0.5)*0.03;
+  gl_FragColor=vec4(col,1.0);
+}
+`;
+
   function init(canvas) {
     let gl;
     try { gl = canvas.getContext("webgl", { antialias: false, preserveDrawingBuffer: true }); } catch (e) { gl = null; }
@@ -219,28 +385,40 @@ void main(){
     const par = gl.getExtension("KHR_parallel_shader_compile");
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
     const vs = sh(gl.VERTEX_SHADER, "attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}");
-    const fs = sh(gl.FRAGMENT_SHADER, FRAG);
-    const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
-    let ok = false;
-    const ready = new Promise((resolve) => {
-      const check = () => {
-        if (par && !gl.getProgramParameter(pr, par.COMPLETION_STATUS_KHR)) return setTimeout(check, 100);
-        if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { console.warn(gl.getShaderInfoLog(fs)); return resolve(false); }
-        setup(); ok = true; api.ok = true; resolve(true);
-      };
-      setTimeout(check, par ? 100 : 50);
-    });
-    const U = {};
-    function setup() {
-    gl.useProgram(pr);
+    const NAMES = ["uR", "uT", "uPos", "uAng", "uGlow", "uBar", "uDoor"];
+    function build(src) {
+      const fs = sh(gl.FRAGMENT_SHADER, src);
+      const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.bindAttribLocation(pr, 0, "a"); gl.linkProgram(pr);
+      const P = { pr, U: {} };
+      P.ready = new Promise((resolve) => {
+        const check = () => {
+          if (par && !gl.getProgramParameter(pr, par.COMPLETION_STATUS_KHR)) return setTimeout(check, 100);
+          if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { console.warn(gl.getShaderInfoLog(fs)); return resolve(false); }
+          NAMES.forEach((n) => (P.U[n] = gl.getUniformLocation(pr, n)));
+          // 小さく1枚描いて、残りの準備も済ませておく
+          gl.useProgram(pr); gl.viewport(0, 0, 4, 4); gl.uniform2f(P.U.uR, 4, 4); gl.drawArrays(gl.TRIANGLES, 0, 3);
+          if (cur) gl.useProgram(cur.pr);
+          resolve(true);
+        };
+        setTimeout(check, par ? 100 : 50);
+      });
+      return P;
+    }
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(pr, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    ["uR", "uT", "uPos", "uAng", "uGlow", "uBar"].forEach((n) => (U[n] = gl.getUniformLocation(pr, n)));
-    // 最初の1枚を小さく描いて、残りの準備も済ませておく
-    canvas.width = canvas.height = 4; gl.viewport(0, 0, 4, 4); gl.uniform2f(U.uR, 4, 4); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    requestAnimationFrame(frame);
-    }
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    let cur = null, door = 0;
+    const caveP = build(FRAG);
+    let treasureP = null;
+    const ready = caveP.ready.then((ok) => {
+      if (!ok) return false;
+      cur = caveP; gl.useProgram(cur.pr); api.ok = true;
+      requestAnimationFrame(frame);
+      // 神殿の絵は、少し間をおいてから裏で用意する
+      setTimeout(() => { treasureP = build(TFRAG); treasureP.ready.then((t) => { api.treasureOk = t; }); }, 1500);
+      return true;
+    });
+    let U = {};
 
     const HOME = { x: 0, y: 1.55, z: 1.2, yaw: 0, pitch: -0.06, roll: 0 };
     const cam = Object.assign({}, HOME);
@@ -280,6 +458,7 @@ void main(){
       if (dt > 70) { if (++slowFrames > 8 && scale > 0.3) { scale = Math.max(0.3, scale - 0.07); slowFrames = 0; } } else slowFrames = 0;
       resize();
       gl.viewport(0, 0, canvas.width, canvas.height);
+      U = cur.U;
       const bob = anim ? 0.012 * Math.sin(now / 60) : 0.006 * Math.sin(now / 900);
       gl.uniform2f(U.uR, canvas.width, canvas.height);
       gl.uniform1f(U.uT, now / 1000);
@@ -287,6 +466,7 @@ void main(){
       gl.uniform3f(U.uAng, cam.yaw, cam.pitch, cam.roll);
       gl.uniform2f(U.uGlow, glow[0], glow[1]);
       gl.uniform2f(U.uBar, bar[0], bar[1]);
+      gl.uniform1f(U.uDoor, door);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
@@ -298,7 +478,19 @@ void main(){
 
     const api = {
       ok: false, ready,
-      reset() { anim = null; Object.assign(cam, HOME); glow[0] = glow[1] = 0; bar[0] = bar[1] = 0; },
+      treasureOk: false,
+      reset() { anim = null; Object.assign(cam, HOME); glow[0] = glow[1] = 0; bar[0] = bar[1] = 0; door = 0; cur = caveP; gl.useProgram(cur.pr); },
+      // 全問正解：神殿の扉が開き、金貨の山の上へ進む
+      treasure() {
+        if (!api.treasureOk) return false;
+        cur = treasureP; gl.useProgram(cur.pr); door = 0;
+        Object.assign(cam, { x: 0, y: 1.8, z: -7.5, yaw: 0, pitch: 0.02, roll: 0 });
+        const s0 = performance.now();
+        const tick = () => { const k = Math.min(1, Math.max(0, (performance.now() - s0 - 500) / 2300)); door = k * k * (3 - 2 * k); if (k < 1 && cur === treasureP) requestAnimationFrame(tick); };
+        tick();
+        path([at({}), at({ z: -6.5 }), { x: 0, y: 2.2, z: -1.0, yaw: 0, pitch: 0.0, roll: 0 }, { x: 0, y: 2.8, z: 2.5, yaw: 0.04, pitch: -0.1, roll: 0 }, { x: 0.2, y: 3.0, z: 4.5, yaw: -0.04, pitch: -0.14, roll: 0 }], 7000, (t) => 1 - Math.pow(1 - t, 2));
+        return true;
+      },
       lean(side) { const s = side ? 1 : -1; return path([at({}), at({ x: s * 0.35, yaw: s * 0.2, roll: s * 0.05 })], 1100); },
       glow(side) { fade(side, 1, 500); },
       bar(side) { bar[side] = 1; },
