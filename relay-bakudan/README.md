@@ -24,5 +24,5 @@ iPad を会場の画面（大きなスクリーンに映す）にし、回答者
 
 ## 仕組み・公開・試験
 
-5文字バクダン（`apps/gomoji-bakudan/README.md`）と同じ。iPad とスマホは PeerJS で直接つながり、ファイルは `index.html` と `lib/` だけ。
+5文字完成クイズ（`apps/gomoji-bakudan/README.md`）と同じ。iPad とスマホは PeerJS で直接つながり、ファイルは `index.html` と `lib/` だけ。
 2026-12-02、手元の PeerJS サーバー＋ブラウザ6つで、よみがなでの正解・同じ答え・一覧にない答えの○×・時間切れ・結果表示を確認済み。PeerJS の無料サーバーと実機での確認はまだ。

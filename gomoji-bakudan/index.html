@@ -6,8 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="5文字バクダン">
-<title>5文字バクダン</title>
+<meta name="apple-mobile-web-app-title" content="5文字完成クイズ">
+<title>5文字完成クイズ</title>
 <style>
   :root {
     --bg: #14213d; --panel: #1f3263; --accent: #ffb703;
@@ -23,7 +23,6 @@
   .screen.active { display: flex; }
   h1 { font-size: 9vmin; margin: 0; letter-spacing: .05em; text-align: center; }
   h2 { font-size: 5vmin; margin: 0; text-align: center; }
-  .bomb { display: inline-block; animation: wobble 1.2s infinite ease-in-out; }
   .sub { color: var(--muted); font-size: 2.6vmin; margin: 0; text-align: center; line-height: 1.6; }
   button {
     font: inherit; font-weight: bold; color: #14213d; background: var(--accent);
@@ -54,39 +53,55 @@
   .seat.on { border-color: var(--ok); }
   .seat.off .who { color: var(--muted); }
 
-  /* 出題（iPad） */
-  #host-game { justify-content: flex-start; }
-  .topbar { width: 100%; display: flex; justify-content: space-between; font-size: 3vmin; color: var(--muted); }
+  /* 出題（iPad）：上＝ルールと進み具合、中央＝お題と[1]〜[5]、下＝5連パネル */
+  #host-game { justify-content: space-between; padding-top: 2vh; padding-bottom: 2vh; gap: 1.6vh; }
+  .topbar { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 2.6vmin; color: var(--muted); }
   .topbar b { color: var(--text); }
+  .rule { display: flex; align-items: center; gap: 2vmin; }
+  .rule .tag { background: #ffd54a; color: #0b1f66; font-weight: 900; padding: .6vmin 1.8vmin; border-radius: .8vmin; letter-spacing: .05em; }
+  .prog { display: flex; gap: .8vmin; }
+  .prog i { width: 4vmin; height: 4vmin; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 2.2vmin; font-weight: 900; background: #26386e; color: #8ea0cc; border: .3vmin solid #3e5394; }
+  .prog i.ok { background: #2f6fed; color: #fff; border-color: #ffd54a; }
+  .prog i.ng { background: #e63946; color: #fff; border-color: #fff; }
   .clue {
-    background: var(--panel); border-radius: 2.5vmin; padding: 3vmin 4vmin; width: 100%;
-    font-size: 5.6vmin; font-weight: bold; text-align: center; line-height: 1.4; min-height: 19vh;
+    background: linear-gradient(#22387a, #172a5e); border-radius: 2vmin; padding: 2.4vmin 4vmin; width: 100%;
+    font-size: 6vmin; font-weight: 900; text-align: center; line-height: 1.35; min-height: 17vh;
     display: flex; align-items: center; justify-content: center;
   }
-  .boxes { display: flex; gap: 2.2vmin; justify-content: center; }
-  .box { display: flex; flex-direction: column; align-items: center; gap: .8vmin; width: 16vmin; }
-  .box .num { font-size: 2.4vmin; color: var(--muted); max-width: 16vmin; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .box .state { font-size: 2.4vmin; min-height: 3vmin; font-weight: bold; }
-  .box .state.done { color: var(--ok); }
-  .card { width: 15vmin; height: 15vmin; perspective: 600px; }
-  .card-inner { position: relative; width: 100%; height: 100%; transition: transform .5s; transform-style: preserve-3d; }
-  .card.open .card-inner { transform: rotateY(180deg); }
-  .face { position: absolute; inset: 0; border-radius: 2vmin; display: flex; align-items: center; justify-content: center; backface-visibility: hidden; -webkit-backface-visibility: hidden; font-weight: bold; background: #fff; color: #14213d; border: .6vmin solid var(--accent); }
-  .front { font-size: 7vmin; }
-  .back { font-size: 10vmin; transform: rotateY(180deg); }
-  .card.good .back { border-color: var(--ok); background: #e7fbef; }
-  .card.bad .back { border-color: var(--ng); background: #fde8ea; }
-  .card.next .front { animation: pulse 1s infinite; }
-  .answerline { font-size: 4vmin; min-height: 5vmin; color: var(--accent); font-weight: bold; }
+  .slots { display: flex; gap: 1.2vmin; justify-content: center; }
+  .slot { padding: .7vmin; background: repeating-conic-gradient(#e63946 0 25%, #fff 0 50%) 0 0 / 1.8vmin 1.8vmin; }
+  .slot i { display: flex; width: 8.5vmin; height: 8.5vmin; align-items: center; justify-content: center; background: #fff; color: #9aa6c4; font-style: normal; font-weight: 900; font-size: 4.4vmin; }
+  .slot.fill i { color: #0b1f66; font-size: 6vmin; }
+  .slot.bad i { background: #fde8ea; color: #e63946; }
+  .timerow { width: 100%; display: flex; align-items: center; gap: 2vmin; }
+  .timebar { flex: 1; height: 2vmin; background: #26386e; border-radius: 1vmin; overflow: hidden; }
+  .time-left { height: 100%; width: 100%; background: linear-gradient(90deg, #ffd54a, #ffb703); border-radius: 1vmin; transition: width .1s linear; }
+  #host-game.hurry .time-left { background: linear-gradient(90deg, #e63946, #ff7a45); }
+  .count { font-size: 6vmin; font-weight: 900; width: 10vmin; text-align: right; font-variant-numeric: tabular-nums; }
+  #host-game.hurry .count { color: var(--ng); }
+  .answerline { font-size: 3.4vmin; min-height: 4vmin; color: var(--accent); font-weight: bold; }
+  .msg { min-height: 4vmin; }
+  .controls { min-height: 9vmin; }
 
-  .fusewrap { width: 100%; display: flex; align-items: center; gap: 2vmin; }
-  .fusebomb { font-size: 9vmin; line-height: 1; }
-  .fuse { flex: 1; height: 1.6vmin; background: #3a4a78; border-radius: 1vmin; position: relative; }
-  .fuse-left { position: absolute; left: 0; top: 0; bottom: 0; background: #d9c7a3; border-radius: 1vmin; width: 100%; }
-  .spark { position: absolute; top: 50%; width: 5vmin; height: 5vmin; margin: -2.5vmin 0 0 -2.5vmin; font-size: 5vmin; line-height: 5vmin; text-align: center; animation: flick .15s infinite alternate; }
-  .count { font-size: 8vmin; font-weight: bold; width: 12vmin; text-align: right; font-variant-numeric: tabular-nums; }
-  .count.hurry { color: var(--ng); }
-  .controls { min-height: 12vmin; }
+  /* 5連パネル：すき間なく横並び。開く前は濃い青に立体の「？」 */
+  .boxes { display: flex; gap: 0; justify-content: center; padding: 1vmin; background: linear-gradient(#ffe48a, #c99a1e); border-radius: 1.4vmin; box-shadow: 0 0 4vmin rgba(255,213,74,.35); }
+  .box { display: flex; flex-direction: column; align-items: center; gap: .6vmin; width: 19vmin; }
+  .box .num { font-size: 2.2vmin; color: #0b1f66; font-weight: bold; max-width: 18vmin; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .box .state { font-size: 2.2vmin; min-height: 2.8vmin; font-weight: bold; color: #0b1f66; }
+  .box .state.done { color: #0b6b3a; }
+  .card { width: 19vmin; height: 19vmin; perspective: 800px; }
+  .card-inner { position: relative; width: 100%; height: 100%; transition: transform .55s cubic-bezier(.3,1.3,.5,1); transform-style: preserve-3d; }
+  .card.open .card-inner { transform: rotateY(180deg); }
+  .face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; backface-visibility: hidden; -webkit-backface-visibility: hidden; font-weight: 900; border: .9vmin solid #f5c542; box-shadow: inset 0 0 0 .4vmin #8a6a12; }
+  .front { background: radial-gradient(circle at 35% 28%, #3a6ee8, #0b1f66 72%); color: #fff; font-size: 12vmin; text-shadow: 0 .7vmin 0 #061040, 0 0 2.4vmin rgba(140,180,255,.9); }
+  .front small { position: absolute; left: 1.2vmin; top: .6vmin; font-size: 2.6vmin; color: #ffd54a; text-shadow: none; }
+  .back { background: #fff; color: #0b1f66; font-size: 13vmin; transform: rotateY(180deg); }
+  .card.good .back { background: linear-gradient(#3a7bff, #1238a8); color: #fff; text-shadow: 0 .6vmin 0 #061040; }
+  .card.bad .back { background: linear-gradient(#ff4d4d, #a81414); color: #fff; text-shadow: 0 .6vmin 0 #4a0000; }
+  .card.next .front { animation: pulse 1s infinite; }
+  .card.bad { animation: nope .5s; }
+  .card.glow .back { animation: glow 1s ease-in-out infinite alternate; }
+  .card.flash .face { animation: panelflash .35s; }
 
   /* 結果・編集 */
   .score { font-size: 14vmin; font-weight: 900; color: var(--accent); }
@@ -113,18 +128,20 @@
   #pChar { font-size: 22vw !important; width: 40vw !important; height: 40vw; padding: 0 !important; }
   .presult { font-size: 15vw; font-weight: 900; }
 
-  /* 爆発・クリアの重ね表示 */
+  /* 不正解・クリアの重ね表示 */
   #overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 10; pointer-events: none; text-align: center; }
   #overlay.show { display: flex; }
-  #overlay.boom { background: radial-gradient(circle, #fff6d5 0%, #ffb703 25%, #e63946 55%, rgba(20,33,61,.9) 80%); animation: shake .5s; }
-  #overlay.clear { background: rgba(20,33,61,.75); }
   #overlay .big { font-size: 16vmin; font-weight: 900; text-shadow: 0 1vmin 0 rgba(0,0,0,.35); animation: pop .5s; }
   #overlay .small { font-size: 5vmin; font-weight: bold; margin-top: 2vmin; }
+  #overlay.clear { justify-content: flex-start; padding-top: 30vh; background: linear-gradient(transparent 26vh, rgba(11,20,48,.88) 30vh, rgba(11,20,48,.88) 64vh, transparent 68vh); }
+  #overlay.clear .big { letter-spacing: .12em; background: linear-gradient(#fff8d0, #ffd54a 45%, #c99a1e); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 .8vmin 0 rgba(0,0,0,.4)) drop-shadow(0 0 3vmin rgba(255,213,74,.7)); }
+  #overlay.clear .small { color: #fff; letter-spacing: .3em; }
   .confetti { position: fixed; top: -5vh; width: 1.6vmin; height: 2.6vmin; border-radius: .3vmin; animation: fall linear forwards; z-index: 11; }
 
-  @keyframes wobble { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
   @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-  @keyframes flick { from { transform: scale(.8) rotate(-15deg); } to { transform: scale(1.2) rotate(15deg); } }
+  @keyframes nope { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-1.6vmin); } 40% { transform: translateX(1.6vmin); } 60% { transform: translateX(-1vmin); } 80% { transform: translateX(1vmin); } }
+  @keyframes glow { from { box-shadow: inset 0 0 0 .4vmin #8a6a12, 0 0 0 rgba(255,230,120,0); } to { box-shadow: inset 0 0 0 .4vmin #fff3b0, 0 0 5vmin rgba(255,230,120,1); filter: brightness(1.25); } }
+  @keyframes panelflash { 0% { filter: brightness(3); } 100% { filter: brightness(1); } }
   @keyframes pop { 0% { transform: scale(.2); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
   @keyframes shake { 0%,100% { transform: translate(0,0); } 20% { transform: translate(-2vmin,1vmin); } 40% { transform: translate(2vmin,-1vmin); } 60% { transform: translate(-1vmin,2vmin); } 80% { transform: translate(1vmin,-2vmin); } }
   @keyframes fall { to { transform: translateY(115vh) rotate(720deg); } }
@@ -140,7 +157,6 @@
   .screen { z-index: 1; }
   h1, h2 { text-shadow: 0 0 3vmin rgba(255,213,74,.7); }
   .clue, .pclue { border: .5vmin solid #ffd54a; box-shadow: 0 0 3vmin rgba(255,213,74,.45), inset 0 0 3vmin rgba(255,213,74,.15); }
-  .card, .slot .ans { filter: drop-shadow(0 0 1.4vmin rgba(255,213,74,.55)); }
   .card.tame { animation: tame .9s ease-in-out; }
   #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 12; }
   #flash.on { animation: flash .7s ease-out; }
@@ -150,19 +166,19 @@
   @keyframes flash { 0% { opacity: .95; } 100% { opacity: 0; } }
   @keyframes quake { 0%,100% { transform: translate(0,0); } 15% { transform: translate(-3vmin,2vmin); } 30% { transform: translate(3vmin,-2vmin); } 45% { transform: translate(-2vmin,-3vmin); } 60% { transform: translate(2vmin,3vmin); } 80% { transform: translate(-1vmin,1vmin); } }
 
-  /* ドカーン（衝撃波・火花・斜めの帯・文字のブレ） */
-  #fx { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9; }
-  #overlay.boom { background: rgba(12,16,24,.62); color: #fff; animation: dim .3s ease-out; }
+  /* 不正解：赤いフラッシュ＋斜めの帯に MISS… */
+  #flash.red { background: #ff2d3d; }
+  #overlay.boom { background: rgba(12,16,24,.55); color: #fff; animation: dim .3s ease-out; }
   #overlay.boom::before {
     content: ""; position: absolute; left: -15vw; right: -15vw; top: 50%; height: 30vmin; margin-top: -17vmin;
     background: linear-gradient(90deg, #c81e3a, #ff5a3c 50%, #c81e3a); box-shadow: 0 0 6vmin rgba(229,72,77,.7);
     transform: rotate(-7deg) scaleX(0); transform-origin: 0 50%; animation: band .35s cubic-bezier(.2,.9,.2,1) .1s forwards;
   }
   #overlay.boom .big {
-    position: relative; font-size: 17vmin; font-style: italic; letter-spacing: .04em; color: #fff;
-    transform: rotate(-7deg) skewX(-10deg);
-    text-shadow: .7vmin 0 0 rgba(0,229,255,.85), -.7vmin 0 0 rgba(255,45,85,.85), 0 1.2vmin 0 rgba(0,0,0,.35);
-    animation: slam .45s cubic-bezier(.2,1.4,.3,1) .15s both, glitch .5s steps(2) .15s 2;
+    position: relative; font-size: 19vmin; font-style: italic; color: #fff;
+    font-family: "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", Arial, sans-serif; font-weight: 900; letter-spacing: .1em;
+    transform: rotate(-7deg) skewX(-10deg); text-shadow: 0 1.2vmin 0 rgba(0,0,0,.35);
+    animation: slam .45s cubic-bezier(.2,1.4,.3,1) .15s both;
   }
   #overlay.boom .small {
     position: relative; margin-top: 9vmin; font-size: 4.4vmin; letter-spacing: .08em; color: #fff;
@@ -170,24 +186,24 @@
     animation: rise .4s ease-out .45s both;
   }
   #flash.on { animation: flash2 .5s ease-out; }
-  @keyframes flash2 { 0% { opacity: .7; } 100% { opacity: 0; } }
+  @keyframes flash2 { 0% { opacity: .55; } 100% { opacity: 0; } }
   @keyframes dim { from { background: rgba(12,16,24,0); } }
   @keyframes band { to { transform: rotate(-7deg) scaleX(1); } }
   @keyframes slam { 0% { opacity: 0; transform: rotate(-7deg) skewX(-10deg) scale(2.4); } 100% { opacity: 1; transform: rotate(-7deg) skewX(-10deg) scale(1); } }
-  @keyframes glitch { 0% { text-shadow: 1.4vmin 0 0 rgba(0,229,255,.9), -1.4vmin 0 0 rgba(255,45,85,.9); } 50% { text-shadow: -1vmin .4vmin 0 rgba(0,229,255,.9), 1vmin -.4vmin 0 rgba(255,45,85,.9); } }
   @keyframes rise { from { opacity: 0; transform: translateY(3vmin); } }
+  .presult.miss { font-family: "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", Arial, sans-serif; font-weight: 900; font-style: italic; letter-spacing: .06em; }
 
-  #overlay.boom .big, .presult.miss { font-family: "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", Arial, sans-serif; font-weight: 900; letter-spacing: .1em; }
-  #overlay.boom .big { font-size: 19vmin; }
-  .presult.miss { font-style: italic; letter-spacing: .06em; }
+  /* スマホの5マスもパネル風に */
+  .pboxes span { border: none; background: radial-gradient(circle at 35% 28%, #3a6ee8, #0b1f66 72%); color: #fff; box-shadow: inset 0 0 0 .8vw #f5c542; }
+  .pboxes span.me { background: #ffd54a; color: #0b1f66; box-shadow: inset 0 0 0 .8vw #fff; }
 </style>
 </head>
 <body>
 
 <!-- ===== 入口 ===== -->
 <section id="home" class="screen">
-  <h1><span class="bomb">💣</span> 5文字バクダン</h1>
-  <p class="sub">5人がスマホで1文字ずつ答えを送り、全員そろえばセーフ。<br>1文字でも違ったら…ドカン！</p>
+  <h1>5文字完成クイズ</h1>
+  <p class="sub">5人がスマホで1文字ずつ答えを送り、5文字の答えを完成させよう。<br>1文字でも違ったら不正解！</p>
   <button id="btnMakeRoom">この端末を会場の画面にする（iPad）</button>
   <div class="row">
     <input type="text" id="homeRoom" inputmode="numeric" maxlength="4" placeholder="部屋番号" style="font-size:4vmin;width:28vmin;padding:1.5vmin">
@@ -197,7 +213,7 @@
 
 <!-- ===== iPad：ロビー ===== -->
 <section id="host-lobby" class="screen">
-  <h2>💣 5文字バクダン　回答者を待っています</h2>
+  <h2>5文字完成クイズ　回答者を待っています</h2>
   <div class="lobby">
     <div class="qr" id="qr"></div>
     <div class="roominfo">
@@ -215,6 +231,9 @@
     <label class="opt">制限時間
       <select id="optTime"><option value="20">20秒</option><option value="30" selected>30秒</option><option value="45">45秒</option><option value="60">60秒</option></select>
     </label>
+    <label class="opt">オープン
+      <select id="optOpen"><option value="one" selected>1文字ずつ</option><option value="all">一斉に</option></select>
+    </label>
     <button id="btnStart">スタート</button>
   </div>
   <div class="row">
@@ -225,17 +244,17 @@
 
 <!-- ===== iPad：出題 ===== -->
 <section id="host-game" class="screen">
-  <div class="topbar"><span>第 <b id="qNo">1</b> 問 / <b id="qTotal">10</b></span><span>部屋 <b id="roomSmall"></b>　クリア <b id="scoreNow">0</b></span></div>
-  <div class="clue" id="clue"></div>
-  <div class="boxes" id="boxes"></div>
-  <div class="answerline" id="answerLine"></div>
-  <div class="fusewrap">
-    <div class="fusebomb">💣</div>
-    <div class="fuse"><div class="fuse-left" id="fuseLeft"></div><div class="spark" id="spark">✨</div></div>
-    <div class="count" id="count"></div>
+  <div class="topbar">
+    <div class="rule"><span class="tag">5人で5文字を完成させろ</span><span class="prog" id="prog"></span></div>
+    <div>第 <b id="qNo">1</b> 問 / <b id="qTotal">10</b>　クリア <b id="scoreNow">0</b>　部屋 <b id="roomSmall"></b></div>
   </div>
+  <div class="clue" id="clue"></div>
+  <div class="slots" id="slots"></div>
+  <div class="timerow"><div class="timebar"><div class="time-left" id="timeLeft"></div></div><div class="count" id="count"></div></div>
+  <div class="answerline" id="answerLine"></div>
   <div class="msg" id="msg"></div>
   <div class="row controls" id="controls"></div>
+  <div class="boxes" id="boxes"></div>
 </section>
 
 <!-- ===== iPad：結果 ===== -->
@@ -263,7 +282,7 @@
 
 <!-- ===== スマホ：席えらび ===== -->
 <section id="p-join" class="screen p-screen">
-  <h1>💣 5文字バクダン</h1>
+  <h1>5文字完成クイズ</h1>
   <div class="msg" id="pJoinMsg">会場の画面につないでいます…</div>
   <input type="text" id="pName" maxlength="10" placeholder="なまえ（ニックネーム）">
   <div class="sub">自分の番号をえらんでください（1番＝1文字目）</div>
@@ -367,69 +386,22 @@ function confetti() {
   }
 }
 
-// 効果音（その場で合成。音源ファイルは使わない）
-// 爆発・落下のときの白いフラッシュと画面のゆれ
+// 不正解のときの赤いフラッシュと画面のゆれ
 function flashQuake() {
-  const f = $("flash"); f.classList.remove("on"); void f.offsetWidth; f.classList.add("on");
+  const f = $("flash"); f.className = "red"; void f.offsetWidth; f.className = "red on";
   document.body.classList.remove("quake"); void document.body.offsetWidth; document.body.classList.add("quake");
   setTimeout(() => document.body.classList.remove("quake"), 700);
 }
-
-// ドカーンの衝撃波・火花・煙（x, y は爆発の中心。画面の座標）
-function boomFx(x, y) {
-  let c = $("fx");
-  if (!c) { c = document.createElement("canvas"); c.id = "fx"; document.body.appendChild(c); }
-  const W = innerWidth, Hh = innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
-  c.width = W * dpr; c.height = Hh * dpr;
-  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const vm = Math.min(W, Hh) / 100;
-  const cols = ["#ffffff", "#ffe29a", "#ffb03a", "#ff7a45", "#e5484d"];
-  const sparks = Array.from({ length: 140 }, () => {
-    const a = Math.random() * Math.PI * 2, v = (40 + Math.random() * 140) * vm;
-    return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: (0.3 + Math.random() * 0.8) * vm, c: cols[Math.floor(Math.random() * cols.length)], life: 0.5 + Math.random() * 0.8 };
-  });
-  const smoke = Array.from({ length: 14 }, () => {
-    const a = Math.random() * Math.PI * 2, v = (10 + Math.random() * 35) * vm;
-    return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: (4 + Math.random() * 5) * vm };
-  });
-  const t0 = performance.now(); let last = t0;
-  const step = (now) => {
-    const t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
-    g.clearRect(0, 0, W, Hh);
-    if (t < 0.25) { // 中心の閃光
-      const rr = (10 + t * 160) * vm, grd = g.createRadialGradient(x, y, 0, x, y, rr);
-      grd.addColorStop(0, `rgba(255,255,255,${1 - t * 4})`); grd.addColorStop(0.4, `rgba(255,200,90,${Math.max(0, 0.8 - t * 3)})`); grd.addColorStop(1, "rgba(255,120,60,0)");
-      g.fillStyle = grd; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill();
-    }
-    for (let k = 0; k < 3; k++) { // 衝撃波（3重の輪）
-      const tt = t - k * 0.09; if (tt <= 0 || tt > 0.9) continue;
-      const p = tt / 0.9;
-      g.strokeStyle = `rgba(255,255,255,${(1 - p) * 0.9})`; g.lineWidth = (1 - p) * 2.2 * vm + 1;
-      g.beginPath(); g.arc(x, y, p * 80 * vm, 0, 7); g.stroke();
-    }
-    smoke.forEach((s) => { // 煙
-      s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.94; s.vy *= 0.94;
-      g.fillStyle = `rgba(60,66,76,${Math.max(0, 0.35 - t * 0.25)})`;
-      g.beginPath(); g.arc(s.x, s.y, s.r * (1 + t * 1.5), 0, 7); g.fill();
-    });
-    g.globalCompositeOperation = "lighter"; g.lineCap = "round";
-    sparks.forEach((p) => { // 火花
-      if (t > p.life) return;
-      const px = p.x, py = p.y;
-      p.vx *= 0.97; p.vy = p.vy * 0.97 + 40 * vm * dt; p.x += p.vx * dt; p.y += p.vy * dt;
-      g.globalAlpha = 1 - t / p.life; g.strokeStyle = p.c; g.lineWidth = p.w;
-      g.beginPath(); g.moveTo(px, py); g.lineTo(p.x + (p.x - px), p.y + (p.y - py)); g.stroke();
-    });
-    g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
-    if (t < 1.6) requestAnimationFrame(step); else g.clearRect(0, 0, W, Hh);
-  };
-  requestAnimationFrame(step);
-}
-function centerOf(el) {
-  if (!el) return [innerWidth / 2, innerHeight / 2];
-  const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2];
+// 完成した言葉を読み上げる（端末に日本語の声がなければ何もしない）
+function speak(text) {
+  try {
+    if (!window.speechSynthesis) return;
+    const u = new SpeechSynthesisUtterance(text); u.lang = "ja-JP"; u.rate = 0.9;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (e) {}
 }
 
+// 効果音（その場で合成。音源ファイルは使わない）
 let ac = null;
 function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return ac; }
 function tone(freq, dur, type = "square", vol = 0.15, when = 0) {
@@ -444,15 +416,7 @@ const sfx = {
   flip() { tone(500, 0.08, "triangle", 0.2); tone(750, 0.1, "triangle", 0.2, 0.06); },
   good() { tone(880, 0.12, "sine", 0.25); tone(1320, 0.18, "sine", 0.25, 0.1); },
   clear() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.22, "triangle", 0.25, i * 0.12)); },
-  boom() {
-    const a = audio(), len = a.sampleRate * 1.6, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
-    const src = a.createBufferSource(); src.buffer = buf;
-    const f = a.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 700;
-    const g = a.createGain(); g.gain.value = 1.2;
-    src.connect(f).connect(g).connect(a.destination); src.start();
-    tone(60, 0.8, "sine", 0.6);
-  },
+  buzzer() { tone(150, 0.7, "sawtooth", 0.28); tone(156, 0.7, "square", 0.18); },
 };
 
 // =====================================================================
@@ -461,7 +425,7 @@ const sfx = {
 const H = {
   peer: null, code: "", seats: [],
   order: [], qi: 0, score: 0, log: [],
-  current: null, chars: [], answers: [], revealIdx: 0,
+  current: null, chars: [], answers: [], revealIdx: 0, openMode: "one",
   phase: "lobby", timeLimit: 30, deadline: 0, timer: null, outcome: null,
 };
 for (let i = 0; i < SEATS; i++) H.seats.push({ name: "", cid: "", conn: null });
@@ -579,10 +543,11 @@ function renderLobby() {
 function startGame() {
   audio();
   const joined = H.seats.filter((s) => s.conn).length;
-  if (joined < SEATS && !confirm(`参加は ${joined} 人です。空いている番号は答えが出せずドカンになります。始めますか？`)) return;
+  if (joined < SEATS && !confirm(`参加は ${joined} 人です。空いている番号は答えが出せず不正解になります。始めますか？`)) return;
   const qs = loadQuestions();
   const n = Number($("optCount").value);
   H.timeLimit = Number($("optTime").value);
+  H.openMode = $("optOpen").value;
   H.order = shuffle(qs).slice(0, n || qs.length);
   H.qi = 0; H.score = 0; H.log = [];
   $("qTotal").textContent = H.order.length;
@@ -600,18 +565,20 @@ function setupQuestion() {
   $("clue").textContent = "？？？";
   $("answerLine").textContent = "";
   $("msg").textContent = `答えは ${H.chars.length} 文字。準備ができたらお題を出してください`;
+  $("slots").innerHTML = H.chars.map((_, i) => `<span class="slot" id="slot${i}"><i>${i + 1}</i></span>`).join("");
+  $("prog").innerHTML = H.chars.map((_, i) => `<i id="prog${i}">${i + 1}</i>`).join("");
   $("boxes").innerHTML = H.chars.map((c, i) => `
     <div class="box">
       <div class="card" id="card${i}"><div class="card-inner">
-        <div class="face front">${i + 1}</div><div class="face back" id="back${i}"></div>
+        <div class="face front"><small>${i + 1}</small>？</div><div class="face back" id="back${i}"></div>
       </div></div>
       <div class="num" id="seatName${i}"></div>
       <div class="state" id="seatState${i}"></div>
     </div>`).join("");
   renderSeatsInGame();
-  setFuse(1);
+  setTime(1);
   $("count").textContent = H.timeLimit;
-  $("count").classList.remove("hurry");
+  $("host-game").classList.remove("hurry");
   controls([["お題を出す", "", startAnswering]]);
   broadcast();
 }
@@ -636,7 +603,14 @@ function controls(list) {
     b.addEventListener("click", fn); box.appendChild(b);
   });
 }
-function setFuse(r) { $("fuseLeft").style.width = r * 100 + "%"; $("spark").style.left = r * 100 + "%"; $("spark").style.visibility = r > 0 ? "visible" : "hidden"; }
+function setTime(r) { $("timeLeft").style.width = r * 100 + "%"; }
+// パネルを1枚開けたときに、上の[1]〜[5]と進み具合も合わせる
+function markOpened(i, ok) {
+  const a = H.answers[i];
+  $("back" + i).textContent = a || "？";
+  const sl = $("slot" + i); sl.className = "slot fill" + (ok ? "" : " bad"); sl.firstChild.textContent = a || "？";
+  $("prog" + i).className = ok ? "ok" : "ng";
+}
 
 function startAnswering() {
   H.phase = "answering";
@@ -649,10 +623,10 @@ function startAnswering() {
   let last = H.timeLimit;
   H.timer = setInterval(() => {
     const remain = Math.max(0, H.deadline - Date.now()) / 1000;
-    setFuse(remain / H.timeLimit);
+    setTime(remain / H.timeLimit);
     const sec = Math.ceil(remain);
     $("count").textContent = sec;
-    $("count").classList.toggle("hurry", sec <= 5);
+    $("host-game").classList.toggle("hurry", sec <= 5);
     if (sec !== last) { last = sec; if (sec > 0) sfx.tick(sec <= 5); }
     if (remain <= 0) closeAnswers("時間切れ！");
   }, 50);
@@ -663,9 +637,36 @@ function closeAnswers(text) {
   clearInterval(H.timer);
   H.phase = "reveal";
   renderSeatsInGame();
-  $("msg").textContent = text + "　1番から順にオープン！";
+  $("host-game").classList.remove("hurry");
   broadcast();
-  nextRevealControls();
+  if (H.openMode === "all") {
+    $("msg").textContent = text + "　5枚いっせいにオープン！";
+    controls([["一斉オープン", "", openAll]]);
+  } else {
+    $("msg").textContent = text + "　1番から順にオープン！";
+    nextRevealControls();
+  }
+}
+
+// 5枚いっせいに開ける
+function openAll() {
+  controls([]);
+  const cards = H.chars.map((_, i) => $("card" + i));
+  cards.forEach((c) => c.classList.add("tame")); sfx.drum();
+  $("msg").textContent = "いっせいに…オープン！";
+  setTimeout(() => {
+    const oks = H.chars.map((ch, i) => !!H.answers[i] && kana(H.answers[i]) === kana(ch));
+    cards.forEach((c, i) => setTimeout(() => {
+      c.classList.remove("tame"); markOpened(i, oks[i]); c.classList.add("open", "flash"); sfx.flip();
+    }, i * 120));
+    setTimeout(() => {
+      cards.forEach((c, i) => c.classList.add(oks[i] ? "good" : "bad"));
+      H.revealIdx = H.chars.length;
+      const bad = oks.map((ok, i) => (ok ? 0 : i + 1)).filter(Boolean);
+      if (!bad.length) return clearQuestion();
+      explode(`${bad.join("・")}番がちがう`);
+    }, H.chars.length * 120 + 600);
+  }, 1000);
 }
 
 function nextRevealControls() {
@@ -676,15 +677,14 @@ function nextRevealControls() {
 
 function openCard() {
   const i = H.revealIdx, card = $("card" + i), a = H.answers[i];
-  $("back" + i).textContent = a || "？";
   card.classList.remove("next");
   controls([]);
-  const ok = a && kana(a) === kana(H.chars[i]);
+  const ok = !!a && kana(a) === kana(H.chars[i]);
   // ためてから開ける
   card.classList.add("tame"); sfx.drum();
   $("msg").textContent = `${i + 1}番、オープン…！`;
   setTimeout(() => {
-    card.classList.remove("tame"); card.classList.add("open"); sfx.flip();
+    card.classList.remove("tame"); markOpened(i, ok); card.classList.add("open", "flash"); sfx.flip();
     setTimeout(judgeCard, 600);
   }, 900);
   function judgeCard() {
@@ -692,7 +692,7 @@ function openCard() {
       card.classList.add("good"); sfx.good();
       H.revealIdx++;
       if (H.revealIdx >= H.chars.length) return clearQuestion();
-      $("msg").textContent = "セーフ！";
+      $("msg").textContent = "OK！";
       nextRevealControls();
     } else {
       card.classList.add("bad");
@@ -703,15 +703,18 @@ function openCard() {
 
 function explode(reason) {
   H.phase = "done"; H.outcome = "boom"; H.reason = reason;
-  sfx.boom(); flashQuake();
-  boomFx(...centerOf(document.querySelector(".card.bad") || document.querySelector(".fusebomb")));
+  sfx.buzzer(); flashQuake();
   H.log.push(["×", H.current[0], H.current[1], reason]);
   overlay("boom", /時間切れ/.test(reason) ? "TIME UP" : "MISS…", reason);
   broadcast();
   setTimeout(() => {
     hideOverlay();
     // 残りのカードも開けて、みんなの答えを見せる
-    H.chars.forEach((_, i) => { $("back" + i).textContent = H.answers[i] || "？"; $("card" + i).classList.add("open"); });
+    H.chars.forEach((ch, i) => {
+      const c = $("card" + i); if (c.classList.contains("open")) return;
+      const ok = !!H.answers[i] && kana(H.answers[i]) === kana(ch);
+      markOpened(i, ok); c.classList.add("open", ok ? "good" : "bad");
+    });
     $("answerLine").textContent = `正解は「${H.current[1]}」`;
     $("msg").textContent = "";
     afterQuestion();
@@ -723,11 +726,13 @@ function clearQuestion() {
   H.score++;
   $("scoreNow").textContent = H.score;
   sfx.clear();
+  document.querySelectorAll(".card").forEach((c) => c.classList.add("glow"));
+  setTimeout(() => speak(H.current[1]), 500);
   H.log.push(["○", H.current[0], H.current[1], ""]);
-  overlay("clear", "クリア！", `正解は「${H.current[1]}」`);
+  overlay("clear", H.current[1], "5文字完成！");
   confetti();
   broadcast();
-  setTimeout(() => { hideOverlay(); $("answerLine").textContent = `正解は「${H.current[1]}」`; $("msg").textContent = "全員そろった！"; afterQuestion(); }, 2400);
+  setTimeout(() => { hideOverlay(); $("answerLine").textContent = `正解は「${H.current[1]}」`; $("msg").textContent = "5文字完成！"; afterQuestion(); }, 2600);
 }
 
 function afterQuestion() {
