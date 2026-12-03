@@ -89,8 +89,10 @@ vec2 map(vec3 p){
   return r;
 }
 
-vec3 calcN(vec3 p){ vec2 e=vec2(1.0,-1.0)*0.0025;
-  return normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x); }
+vec3 calcN(vec3 p){ vec3 n=vec3(0.0);
+  for(int i=0;i<4;i++){ vec3 e=0.5773*(2.0*vec3(float(((i+3)/2)-((i+3)/4)*2),float((i/2)-(i/4)*2),float(i-(i/2)*2))-1.0);
+    n+=e*map(p+0.0025*e).x; }
+  return normalize(n); }
 
 float shadow(vec3 ro, vec3 rd, float maxt){ float res=1.0,t=0.06;
   for(int i=0;i<18;i++){ float h=map(ro+rd*t).x; res=min(res,9.0*h/t); t+=clamp(h,0.04,0.5); if(res<0.02||t>maxt) break; }
@@ -162,15 +164,19 @@ void main(){
     }
     float o=ao(p,n);
     vec3 li=vec3(0.035,0.035,0.04)*o;
-    li+=light(p,n,rd,flick(FL,1.0)+vec3(0.0,0.0,-0.25),tc*fa,spec,shin);
-    li+=light(p,n,rd,flick(FR,4.0)+vec3(0.0,0.0,-0.25),tc*fb,spec,shin);
+    for(int k=0;k<4;k++){
+      vec3 lp2; vec3 lc;
+      if(k==0){ lp2=flick(FL,1.0)+vec3(0.0,0.0,-0.25); lc=tc*fa; }
+      else if(k==1){ lp2=flick(FR,4.0)+vec3(0.0,0.0,-0.25); lc=tc*fb; }
+      else if(k==2){ lp2=gpL; lc=gl*14.0*uGlow.x; }
+      else { lp2=gpR; lc=gl*14.0*uGlow.y; }
+      if(lc.x>0.01) li+=light(p,n,rd,lp2,lc,spec,shin);
+    }
     // トロッコの前照灯
     vec3 lp=ro+vec3(0.0,-0.25,0.0); vec3 l=lp-p; float d=length(l); l/=d;
     float cone=smoothstep(0.8,0.95,dot(-l,fw));
     li+=vec3(1.0,0.85,0.65)*1.6*cone*max(dot(n,l),0.0)/(1.0+0.08*d*d)*o;
     li+=vec3(1.0,0.85,0.65)*1.6*cone*pow(max(dot(reflect(-l,n),-rd),0.0),shin)*spec/(1.0+0.08*d*d);
-    if(uGlow.x>0.01) li+=light(p,n,rd,gpL,gl*14.0*uGlow.x,spec,shin);
-    if(uGlow.y>0.01) li+=light(p,n,rd,gpR,gl*14.0*uGlow.y,spec,shin);
     col=alb*li;
     col=mix(col,vec3(0.006,0.004,0.003),1.0-exp(-0.012*t*t*0.12));
   }
@@ -206,17 +212,32 @@ void main(){
     let gl;
     try { gl = canvas.getContext("webgl", { antialias: false, preserveDrawingBuffer: true }); } catch (e) { gl = null; }
     if (!gl) return null;
-    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); return null; } return s; };
+    // 準備（コンパイル）は裏で進める。結果をすぐ問い合わせると、終わるまで画面が止まるため
+    const par = gl.getExtension("KHR_parallel_shader_compile");
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
     const vs = sh(gl.VERTEX_SHADER, "attribute vec2 a;void main(){gl_Position=vec4(a,0.0,1.0);}");
     const fs = sh(gl.FRAGMENT_SHADER, FRAG);
-    if (!vs || !fs) return null;
     const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    let ok = false;
+    const ready = new Promise((resolve) => {
+      const check = () => {
+        if (par && !gl.getProgramParameter(pr, par.COMPLETION_STATUS_KHR)) return setTimeout(check, 100);
+        if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { console.warn(gl.getShaderInfoLog(fs)); return resolve(false); }
+        setup(); ok = true; api.ok = true; resolve(true);
+      };
+      setTimeout(check, par ? 100 : 50);
+    });
+    const U = {};
+    function setup() {
     gl.useProgram(pr);
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    const U = {}; ["uR", "uT", "uPos", "uAng", "uGlow", "uBar"].forEach((n) => (U[n] = gl.getUniformLocation(pr, n)));
+    ["uR", "uT", "uPos", "uAng", "uGlow", "uBar"].forEach((n) => (U[n] = gl.getUniformLocation(pr, n)));
+    // 最初の1枚を小さく描いて、残りの準備も済ませておく
+    canvas.width = canvas.height = 4; gl.viewport(0, 0, 4, 4); gl.uniform2f(U.uR, 4, 4); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    requestAnimationFrame(frame);
+    }
 
     const HOME = { x: 0, y: 1.55, z: 1.2, yaw: 0, pitch: -0.06, roll: 0 };
     const cam = Object.assign({}, HOME);
@@ -248,7 +269,7 @@ void main(){
 
     function frame(now) {
       requestAnimationFrame(frame);
-      if (document.hidden) return;
+      if (document.hidden || !canvas.offsetWidth) return;
       if (now - last < 30) return;
       const dt = now - last; last = now;
       step(now);
@@ -265,7 +286,6 @@ void main(){
       gl.uniform2f(U.uBar, bar[0], bar[1]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
-    requestAnimationFrame(frame);
 
     function fade(side, to, ms) {
       const from = glow[side], s = performance.now();
@@ -273,7 +293,8 @@ void main(){
       tick();
     }
 
-    return {
+    const api = {
+      ok: false, ready,
       reset() { anim = null; Object.assign(cam, HOME); glow[0] = glow[1] = 0; bar[0] = bar[1] = 0; },
       lean(side) { const s = side ? 1 : -1; return path([at({}), at({ x: s * 0.35, yaw: s * 0.2, roll: s * 0.05 })], 1100); },
       glow(side) { fade(side, 1, 500); },
@@ -293,6 +314,7 @@ void main(){
       // 試験用：今のカメラ
       _cam: cam,
     };
+    return api;
   }
   return { init };
 })();

@@ -483,6 +483,7 @@ function hostStart() {
   H.code = sessionStorage.getItem("tk-room") || String(Math.floor(1000 + Math.random() * 9000));
   openHostPeer();
   show("host-lobby");
+  setTimeout(initCave, 300);
   renderLobby();
 }
 
@@ -602,13 +603,19 @@ function drawVotes() {
 
 // 背景の動き。3Dが使えれば洞窟の中をカメラが進み、使えなければ平面の絵を拡大・回転する
 let CAVE = null;
+// ロビーで待っている間に準備しておき、出発のときに待たせない
 function initCave() {
   if (CAVE !== null) return;
   CAVE = (window.Cave3D && Cave3D.init($("cave"))) || false;
-  if (CAVE) $("scene").style.display = "none"; else $("cave").remove();
+  if (!CAVE) { $("cave").remove(); return; }
+  $("cave").style.visibility = "hidden";
+  CAVE.ready.then((ok) => {
+    if (ok) { $("cave").style.visibility = ""; $("scene").style.display = "none"; }
+    else { CAVE = false; $("cave").remove(); }
+  });
 }
 function stage(act, k) {
-  if (CAVE) {
+  if (CAVE && CAVE.ok) {
     if (act === "reset") CAVE.reset();
     else if (act === "lean") CAVE.lean(k);
     else if (act === "glow") CAVE.glow(k);
