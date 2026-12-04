@@ -54,10 +54,13 @@
   .lobbyhead h1 { font-size: 7vmin; }
   .roomcode { font-size: 3vmin; color: var(--muted); }
   .roomcode b { color: var(--gold); font-size: 5vmin; letter-spacing: .12em; }
-  .teams { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6vmin; width: 100%; max-width: 150vmin; }
-  .tcard { background: var(--panel); border: .3vmin solid var(--line); border-top: 1.2vmin solid var(--tc); border-radius: 1.6vmin; padding: 1.2vmin; display: flex; gap: 1.4vmin; align-items: flex-start; min-height: 20vmin; }
-  .tcard .qr { background: #fff; padding: .8vmin; border-radius: 1vmin; line-height: 0; flex: none; }
-  .tcard .qr img { width: 17vmin; height: 17vmin; image-rendering: pixelated; }
+  .lobbymain { display: flex; gap: 3vmin; width: 100%; max-width: 160vmin; align-items: stretch; }
+  .joinbox { flex: none; display: flex; flex-direction: column; align-items: center; gap: 1.2vmin; background: var(--panel); border-radius: 1.6vmin; padding: 2vmin; }
+  .joinbox .qr { background: #fff; padding: 1.4vmin; border-radius: 1.4vmin; line-height: 0; }
+  .joinbox .qr img { width: 36vmin; height: 36vmin; image-rendering: pixelated; }
+  .joinbox .sub { font-size: 2.2vmin; }
+  .teams { flex: 1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.4vmin; align-content: start; }
+  .tcard { background: var(--panel); border: .3vmin solid var(--line); border-left: 1.4vmin solid var(--tc); border-radius: 1.4vmin; padding: 1.2vmin 1.6vmin; }
   .tcard .tn { font-size: 4vmin; font-weight: 900; color: var(--tc); }
   .tcard .cnt { font-size: 2.2vmin; color: var(--muted); }
   .tcard .names { font-size: 2.1vmin; line-height: 1.5; margin-top: .6vmin; word-break: break-all; }
@@ -83,7 +86,7 @@
   .count.hurry { color: var(--red); }
   .count.off { visibility: hidden; }
   .answerbig { font-size: 7vmin; font-weight: 900; color: var(--ok); text-align: center; }
-  .tstat { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1.4vmin; width: 100%; max-width: 160vmin; }
+  .tstat { display: grid; grid-template-columns: repeat(var(--n, 6), 1fr); gap: 1.4vmin; width: 100%; max-width: 160vmin; }
   .ts { background: var(--panel); border-radius: 1.4vmin; padding: 1.2vmin; text-align: center; border-bottom: 1vmin solid var(--tc); }
   .ts .tn { font-size: 3.2vmin; font-weight: 900; color: var(--tc); }
   .ts .v { font-size: 3vmin; font-weight: bold; }
@@ -126,9 +129,11 @@
   .phone button { font-size: 20px; padding: 14px 28px; border-radius: 14px; }
   .phone input[type=text], .phone textarea { font: inherit; font-size: 22px; width: 100%; padding: 12px; border-radius: 12px; border: 3px solid var(--gold); text-align: center; background: #fff; color: #222; }
   .teambadge { font-size: 26px; font-weight: 900; padding: 6px 22px; border-radius: 999px; color: #10142a; background: var(--tc); }
-  .ppick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
-  .ppick button { background: var(--tc); color: #10142a; box-shadow: none; font-size: 22px; padding: 14px 0; border: 4px solid transparent; }
-  .ppick button.sel { border-color: #fff; }
+  .phone select { font: inherit; font-size: 22px; width: 100%; padding: 12px; border-radius: 12px; border: 3px solid var(--gold); background: #fff; color: #222; }
+  .prank { width: 100%; display: flex; flex-direction: column; gap: 6px; }
+  .prank div { display: flex; gap: 10px; background: var(--panel); border-left: 8px solid var(--tc); border-radius: 10px; padding: 8px 12px; font-size: 17px; font-weight: bold; }
+  .prank div.me { background: rgba(242,193,78,.2); }
+  .prank span:nth-child(2) { flex: 1; }
   .phead { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; color: var(--muted); }
   .phead .teambadge { font-size: 16px; padding: 3px 14px; }
   .pq { font-size: 21px; font-weight: bold; line-height: 1.5; background: var(--panel); border-radius: 14px; padding: 16px; width: 100%; }
@@ -175,14 +180,17 @@
 <!-- ロビー（iPad） -->
 <section class="screen" id="host-lobby">
   <div class="lobbyhead"><h1>年越しクイズ</h1><div class="roomcode">部屋番号 <b id="roomCode">----</b></div></div>
-  <div class="sub">自分のチームのQRコードを読んで、名前を入れてください</div>
-  <div class="teams" id="lobbyTeams"></div>
+  <div class="lobbymain">
+    <div class="joinbox"><div class="qr" id="joinQr"></div><div class="sub">スマホのカメラで読み、<br>チームを選んで名前を入れてください</div></div>
+    <div class="teams" id="lobbyTeams"></div>
+  </div>
   <div class="lobbyfoot">
     <div class="opt">採点
       <select id="optMode">
         <option value="rate">チームの正解率（正解した人数 ÷ チームの人数）</option>
         <option value="major">チームの多数派の答えで判定</option>
       </select></div>
+    <div class="opt">チーム数 <select id="optTeams"></select></div>
     <div class="opt">制限時間 <select id="optLimit"><option value="20">20秒</option><option value="30" selected>30秒</option><option value="45">45秒</option><option value="60">60秒</option><option value="90">90秒</option></select></div>
     <div class="opt" id="qCount"></div>
   </div>
@@ -221,7 +229,7 @@
 <section class="screen phone" id="p-join">
   <h1>年越しクイズ</h1>
   <div id="pTeamShow"></div>
-  <div class="ppick" id="pTeamPick"></div>
+  <select id="pTeamSel"></select>
   <input type="text" id="pName" maxlength="10" placeholder="なまえ（10文字まで）" autocomplete="off">
   <button id="btnJoin">参加する</button>
   <div class="msg" id="pJoinMsg"></div>
@@ -258,6 +266,8 @@ function serverQuery() { return ["ph", "pp", "ps", "pt"].filter((k) => params.ge
 function baseUrl() { return `${location.origin}${location.pathname}`; }
 function qrImg(url, cell) { const qr = qrcode(0, "M"); qr.addData(url); qr.make(); return qr.createImgTag(cell, 0); }
 function teamStyle(t) { return `--tc:${TEAMS[t] ? TEAMS[t].color : "#999"}`; }
+// 今使うチーム（会場の画面はロビーで選んだ数、スマホは会場から届いた数）
+function TT() { return TEAMS.slice(0, H.code ? H.teamN : (P.n || TEAM_COUNT)); }
 function teamName(t) { return TEAMS[t] ? TEAMS[t].name : "?"; }
 
 // 記述式の答えを比べるときの形（全角半角・カタカナ・空白・記号のちがいを無視）
@@ -326,14 +336,14 @@ function fireworks(n = 6) {
 // answers[i]: cid → { v, at, ok }  ok は true/false（自動採点）。manual[i]: 正規化した答え → true/false（手で直した分）
 const H = {
   code: "", key: "", peer: null, conns: new Map(), admins: new Set(),
-  members: {}, phase: "lobby", order: [], qi: -1, deadline: 0, limit: 30, mode: "rate",
+  members: {}, phase: "lobby", order: [], qi: -1, deadline: 0, limit: 30, mode: "rate", teamN: TEAM_COUNT,
   answers: [], manual: [], roster: [], scores: [], timer: null, closeTimer: null,
 };
 
 function save() {
-  const { code, key, members, phase, order, qi, limit, mode, answers, manual, roster, scores } = H;
+  const { code, key, members, phase, order, qi, limit, mode, teamN, answers, manual, roster, scores } = H;
   const m = {}; for (const [c, x] of Object.entries(members)) m[c] = { name: x.name, team: x.team };
-  localStorage.setItem(SAVE_KEY, JSON.stringify({ code, key, members: m, phase: phase === "question" ? "closed" : phase, order, qi, limit, mode, answers, manual, roster, scores, at: Date.now() }));
+  localStorage.setItem(SAVE_KEY, JSON.stringify({ code, key, members: m, phase: phase === "question" ? "closed" : phase, order, qi, limit, mode, teamN, answers, manual, roster, scores, at: Date.now() }));
 }
 function loadSaved() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch (e) { return null; } }
 
@@ -347,7 +357,8 @@ function hostStart() {
     H.code = String(Math.floor(1000 + Math.random() * 9000));
     H.key = Math.random().toString(36).slice(2, 8);
   }
-  $("optMode").value = H.mode; $("optLimit").value = String(H.limit);
+  $("optTeams").innerHTML = TEAMS.map((_, i) => i + 1).filter((n) => n >= 2).map((n) => `<option value="${n}">${n}チーム</option>`).join("");
+  $("optMode").value = H.mode; $("optLimit").value = String(H.limit); $("optTeams").value = String(H.teamN);
   openHostPeer();
   if (H.phase === "lobby") { show("host-lobby"); renderLobby(); } else { show("host-game"); renderGame(); }
 }
@@ -359,6 +370,7 @@ function openHostPeer() {
   peer.on("open", () => {
     $("roomCode").textContent = H.code; $("roomSmall").textContent = H.code;
     $("lobbyMsg").textContent = "";
+    $("joinQr").innerHTML = qrImg(`${baseUrl()}?room=${H.code}${serverQuery()}`, 6);
     $("adminQr").innerHTML = qrImg(`${baseUrl()}?room=${H.code}&admin=${H.key}${serverQuery()}`, 3);
     renderLobby(); save();
   });
@@ -386,14 +398,14 @@ function hostReceive(conn, m) {
     conn.isAdmin = true; H.admins.add(conn); sendAdmin(conn); return;
   }
   if (conn.isAdmin) { adminAction(m.t, m); return; }
-  if (m.t === "hello") { conn.send({ t: "lobby", teams: TEAMS.map((t) => t.name) }); const cid = String(m.cid || ""); if (cid && H.members[cid]) { bindConn(conn, cid); sendState(cid); } return; }
+  if (m.t === "hello") { conn.send({ t: "lobby", n: H.teamN }); const cid = String(m.cid || ""); if (cid && H.members[cid]) { bindConn(conn, cid); sendState(cid); } return; }
   if (m.t === "join") {
     const cid = String(m.cid || "").slice(0, 40); if (!cid) return;
-    const team = Number(m.team); if (!(team >= 0 && team < TEAMS.length)) return;
+    const team = Number(m.team); if (!(team >= 0 && team < H.teamN)) { conn.send({ t: "lobby", n: H.teamN }); return; }
     const name = String(m.name || "").trim().slice(0, 10) || "名無し";
     const old = H.members[cid];
     // 途中でチームを変えると採点が崩れるので、出題中はロビー以外の変更を受けない
-    const keepTeam = old && H.phase !== "lobby" && old.team !== team;
+    const keepTeam = old && old.team >= 0 && H.phase !== "lobby" && old.team !== team;
     H.members[cid] = { name, team: keepTeam ? old.team : team, online: true };
     bindConn(conn, cid);
     if (keepTeam) conn.send({ t: "note", text: "ゲーム中はチームを変えられません。運営の人に伝えてください" });
@@ -408,7 +420,8 @@ function hostReceive(conn, m) {
     const a = H.answers[H.qi];
     if (!a[cid]) sfx.in();
     a[cid] = { v, at: Date.now() };
-    if (!H.roster[H.qi][cid]) H.roster[H.qi][cid] = H.members[cid].team; // 途中参加の人も、この問題の人数に入れる
+    if (H.members[cid].team < 0) return;
+    if (H.roster[H.qi][cid] === undefined) H.roster[H.qi][cid] = H.members[cid].team; // 途中参加の人も、この問題の人数に入れる
     save(); sendState(cid); refreshHost();
     const on = onlineIn(H.qi);
     if (on.length && on.every((c) => a[c])) { clearTimeout(H.closeTimer); H.closeTimer = setTimeout(() => { if (H.phase === "question") closeQ(); }, 1200); }
@@ -440,17 +453,16 @@ function refreshHost() {
 // ---- ロビー ----
 function teamMembers(t) { return Object.entries(H.members).filter(([, x]) => x.team === t); }
 function renderLobby() {
-  $("lobbyTeams").innerHTML = TEAMS.map((t, i) => {
+  $("lobbyTeams").style.gridTemplateColumns = `repeat(${H.teamN <= 4 ? 1 : 2}, 1fr)`;
+  $("lobbyTeams").innerHTML = TT().map((t, i) => {
     const mem = teamMembers(i);
-    const url = `${baseUrl()}?room=${H.code}&team=${i + 1}${serverQuery()}`;
-    return `<div class="tcard" style="${teamStyle(i)}"><div class="qr">${H.code ? qrImg(url, 3) : ""}</div>
-      <div><div class="tn">${esc(t.name)}</div><div class="cnt">${mem.length}人</div>
-      <div class="names">${mem.map(([, x]) => `<span class="${x.online ? "" : "off"}">${esc(x.name)}</span>`).join("、")}</div></div></div>`;
+    return `<div class="tcard" style="${teamStyle(i)}"><span class="tn">${esc(t.name)}</span> <span class="cnt">${mem.length}人</span>
+      <div class="names">${mem.map(([, x]) => `<span class="${x.online ? "" : "off"}">${esc(x.name)}</span>`).join("、")}</div></div>`;
   }).join("");
   $("qCount").textContent = `問題 ${QUESTIONS.length}問`;
   $("btnStart").textContent = H.qi >= 0 && !finished() ? "続きから再開" : "スタート";
   // 途中で採点のしかたを変えると、問題ごとに数え方が混ざるので、ゲームの途中は変えられないようにする
-  $("optMode").disabled = H.qi >= 0 && !finished();
+  $("optMode").disabled = $("optTeams").disabled = H.qi >= 0 && !finished();
 }
 
 // ---- 進行 ----
@@ -472,7 +484,7 @@ function nextQ() {
   H.qi++;
   H.answers[H.qi] = {}; H.manual[H.qi] = {}; H.scores[H.qi] = null;
   H.roster[H.qi] = {};
-  for (const [c, x] of Object.entries(H.members)) if (x.online) H.roster[H.qi][c] = x.team;
+  for (const [c, x] of Object.entries(H.members)) if (x.online && x.team >= 0 && x.team < H.teamN) H.roster[H.qi][c] = x.team;
   H.phase = "question";
   const q = curQ();
   H.deadline = Date.now() + (q.t || H.limit) * 1000;
@@ -507,7 +519,7 @@ function judged(i, cid) {
 // チームごとの得点（rate：正解率、major：多数派の答えが正解なら1点。同数で割れたら0点）
 function teamScores(i) {
   const q = QUESTIONS[H.order[i]];
-  return TEAMS.map((_, t) => {
+  return TT().map((_, t) => {
     const cids = Object.entries(H.roster[i]).filter(([, tt]) => tt === t).map(([c]) => c);
     const n = cids.length, ok = cids.filter((c) => judged(i, c)).length;
     const answered = cids.filter((c) => H.answers[i][c]).length;
@@ -531,10 +543,10 @@ function reveal() {
   sfx.drum(); setTimeout(() => sfx.reveal(), 1000);
   renderGame(); broadcast(); save();
 }
-function totals() { return TEAMS.map((_, t) => H.scores.reduce((s, row) => s + (row ? row[t] : 0), 0)); }
+function totals() { return TT().map((_, t) => H.scores.reduce((s, row) => s + (row ? row[t] : 0), 0)); }
 function ranking() {
   const tot = totals();
-  const list = TEAMS.map((tm, t) => ({ t, name: tm.name, pt: tot[t] })).sort((a, b) => b.pt - a.pt);
+  const list = TT().map((tm, t) => ({ t, name: tm.name, pt: tot[t] })).sort((a, b) => b.pt - a.pt);
   let r = 0; list.forEach((x, k) => { if (k === 0 || x.pt < list[k - 1].pt - 1e-9) r = k + 1; x.rank = r; });
   return list;
 }
@@ -575,12 +587,12 @@ function renderGame(soft) {
   if (H.phase === "question" || H.phase === "closed") {
     body.innerHTML = qboxHtml(q, false) +
       `<div class="count ${H.phase === "closed" ? "off" : ""}" id="count">${Math.max(0, Math.ceil((H.deadline - Date.now()) / 1000))}</div>` +
-      `<div class="tstat" id="tstat">${tstatAnswering()}</div>`;
+      `<div class="tstat" id="tstat" style="--n:${H.teamN}">${tstatAnswering()}</div>`;
     $("msg").textContent = H.phase === "question" ? "全員が答えると自動で締め切ります" : "締め切りました。「正解発表」で答えを出します";
   } else if (H.phase === "reveal") {
     const sc = teamScores(H.qi);
     body.innerHTML = qboxHtml(q, true) + (isChoice(q) ? "" : `<div class="answerbig">正解：${esc(correctText(q))}</div>`) +
-      `<div class="tstat">${sc.map((s, t) => `<div class="ts" style="${teamStyle(t)}"><div class="tn">${esc(TEAMS[t].name)}</div>
+      `<div class="tstat" style="--n:${H.teamN}">${sc.map((s, t) => `<div class="ts" style="${teamStyle(t)}"><div class="tn">${esc(TEAMS[t].name)}</div>
         <div class="v">${s.ok}<small> / ${s.n}人 正解</small></div>
         <div class="pt">${H.mode === "rate" ? `+${fmtPt(s.pt)}点` : (s.pt ? "⭕ +1点" : `❌ ${s.note === "意見が割れた" ? "意見が割れた" : "0点"}`)}</div>
         <div class="bar"><i style="width:${s.n ? (s.ok / s.n) * 100 : 0}%"></i></div></div>`).join("")}</div>`;
@@ -602,7 +614,7 @@ function qboxHtml(q, showAns) {
 }
 function tstatAnswering() {
   const i = H.qi;
-  return TEAMS.map((tm, t) => {
+  return TT().map((tm, t) => {
     const cids = Object.entries(H.roster[i] || {}).filter(([, tt]) => tt === t).map(([c]) => c);
     const a = cids.filter((c) => H.answers[i][c]).length;
     return `<div class="ts" style="${teamStyle(t)}"><div class="tn">${esc(tm.name)}</div><div class="v">${a}<small> / ${cids.length}人</small></div>
@@ -648,13 +660,14 @@ function broadcast() { for (const cid of H.conns.keys()) sendState(cid); sendAdm
 function sendState(cid) {
   const conn = H.conns.get(cid), m = H.members[cid];
   if (!conn || !conn.open || !m) return;
+  if (!(m.team >= 0 && m.team < H.teamN)) { conn.send({ t: "repick", n: H.teamN }); return; }
   const q = H.qi >= 0 ? curQ() : null;
   const showQ = q && ["question", "closed", "reveal"].includes(H.phase);
   const a = H.qi >= 0 && H.answers[H.qi] ? H.answers[H.qi][cid] : null;
-  const st = { t: "state", phase: H.phase, name: m.name, team: m.team, qi: H.qi, total: H.order.length };
+  const st = { t: "state", n: H.teamN, phase: H.phase, name: m.name, team: m.team, qi: H.qi, total: H.order.length };
   if (showQ) Object.assign(st, { q: q.q, img: q.img || "", c: isChoice(q) ? q.c : null, my: a ? a.v : null, remainMs: H.phase === "question" ? Math.max(0, H.deadline - Date.now()) : 0 });
   if (H.phase === "reveal") Object.assign(st, { correct: correctText(q), myOk: a ? judged(H.qi, cid) : false, answered: !!a });
-  if (H.phase === "ranking" || H.phase === "final") { const r = ranking().find((x) => x.t === m.team); st.rank = r.rank; st.pt = fmtPt(r.pt); }
+  if (H.phase === "ranking" || H.phase === "final") { const r = ranking().find((x) => x.t === m.team); st.rank = r.rank; st.pt = fmtPt(r.pt); st.ranks = ranking().map((x) => ({ t: x.t, name: x.name, rank: x.rank, pt: fmtPt(x.pt) })); }
   conn.send(st);
 }
 
@@ -665,7 +678,7 @@ function adminData() {
   return {
     t: "admin", phase: H.phase, qi: i, total: H.order.length || QUESTIONS.length, mode: H.mode,
     q: q ? { q: q.q, c: isChoice(q) ? q.c : null, correct: correctText(q) } : null,
-    groups: q && H.answers[i] ? gradeGroups(i) : [], members, teams: TEAMS,
+    groups: q && H.answers[i] ? gradeGroups(i) : [], members, teams: TT(),
     actions: hostActions().map(([label, cls]) => ({ label, cls })).filter((x) => !/採点/.test(x.label)),
     rank: ranking(), done: H.scores.filter(Boolean).length,
   };
@@ -692,7 +705,7 @@ function csvText() {
       rows.push([i + 1, q.q, teamName(team), m ? m.name : "?", a ? answerLabel(q, a.v) : "（無回答）", a ? (judged(i, cid) ? "正解" : "不正解") : "無回答", correctText(q)]);
     }
   });
-  const tot = totals(); rows.push([]); rows.push(["チーム", "合計点"]); TEAMS.forEach((tm, t) => rows.push([tm.name, fmtPt(tot[t])]));
+  const tot = totals(); rows.push([]); rows.push(["チーム", "合計点"]); TT().forEach((tm, t) => rows.push([tm.name, fmtPt(tot[t])]));
   return "﻿" + rows.map((r) => r.map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
 }
 function downloadCsv(text) {
@@ -767,10 +780,10 @@ function netDown(on) { $("net").classList.toggle("show", on); }
 
 function renderJoin() {
   const t = P.team;
-  $("pTeamShow").innerHTML = t >= 0 ? `<span class="teambadge" style="${teamStyle(t)}">チーム ${esc(teamName(t))}</span>` : `<div class="sub">チームを選んでください</div>`;
-  $("pTeamPick").innerHTML = TEAMS.map((tm, i) => `<button style="${teamStyle(i)}" class="${i === t ? "sel" : ""}" data-t="${i}">${esc(tm.name)}</button>`).join("");
-  $("pTeamPick").style.display = t >= 0 && params.get("team") && !P.changing ? "none" : "";
-  $("pTeamPick").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { P.team = Number(b.dataset.t); renderJoin(); }));
+  $("pTeamShow").innerHTML = t >= 0 && t < TT().length ? `<span class="teambadge" style="${teamStyle(t)}">チーム ${esc(teamName(t))}</span>` : `<div class="sub">チームを選んでください</div>`;
+  const sel = $("pTeamSel");
+  sel.innerHTML = `<option value="-1">▼ チームを選んでください</option>` + TT().map((tm, i) => `<option value="${i}" ${i === t ? "selected" : ""}>チーム ${esc(tm.name)}</option>`).join("");
+  if (!(t < TT().length)) { P.team = -1; sel.value = "-1"; }
 }
 
 function connectToHost() {
@@ -800,8 +813,10 @@ function sendJoin() {
 function playerReceive(m) {
   if (!m || typeof m !== "object") return;
   if (m.t === "note") { alert(m.text); return; }
+  if (m.t === "lobby") { P.n = m.n; if ($("p-join").classList.contains("active")) renderJoin(); return; }
+  if (m.t === "repick") { P.n = m.n; P.team = -1; P.joined = false; P.changing = true; P.state = null; renderJoin(); show("p-join"); $("pJoinMsg").textContent = "チームの数が変わりました。チームを選び直してください"; return; }
   if (m.t === "state") {
-    P.state = m; P.team = m.team;
+    P.state = m; P.team = m.team; P.n = m.n;
     localStorage.setItem("ts-me", JSON.stringify({ room: P.room, team: m.team, name: m.name }));
     if (P.pending && (m.phase !== "question" || m.qi !== P.pending.qi || m.my !== null)) P.pending = null;
     if (!P.changing) renderPlay();
@@ -854,8 +869,9 @@ function renderPlay() {
       <div class="msg">正解：${esc(s.correct)}</div>`;
     if (navigator.vibrate) navigator.vibrate(s.myOk ? 100 : [200, 80, 200]);
   } else if (s.phase === "ranking" || s.phase === "final") {
-    body.innerHTML = `<div class="presult">${s.phase === "final" ? "🎍 おつかれさま！" : ""}</div><div class="msg">チーム ${esc(teamName(s.team))} は<br><span style="font-size:44px;color:var(--gold)">${s.rank}位</span><br>${s.pt}点</div>
-      <div class="sub">${s.phase === "final" ? "会場の画面を見てください" : "次の問題を待っています…"}</div>`;
+    body.innerHTML = `<div class="presult" style="font-size:30px">${s.phase === "final" ? "🎍 おつかれさま！" : ""}</div><div class="msg">チーム ${esc(teamName(s.team))} は<br><span style="font-size:44px;color:var(--gold)">${s.rank}位</span><br>${s.pt}点</div>
+      <div class="prank">${(s.ranks || []).map((x) => `<div class="${x.t === s.team ? "me" : ""}" style="${teamStyle(x.t)}"><span>${x.rank}位</span><span>${esc(x.name)}</span><span>${x.pt}点</span></div>`).join("")}</div>
+      <div class="sub">${s.phase === "final" ? "" : "次の問題を待っています…"}</div>`;
   }
 }
 function updateSent(s) {
@@ -875,8 +891,15 @@ $("btnCsvL").addEventListener("click", () => downloadCsv(csvText()));
 $("btnCsvA").addEventListener("click", () => A.conn && A.conn.open && A.conn.send({ t: "csv" }));
 $("btnJoin").addEventListener("click", sendJoin);
 $("pName").addEventListener("keydown", (e) => { if (e.key === "Enter") sendJoin(); });
-$("btnChangeTeam").addEventListener("click", () => { P.changing = true; renderJoin(); $("pTeamPick").style.display = ""; show("p-join"); });
+$("btnChangeTeam").addEventListener("click", () => { P.changing = true; renderJoin(); show("p-join"); });
+$("pTeamSel").addEventListener("change", () => { P.team = Number($("pTeamSel").value); renderJoin(); });
 $("optMode").addEventListener("change", () => { H.mode = $("optMode").value; save(); sendAdminAll(); });
+$("optTeams").addEventListener("change", () => {
+  H.teamN = Number($("optTeams").value);
+  // 減らしたチームにいた人は、スマホでチームを選び直してもらう
+  for (const x of Object.values(H.members)) if (x.team >= H.teamN) x.team = -1;
+  save(); renderLobby(); broadcast();
+});
 $("optLimit").addEventListener("change", () => { H.limit = Number($("optLimit").value); save(); });
 $("btnFull").addEventListener("click", () => {
   const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
