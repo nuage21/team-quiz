@@ -38,7 +38,7 @@
   .msg { font-size: 3.6vmin; font-weight: bold; min-height: 4.5vmin; text-align: center; }
   input[type=text] { font: inherit; border-radius: 2vmin; border: .5vmin solid var(--accent); text-align: center; -webkit-user-select: text; user-select: text; }
 
-  /* ロビー（iPad） */
+  /* ロビー（会場の画面） */
   .lobby { display: flex; gap: 5vmin; align-items: center; justify-content: center; width: 100%; }
   .qr { background: #fff; padding: 2vmin; border-radius: 2vmin; line-height: 0; }
   .qr img { width: 30vmin; height: 30vmin; image-rendering: pixelated; }
@@ -55,7 +55,7 @@
   .seat.on { border-color: var(--ok); }
   .seat.off .who { color: var(--muted); }
 
-  /* 出題（iPad）：遺跡の中を一人称で進む画面 */
+  /* 出題（会場の画面）：遺跡の中を一人称で進む画面 */
   #host-game { padding: 0; gap: 0; overflow: hidden; background: #120c08; }
   #world { position: absolute; inset: 0; transition: transform 1.1s cubic-bezier(.5,0,.6,1), filter .6s; transform-origin: 50% 55%; }
   #scene, #cave { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -238,18 +238,8 @@
 </head>
 <body>
 
-<!-- ===== 入口 ===== -->
-<section id="home" class="screen">
-  <h1>⛏️ トロッコ分かれ道</h1>
-  <p class="sub">遺跡の分かれ道ごとに、左か右かの2択クイズ。5人がスマホで選び、多数決で進みます。<br>1問でもまちがえたら落ちて終わり。5問続けて正解すれば、宝の神殿へ！</p>
-  <button id="btnMakeRoom">この端末を会場の画面にする（iPad）</button>
-  <div class="row">
-    <input type="text" id="homeRoom" inputmode="numeric" maxlength="4" placeholder="部屋番号" style="font-size:4vmin;width:28vmin;padding:1.5vmin">
-    <button class="ghost" id="btnJoinRoom">スマホで参加する</button>
-  </div>
-</section>
 
-<!-- ===== iPad：ロビー ===== -->
+<!-- ===== 会場の画面：ロビー（映すだけ） ===== -->
 <section id="host-lobby" class="screen">
   <h2>⛏️ トロッコ分かれ道　乗る人を待っています</h2>
   <div class="lobby">
@@ -262,17 +252,12 @@
     </div>
   </div>
   <div class="seats" id="lobbySeats"></div>
-  <div class="sub">多数決で進む道を決めます。同じ数に割れたら、トロッコは止まれず落ちてしまいます。1回は5問（目安 約6分）。</div>
-  <div class="row">
-    <label class="opt">1問の時間
-      <select id="optTime"><option value="10">10秒</option><option value="15">15秒</option><option value="20" selected>20秒</option><option value="30">30秒</option></select>
-    </label>
-    <button id="btnStart">出発！</button>
-  </div>
-  <div class="row"><span class="sub" id="poolInfo"></span><button class="ghost" id="btnResetUsed">出た問題の記録を消す</button><button class="ghost" id="btnFull">全画面にする</button></div>
+  <div class="sub">多数決で進む道を決めます。同じ数に分かれたら、どちらへ進むかは運まかせです。</div>
+  <div class="sub">部屋を作った人のスマホで「スタート」を押すと出発します</div>
+  <div class="row"><button class="ghost" id="btnFull">全画面にする</button></div>
 </section>
 
-<!-- ===== iPad：出題 ===== -->
+<!-- ===== 会場の画面：出題（映すだけ） ===== -->
 <section id="host-game" class="screen">
   <div id="world">
     <svg id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
@@ -363,21 +348,17 @@
   </div>
 </section>
 
-<!-- ===== iPad：結果 ===== -->
+<!-- ===== 会場の画面：結果 ===== -->
 <section id="host-result" class="screen">
   <h1>結果</h1>
   <div class="score" id="finalScore"></div>
   <div class="history" id="history"></div>
-  <div class="row">
-    <button id="btnAgain">同じメンバーでもう一度</button>
-    <button class="ghost" id="btnLobby">参加画面へ</button>
-  </div>
 </section>
 
 <!-- ===== スマホ：席えらび ===== -->
 <section id="p-join" class="screen p-screen">
   <h1>⛏️ トロッコ分かれ道</h1>
-  <div class="msg" id="pJoinMsg">会場の画面につないでいます…</div>
+  <div class="msg" id="pJoinMsg">部屋につないでいます…</div>
   <input type="text" id="pName" maxlength="10" placeholder="なまえ（ニックネーム）">
   <div class="sub">空いている番号をえらんでください</div>
   <div class="pseats" id="pSeats"></div>
@@ -394,6 +375,7 @@
 
 <script src="lib/peerjs.min.js"></script>
 <script src="lib/qrcode.js"></script>
+<script src="lib/room.js"></script>
 <script src="questions.js"></script>
 <script src="cave3d.js"></script>
 <script>
@@ -401,7 +383,6 @@
 // お題（c が選択肢、a が正解の番号。0 が最初の選択肢）。出すときに選択肢の並びは入れ替える
 // =====================================================================
 const SEATS = 5;
-const STAGES = 5;
 const ID_PREFIX = "torokko-v1-";
 
 // 出た問題を覚えて、全部出し切るまで同じ問題を出さない（この端末のブラウザに記録する）
@@ -458,6 +439,7 @@ function flashQuake() {
 let ac = null;
 function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return ac; }
 function tone(freq, dur, type = "square", vol = 0.15, when = 0) {
+  if (Room.mute()) return; // 会場の画面がつながっていれば、部屋の親のスマホは鳴らさない
   const a = audio(), t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
@@ -470,6 +452,7 @@ const sfx = {
   rattle() { for (let i = 0; i < 10; i++) tone(i % 2 ? 140 : 180, 0.06, "square", 0.06, i * 0.2); },
   good() { [660, 880, 1100].forEach((f, i) => tone(f, 0.18, "triangle", 0.25, i * 0.1)); },
   fall() {
+    if (Room.mute()) return;
     const a = audio(), t = a.currentTime, o = a.createOscillator(), g = a.createGain();
     o.type = "sawtooth"; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(60, t + 1.4);
     g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
@@ -479,55 +462,19 @@ const sfx = {
 };
 
 // =====================================================================
-// iPad（会場の画面）側
+// 部屋の親（進行と集計）。会場の画面も同じ関数で、届いた進行を再生する
 // =====================================================================
 const H = {
-  peer: null, code: "", seats: [],
+  code: "", seats: [],
   order: [], qi: 0, score: 0, log: [],
-  current: null, votes: [], fell: false,
+  current: null, votes: [], fell: false, coin: 0, luck: false,
   phase: "lobby", timeLimit: 20, outcome: null, resultText: "",
-  deadline: 0, timer: null,
+  deadline: 0, timer: null, gen: 0,
 };
 for (let i = 0; i < SEATS; i++) H.seats.push({ name: "", cid: "", conn: null });
 
-function hostStart() {
-  audio();
-  H.code = sessionStorage.getItem("tk-room") || String(Math.floor(1000 + Math.random() * 9000));
-  openHostPeer();
-  show("host-lobby");
-  setTimeout(initCave, 300);
-  renderLobby();
-}
-
-function openHostPeer() {
-  $("lobbyMsg").textContent = "部屋を準備しています…";
-  const peer = new Peer(ID_PREFIX + H.code, peerOptions());
-  H.peer = peer;
-  peer.on("open", () => {
-    sessionStorage.setItem("tk-room", H.code);
-    const url = `${location.origin}${location.pathname}?room=${H.code}${serverQuery()}`;
-    $("roomCode").textContent = H.code; $("roomSmall").textContent = H.code; $("roomUrl").textContent = url;
-    const qr = qrcode(0, "M"); qr.addData(url); qr.make();
-    $("qr").innerHTML = qr.createImgTag(8, 0);
-    $("lobbyMsg").textContent = "";
-  });
-  peer.on("connection", (conn) => {
-    conn.on("data", (m) => hostReceive(conn, m));
-    conn.on("open", () => conn.send({ t: "lobby", seats: seatList() }));
-    conn.on("close", () => hostDrop(conn));
-    conn.on("error", () => hostDrop(conn));
-  });
-  peer.on("disconnected", () => { if (!peer.destroyed) setTimeout(() => peer.reconnect(), 2000); });
-  peer.on("error", (err) => {
-    if (err.type === "unavailable-id") {
-      peer.destroy(); sessionStorage.removeItem("tk-room");
-      H.code = String(Math.floor(1000 + Math.random() * 9000));
-      openHostPeer();
-    } else if (["network", "server-error", "socket-error", "socket-closed"].includes(err.type)) {
-      $("lobbyMsg").textContent = "通信サーバーにつながりません。ネット接続を確かめて再読み込みしてください";
-    }
-  });
-}
+// 演出の待ち時間。途中でロビーへ戻ったり次の問題へ進んだら、古い待ちは捨てる
+function later(fn, ms) { const g = H.gen; setTimeout(() => { if (g === H.gen) fn(); }, ms); }
 
 function seatList() { return H.seats.map((s) => ({ name: s.name, taken: !!s.conn })); }
 
@@ -542,7 +489,7 @@ function hostReceive(conn, m) {
     if (s.conn && s.conn !== conn) { try { s.conn.close(); } catch (e) {} }
     s.conn = conn; s.cid = String(m.cid || ""); s.name = String(m.name || "").slice(0, 10) || `${i + 1}番`;
     conn.seat = i;
-    renderLobby(); if (H.current) drawVotes(); broadcast();
+    renderLobby(); if (H.current) drawVotes(); broadcast(); broadcastLobby(); Room.sync();
   } else if (m.t === "vote") {
     const i = conn.seat;
     if (i === undefined || H.seats[i].conn !== conn || H.phase !== "answering") return;
@@ -551,7 +498,10 @@ function hostReceive(conn, m) {
     H.votes[i] = v;
     sfx.vote(); drawVotes(); sendState(i);
     const joined = H.seats.map((s, j) => j).filter((j) => H.seats[j].conn);
-    if (joined.length && joined.every((j) => H.votes[j] !== null)) $("msg").textContent = "全員が選びました。「決定！」で進みます";
+    const all = joined.length && joined.every((j) => H.votes[j] !== null);
+    if (all && Room.auto) { Room.run("decide"); return; }
+    if (all) $("msg").textContent = "全員が選びました。「決定！」で進みます";
+    Room.sync();
   }
 }
 
@@ -559,11 +509,11 @@ function hostDrop(conn) {
   const i = conn.seat;
   if (i === undefined || H.seats[i].conn !== conn) return;
   H.seats[i].conn = null;
-  renderLobby();
-  H.seats.forEach((s) => s.conn && s.conn.open && s.conn.send({ t: "lobby", seats: seatList() }));
+  renderLobby(); broadcastLobby(); Room.sync();
 }
+function broadcastLobby() { H.seats.forEach((s) => s.conn && s.conn.open && s.conn.send({ t: "lobby", seats: seatList() })); }
 
-function broadcast() { for (let i = 0; i < SEATS; i++) sendState(i); }
+function broadcast() { for (let i = 0; i < SEATS; i++) sendState(i); Room.refresh(); }
 function sendState(i) {
   const s = H.seats[i];
   if (!s.conn || !s.conn.open) return;
@@ -572,27 +522,22 @@ function sendState(i) {
     t: "state", phase: H.phase, seat: i, name: s.name,
     stage: H.qi + 1, stages: H.order.length, score: H.score,
     clue: showQ ? H.current.q : "", choices: showQ ? H.current.c : [],
-    myVote: H.votes[i] ?? null,
+    myVote: H.votes[i] ?? null, luck: H.luck,
     remainMs: H.phase === "answering" ? Math.max(0, H.deadline - Date.now()) : 0,
     outcome: H.phase === "done" ? H.outcome : null, resultText: H.phase === "done" ? H.resultText : "",
+    ...Room.stateExtra(i),
   });
 }
 
+// 会場の画面のロビー（映すだけ）
 function renderLobby() {
   $("lobbySeats").innerHTML = H.seats.map((s, i) => `
     <div class="seat ${s.conn ? "on" : "off"}"><div class="n">${i + 1}</div>
     <div class="who">${s.conn ? esc(s.name) : s.name ? "（切断）" + esc(s.name) : "まだ"}</div></div>`).join("");
-  renderPool(QUESTIONS, (q) => q.q);
 }
 
-function controls(list) {
-  const box = $("controls"); box.innerHTML = "";
-  list.forEach(([label, cls, fn]) => {
-    const b = document.createElement("button");
-    b.textContent = label; if (cls) b.className = cls;
-    b.addEventListener("click", fn); box.appendChild(b);
-  });
-}
+// いま押せるボタンは、部屋の親（司会の画面・参加者のスマホ）に出す
+function controls(list) { Room.setActions(list, H.phase); }
 
 // ---- 画面の部品 ----
 const LR = ["左", "右"];
@@ -604,18 +549,19 @@ function fitFace(el, text) {
   el.style.fontSize = (text === "？" ? 16 : n <= 3 ? 9 : n <= 5 ? 7 : n <= 8 ? 5.2 : n <= 12 ? 4.2 : 3.4) + "vmin";
 }
 
+function voteNames(k) { return H.seats.map((s, i) => (H.votes[i] === k ? s.name : null)).filter(Boolean); }
 function drawVotes() {
   if (!H.current) return;
   H.current.c.forEach((_, k) => {
     const el = $("votes" + k); if (!el) return;
-    const who = H.seats.map((s, i) => (H.votes[i] === k ? s.name : null)).filter(Boolean);
+    const who = voteNames(k);
     el.innerHTML = !who.length ? "" : `<b>${who.length}人</b>${esc(who.length <= 3 ? who.join("・") : who.slice(0, 2).join("・") + ` ほか${who.length - 2}人`)}`;
   });
 }
 
 // 背景の動き。3Dが使えれば洞窟の中をカメラが進み、使えなければ平面の絵を拡大・回転する
+// 3Dは会場の画面でだけ動かす（部屋の親のスマホは描かない）
 let CAVE = null;
-// ロビーで待っている間に準備しておき、出発のときに待たせない
 function initCave() {
   if (CAVE !== null) return;
   CAVE = (window.Cave3D && Cave3D.init($("cave"))) || false;
@@ -652,21 +598,26 @@ function setCount(sec, hurry) {
 }
 
 // ---- 進行 ----
-function startGame() {
+async function start(again) {
+  if (Room.view) return;
   audio();
   const joined = H.seats.filter((s) => s.conn).length;
-  if (!joined) { alert("まだだれも参加していません"); return; }
-  if (joined < SEATS && !confirm(`参加は ${joined} 人です。このまま出発しますか？`)) return;
-  H.timeLimit = Number($("optTime").value);
+  if (!joined) { await uiAlert("まだだれも参加していません"); return; }
+  if (!again && joined < SEATS && !(await uiConfirm(`参加は ${joined} 人です。このまま出発しますか？`, "出発する"))) return;
+  const n = Number($("optCount").value);
   // 2択にする：正解と、最初のまちがいの選択肢を左右にふり分ける
-  H.order = pickFresh(QUESTIONS, STAGES, (q) => q.q).map((q) => {
+  const order = pickFresh(QUESTIONS, n, (q) => q.q).map((q) => {
     const right = q.c[q.a], wrong = q.c.find((_, i) => i !== q.a);
     const leftIsRight = Math.random() < 0.5;
     return { q: q.q, c: leftIsRight ? [right, wrong] : [wrong, right], a: leftIsRight ? 0 : 1 };
   });
+  Room.run("begin", { order, timeLimit: Number($("optTime").value) });
+}
+function begin(o) {
+  H.order = o.order; H.timeLimit = o.timeLimit;
   H.qi = 0; H.score = 0; H.log = []; H.fell = false;
-  $("temple").className = "";
-  show("host-game"); initCave();
+  $("temple").className = ""; hideOverlay();
+  Room.showGame();
   setupQuestion();
 }
 
@@ -675,6 +626,8 @@ function renderProgress(missAt) {
 }
 
 function setupQuestion() {
+  H.gen++;
+  clearInterval(H.timer);
   H.current = H.order[H.qi];
   H.votes = new Array(SEATS).fill(null);
   H.phase = "ready"; H.outcome = null; H.resultText = "";
@@ -682,19 +635,21 @@ function setupQuestion() {
   $("clue").textContent = `第${H.qi + 1}の分かれ道`;
   [0, 1].forEach((k) => { fitFace($("face" + k), "？"); $("votes" + k).innerHTML = ""; });
   setCount(H.timeLimit);
-  $("msg").textContent = "準備ができたら問題を出してください";
-  controls([["問題を出す", "", beginAnswering]]);
+  $("msg").textContent = "まもなく問題が出ます";
+  controls([["問題を出す", "", "beginAnswering", [], { auto: 3000, any: true }]]);
   broadcast();
 }
 
 function beginAnswering() {
+  if (H.phase !== "ready") return;
   H.phase = "answering";
-  markUsed(H.current.q);
+  H.luck = false;
+  if (!Room.view) { markUsed(H.current.q); H.coin = Math.random() < 0.5 ? 0 : 1; } // 同じ数に分かれたときの行き先。会場の画面には snapshot で届く
   $("clue").textContent = H.current.q;
   [0, 1].forEach((k) => fitFace($("face" + k), H.current.c[k]));
   drawVotes();
   $("msg").textContent = "スマホで「左」か「右」を選ぼう！ 時間までは変えられます";
-  controls([["決定！", "", decide]]);
+  controls([["決定！", "", "decide"]]);
   H.deadline = Date.now() + H.timeLimit * 1000;
   let last = H.timeLimit;
   setCount(last);
@@ -703,7 +658,8 @@ function beginAnswering() {
     const remain = Math.max(0, H.deadline - Date.now()) / 1000;
     const sec = Math.ceil(remain);
     if (sec !== last) { last = sec; setCount(sec, sec <= 5); if (sec > 0) sfx.tick(sec <= 5); }
-    if (remain <= 0) decide();
+    // 時間切れは部屋の親が決める（会場の画面は、届いた結果を待つ）
+    if (remain <= 0) { clearInterval(H.timer); if (!Room.view) Room.run("decide"); }
   }, 50);
   broadcast();
 }
@@ -714,34 +670,48 @@ function decide() {
   H.phase = "moving";
   controls([]);
   $("count").classList.add("off");
+  drawVotes();
   const counts = H.current.c.map((_, k) => H.votes.filter((v) => v === k).length);
   const max = Math.max(...counts), top = counts.map((c, k) => (c === max ? k : -1)).filter((k) => k >= 0);
+  H.luck = max > 0 && top.length > 1;
   broadcast();
-  if (max === 0 || top.length > 1) {
-    // 決まらない → 真ん中の壁にぶつかって落ちる
-    const why = max === 0 ? "だれも選ばなかった" : "意見が割れて決まらなかった";
-    $("msg").textContent = why + "…";
+  if (max === 0) {
+    // だれも選ばなかった → 真ん中の壁にぶつかって落ちる
+    $("msg").textContent = "だれも選ばなかった…";
     sfx.rattle();
     stage("center");
-    setTimeout(() => crash(why), 900);
+    later(() => crash("だれも選ばなかった"), 900);
     return;
   }
-  const pick = top[0], ok = pick === H.current.a;
-  $("msg").textContent = `${LR[pick]}「${H.current.c[pick]}」へ進みます…`;
+  if (H.luck) {
+    // 同じ数に分かれた → 運まかせ。左右の札を交互に光らせてから、部屋の親が決めておいた側へ進む
+    $("msg").textContent = "同じ数に分かれた！ 運まかせで道が決まります…";
+    let n = 0;
+    const spin = setInterval(() => { [0, 1].forEach((k) => $("choice" + k).classList.toggle("pick", k === n % 2)); sfx.vote(); n++; }, 160);
+    later(() => { clearInterval(spin); $("choice" + (1 - H.coin)).classList.remove("pick"); go(H.coin); }, 1800);
+    setTimeout(() => clearInterval(spin), 1900);
+    return;
+  }
+  go(top[0]);
+}
+
+function go(pick) {
+  const ok = pick === H.current.a;
+  $("msg").textContent = `${H.luck ? "運まかせで " : ""}${LR[pick]}「${H.current.c[pick]}」へ進みます…`;
   $("choice" + pick).classList.add("pick"); $("choice" + (1 - pick)).classList.add("hide");
   // 進んでいる間は正解でもまちがいでも同じ見た目・同じ音。トンネルの中で初めて結果がわかる
   sfx.drum(); sfx.rattle();
   stage("approach", pick);
-  setTimeout(() => sfx.rattle(), 1500);
-  setTimeout(() => {
+  later(() => sfx.rattle(), 1500);
+  later(() => {
     if (ok) {
       $("hole" + pick).setAttribute("class", "hole open"); stage("reveal", pick, true); sfx.good();
-      setTimeout(() => { $("world").classList.add("whiteout"); flash("gold"); }, 800);
-      setTimeout(() => passStage(pick), 1200);
+      later(() => { $("world").classList.add("whiteout"); flash("gold"); }, 800);
+      later(() => passStage(pick), 1200);
     } else {
       $("hole" + pick).setAttribute("class", "hole dead"); $("bar" + pick).setAttribute("class", "bar on"); stage("reveal", pick, false);
       flash("red"); $("host-game").classList.add("shake");
-      setTimeout(() => crash(`${LR[pick]}「${H.current.c[pick]}」は行き止まり`), 900);
+      later(() => crash(`${H.luck ? "運まかせの" : ""}${LR[pick]}「${H.current.c[pick]}」は行き止まり`), 900);
     }
   }, 3100);
 }
@@ -764,8 +734,8 @@ function passStage(pick) {
     H.outcome = "pass"; H.resultText = `正解は「${H.current.c[H.current.a]}」`;
     resetScene(); renderProgress(); showAnswer();
     $("choice" + (1 - H.current.a)).classList.add("hide");
-    overlay("pass", "正解！", "次の分かれ道へ"); broadcast();
-    setTimeout(() => { hideOverlay(); afterQuestion(); }, 1500);
+    overlay("pass", "正解！", H.luck ? "運よく正解！ 次の分かれ道へ" : "次の分かれ道へ"); broadcast();
+    later(() => { hideOverlay(); afterQuestion(); }, 1500);
   }
 }
 
@@ -778,7 +748,7 @@ function openTemple() {
   const base = three ? "show three" : "show";
   t.className = base; void t.offsetWidth; t.className = base + " open";
   sfx.clear(); flash("gold");
-  setTimeout(() => {
+  later(() => {
     for (let i = 0; i < 55; i++) {
       const c = document.createElement("div"); c.className = "coin"; c.innerHTML = "<i></i>";
       const size = 2.6 + Math.random() * 2.8;
@@ -788,19 +758,20 @@ function openTemple() {
       t.appendChild(c); setTimeout(() => c.remove(), 5000);
     }
   }, three ? 3000 : 2200);
-  setTimeout(() => { $("msg").textContent = ""; afterQuestion(); }, three ? 4600 : 3600);
+  // 進むボタンは部屋の親だけが出す。会場の画面の3Dの演出が終わるころに合わせる
+  later(() => { $("msg").textContent = ""; afterQuestion(); }, 4600);
 }
 
 function crash(why) {
   sfx.fall();
   $("world").className = "drop";
-  setTimeout(() => {
+  later(() => {
     H.fell = true; H.phase = "done"; H.outcome = "fall";
     H.resultText = `${why}。正解は「${H.current.c[H.current.a]}」`;
     H.log.push(["×", H.current.q, H.current.c[H.current.a]]);
     flash("red"); $("host-game").classList.add("shake"); flashQuake();
     overlay("boom", "GAME OVER", why); broadcast();
-    setTimeout(() => {
+    later(() => {
       hideOverlay(); resetScene(); renderProgress(H.qi); showAnswer(); afterQuestion();
     }, 2600);
   }, 1100);
@@ -808,20 +779,61 @@ function crash(why) {
 
 function afterQuestion() {
   const over = H.fell || H.qi >= H.order.length - 1;
-  controls([[over ? "結果を見る" : "次の分かれ道へ", "", () => { if (over) { $("temple").className = ""; return finish(); } H.qi++; setupQuestion(); }]]);
+  controls([[over ? "結果を見る" : "次の分かれ道へ", "", "next", [], { auto: 6000, any: true }]]);
+  broadcast();
+}
+function next() {
+  if (H.phase !== "done") return;
+  if (H.fell || H.qi >= H.order.length - 1) { $("temple").className = ""; return finish(); }
+  H.qi++; setupQuestion();
 }
 
 function finish() {
+  H.gen++;
+  clearInterval(H.timer);
   H.phase = "result";
   $("finalScore").textContent = H.score >= H.order.length ? `🏆 CLEARED！ 全${H.order.length}問正解` : `${H.score}問目まで正解（${H.score} / ${H.order.length}）`;
   $("history").innerHTML = H.log.map(([r, q, a]) => `${r}　${esc(q)} → ${esc(a)}`).join("<br>");
-  show("host-result"); broadcast();
+  Room.showGame("host-result");
+  controls([["もう一度遊ぶ", "", "again", [], { any: true }], ["ロビーへ戻る", "ghost", "lobby", [], { any: true }]]);
+  broadcast();
 }
 
-function backToLobby() { H.phase = "lobby"; H.current = null; show("host-lobby"); renderLobby(); broadcast(); }
+function backToLobby() {
+  H.gen++; clearInterval(H.timer); hideOverlay(); $("temple").className = "";
+  H.phase = "lobby"; H.current = null; controls([]); Room.showLobby(); broadcast();
+}
+
+// ---- 会場の画面（映すだけ）に送る中身と、途中からつないだときの描き方 ----
+function snapshot() {
+  return {
+    code: H.code, seats: H.seats.map((s) => ({ name: s.name, on: !!s.conn })),
+    order: H.order, qi: H.qi, score: H.score, log: H.log, timeLimit: H.timeLimit, phase: H.phase,
+    votes: H.votes, fell: H.fell, coin: H.coin, luck: H.luck, outcome: H.outcome, resultText: H.resultText,
+    remainMs: H.phase === "answering" ? Math.max(0, H.deadline - Date.now()) : 0,
+  };
+}
+function apply(s) {
+  s.seats.forEach((x, i) => { H.seats[i].name = x.name; H.seats[i].conn = x.on ? { open: false } : null; });
+  Object.assign(H, { order: s.order, qi: s.qi, score: s.score, log: s.log, timeLimit: s.timeLimit, phase: s.phase, votes: s.votes, fell: s.fell, coin: s.coin ?? 0, luck: !!s.luck, outcome: s.outcome, resultText: s.resultText });
+  H.current = s.phase === "lobby" ? null : H.order[H.qi] || null;
+}
+function onSync() { if (H.phase === "lobby") renderLobby(); else drawVotes(); }
+function viewInit(s) {
+  if (s.phase === "lobby") { Room.showLobby(); return; }
+  if (s.phase === "result") { finish(); return; }
+  Room.showGame(); setupQuestion(); apply(s);
+  if (s.phase === "answering") { H.phase = "ready"; beginAnswering(); apply(s); H.deadline = Date.now() + s.remainMs; drawVotes(); }
+  else if (s.phase === "moving" || s.phase === "done") {
+    $("clue").textContent = H.current.q;
+    [0, 1].forEach((k) => fitFace($("face" + k), H.current.c[k]));
+    drawVotes(); $("count").classList.add("off");
+    if (s.phase === "done") { renderProgress(H.fell ? H.qi : undefined); showAnswer(); }
+  }
+}
 
 // =====================================================================
-// スマホ（回答者）側
+// スマホ（回答者）側。部屋の親が自分も答えるときは、同じ端末の中でやりとりする
 // =====================================================================
 const P = { peer: null, conn: null, room: "", seat: -1, cid: "", state: null, timer: null, lastKey: "" };
 
@@ -841,10 +853,17 @@ function playerStart(room) {
   });
   P.peer.on("disconnected", () => { if (!P.peer.destroyed) setTimeout(() => P.peer.reconnect(), 2000); });
 }
+function localPlayerInit(conn) {
+  P.room = Room.code; P.conn = conn;
+  P.cid = localStorage.getItem("tk-cid") || Math.random().toString(36).slice(2) + Date.now().toString(36);
+  localStorage.setItem("tk-cid", P.cid);
+  $("rMyName").value = localStorage.getItem("tk-name") || "";
+}
+function localJoin(seat, name) { $("pName").value = name; sendJoin(seat); }
 
 function connectToHost() {
   if (P.conn && P.conn.open) return;
-  $("pJoinMsg").textContent = "会場の画面につないでいます…";
+  $("pJoinMsg").textContent = "部屋につないでいます…";
   const conn = P.peer.connect(ID_PREFIX + P.room, { reliable: true });
   P.conn = conn;
   conn.on("open", () => { $("pJoinMsg").textContent = "つながりました！"; if (P.seat >= 0) sendJoin(P.seat); });
@@ -882,6 +901,11 @@ function renderPSeats(seats) {
 
 function playerReceive(m) {
   if (!m || typeof m !== "object") return;
+  if (Room.local) {
+    if (m.t === "lobby") { Room.renderLobby(); return; }
+    if (m.t === "taken") { P.seat = -1; Room.lobbyMsg("その番号はもう使われています。ほかの番号をえらんでください"); Room.renderLobby(); return; }
+    if (m.t === "state" && m.phase === "lobby") { P.state = m; P.seat = m.seat; Room.showLobby(); return; }
+  }
   if (m.t === "lobby") { if (!P.state) renderPSeats(m.seats); return; }
   if (m.t === "taken") { P.seat = -1; sessionStorage.removeItem("tk-seat"); renderPSeats(m.seats); $("pJoinMsg").textContent = "その番号はもう使われています。ほかの番号をえらんでください"; return; }
   if (m.t === "state") { P.state = m; P.seat = m.seat; renderPlay(); }
@@ -894,10 +918,11 @@ function renderPlay() {
   $("pNameShow").textContent = s.name;
   clearInterval(P.timer);
   const body = $("pBody");
+  const acts = Room.actsHtml(s);
   if (s.phase === "lobby") {
-    body.innerHTML = `<div class="msg">参加できました！<br>会場の画面で出発するのを待ってください</div>`;
+    body.innerHTML = `<div class="msg">参加できました！<br>出発するのを待ってください</div>`;
   } else if (s.phase === "ready") {
-    body.innerHTML = `<div class="msg">第${s.stage}の分かれ道<br>問題が出るのを待っています…</div>`;
+    body.innerHTML = `<div class="msg">第${s.stage}の分かれ道（全${s.stages}問）<br>問題が出るのを待っています…</div>${acts}`;
   } else if (s.phase === "answering") {
     body.innerHTML = `
       <div class="pclue">${esc(s.clue)}</div>
@@ -916,37 +941,77 @@ function renderPlay() {
     };
     tick(); P.timer = setInterval(tick, 200);
   } else if (s.phase === "moving") {
-    body.innerHTML = `<div class="pclue">${esc(s.clue)}</div><div class="msg">トロッコが走り出しました！<br>会場の画面に注目！</div>`;
+    body.innerHTML = `<div class="pclue">${esc(s.clue)}</div><div class="msg">${s.luck ? "同じ数に分かれた！<br>どっちに進むかは運まかせ…" : "トロッコが走り出しました！<br>どっちに進む…？"}</div>`;
   } else if (s.phase === "done") {
     const color = s.outcome === "fall" ? "var(--ng)" : "var(--ok)";
     const big = { fall: "GAME OVER", pass: "正解！", goal: "CLEARED" }[s.outcome] || "";
     body.innerHTML = `<div class="presult" style="color:${color}">${big}</div><div class="msg">${esc(s.resultText)}</div>
-      <div class="sub">${s.outcome === "pass" ? "次の分かれ道を待っています…" : "会場の画面を見てください"}</div>`;
+      ${acts || `<div class="sub">${s.outcome === "pass" ? "次の分かれ道を待っています…" : "結果を待っています…"}</div>`}`;
     const key = s.stage + s.outcome;
     if (P.lastKey !== key) { P.lastKey = key; if (navigator.vibrate) navigator.vibrate(s.outcome === "fall" ? [300, 100, 300] : 100); }
   } else if (s.phase === "result") {
-    body.innerHTML = `<div class="presult">おつかれさま！</div><div class="msg">${s.score >= s.stages ? "ゴールできました！" : `${s.score}問目まで正解`}</div>`;
+    body.innerHTML = `<div class="presult">おつかれさま！</div><div class="msg">${s.score >= s.stages ? "ゴールできました！" : `${s.score}問目まで正解`}</div>${acts}`;
   }
+  Room.bindActs(s, (m) => P.conn.send(m));
 }
 
 // =====================================================================
 // 起動
 // =====================================================================
-$("btnMakeRoom").addEventListener("click", hostStart);
-$("btnJoinRoom").addEventListener("click", () => { const r = $("homeRoom").value.trim(); if (/^\d{4}$/.test(r)) location.search = `?room=${r}${serverQuery()}`; });
-$("btnStart").addEventListener("click", startGame);
-$("btnAgain").addEventListener("click", startGame);
-$("btnLobby").addEventListener("click", backToLobby);
-$("btnResetUsed").addEventListener("click", () => { if (confirm("出た問題の記録を消して、全部の問題をもう一度出せるようにしますか？")) { localStorage.removeItem(USED_KEY); renderLobby(); } });
+const COUNT_OPTS = [5, 6, 7, 8, 9, 10].map((n) => `<option value="${n}" ${n === 5 ? "selected" : ""}>${n}問</option>`).join("");
+Room.init({
+  prefix: ID_PREFIX, title: "⛏️ トロッコ分かれ道",
+  desc: "分かれ道ごとに、左か右かの2択クイズ。<br>みんながスマホで選び、多数決で進みます。<br>1問でもまちがえたら落ちて終わり。全問正解で宝の神殿へ！",
+  settingsHtml: `
+    <div class="r-field"><span>問題の数</span><select id="optCount">${COUNT_OPTS}</select></div>
+    <div class="r-field"><span>1問の時間</span><select id="optTime"><option value="10">10秒</option><option value="15">15秒</option><option value="20" selected>20秒</option><option value="30">30秒</option></select></div>
+    <p class="r-note">同じ数に分かれたら、どちらへ進むかは運まかせです。</p>
+    <p class="r-note" id="poolInfo"></p>
+    <div class="r-line"><button class="ghost small" id="btnResetUsed">出た問題の記録を消す</button></div>`,
+  audio, hostReceive, hostDrop, playerReceive, localPlayerInit, localJoin, seatList, start, snapshot, apply, onSync, viewInit,
+  acts: { begin, beginAnswering, decide, next, lobby: backToLobby, again: () => start(true) },
+  hubInit(code) { H.code = code; },
+  mySeat: () => (P.state ? P.seat : -1), myRoom: () => P.room,
+  onConnOpen(conn) { conn.send({ t: "lobby", seats: seatList() }); },
+  seatHint: () => "左か右を選ぶ",
+  seatState: (i) => (H.current && H.votes[i] !== null && H.votes[i] !== undefined ? (H.phase === "answering" ? "選んだ" : LR[H.votes[i]]) : ""),
+  lobbyExtra() { renderPool(QUESTIONS, (q) => q.q); },
+  phaseText() {
+    if (H.phase === "result") return H.score >= H.order.length ? `結果：全${H.order.length}問正解！` : `結果：${H.score}問目まで正解`;
+    const lb = { ready: "問題を出す前", answering: "選んでいます", moving: "トロッコが走っています", done: { pass: "正解！", goal: "ゴール！", fall: "GAME OVER" }[H.outcome] || "" }[H.phase] || "";
+    return `第${H.qi + 1}の分かれ道 / 全${H.order.length}問　${lb}`;
+  },
+  guide() {
+    return {
+      ready: "「問題を出す」を押すと、みんなのスマホに2択が出ます。",
+      answering: "全員が選んだら「決定！」で、多い方へ進みます。時間切れになると自動で決まります。",
+      moving: "結果が出るまで待ちます。",
+      done: H.fell || H.qi >= H.order.length - 1 ? "「結果を見る」で最後の発表です。" : "「次の分かれ道へ」で進みます。",
+      result: "もう一度遊ぶか、ロビーへ戻ります。",
+    }[H.phase] || "";
+  },
+  mcInfo() {
+    if (H.phase === "result") return `<h3>これまでの結果</h3><div class="r-note">${H.log.map(([r, q, a]) => `${r}　${esc(q)} → ${esc(a)}`).join("<br>")}</div>`;
+    if (!H.current) return `<p class="r-note">まだ始まっていません</p>`;
+    const side = (k) => { const w = voteNames(k); return `${LR[k]}「${esc(H.current.c[k])}」${k === H.current.a ? "（正解）" : ""}：${w.length}人${w.length ? "（" + esc(w.join("・")) + "）" : ""}`; };
+    return `<h3>問題</h3><div style="font-weight:bold;font-size:17px">${esc(H.current.q)}</div><div class="r-note">${side(0)}<br>${side(1)}</div>`;
+  },
+  displayLobby() { renderLobby(); },
+  viewPrepare(room) {
+    H.code = room;
+    const url = Room.joinUrl(room);
+    $("roomCode").textContent = room; $("roomSmall").textContent = room; $("roomUrl").textContent = url;
+    $("qr").innerHTML = Room.qrImg(url, 8);
+    setTimeout(initCave, 300);
+  },
+  viewMsg(t) { $("lobbyMsg").textContent = t; },
+});
+$("btnResetUsed").addEventListener("click", async () => { if (await uiConfirm("出た問題の記録を消して、全部の問題をもう一度出せるようにしますか？", "消す")) { localStorage.removeItem(USED_KEY); Room.renderLobby(); } });
 $("btnFull").addEventListener("click", () => {
   const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
-  if (req) req.call(el); else alert("この端末では全画面ボタンが使えません。共有ボタン→「ホーム画面に追加」から開くと全画面になります。");
+  if (req) req.call(el); else uiAlert("この端末では全画面ボタンが使えません。共有ボタン→「ホーム画面に追加」から開くと全画面になります。");
 });
-
-const room = params.get("room");
-if (room && /^\d{4}$/.test(room)) playerStart(room);
-else if (params.get("host") === "1") hostStart();
-else show("home");
+Room.boot(playerStart);
 </script>
 </body>
 </html>

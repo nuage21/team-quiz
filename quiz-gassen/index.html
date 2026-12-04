@@ -48,7 +48,7 @@
   .opt select { font: inherit; font-size: 2.4vmin; padding: .6vmin 1.2vmin; border-radius: 1vmin; }
   .msg { font-size: 3vmin; font-weight: bold; min-height: 4vmin; text-align: center; }
 
-  /* ロビー（iPad） */
+  /* ロビー（会場の画面） */
   #host-lobby { justify-content: flex-start; padding-top: 2.5vh; }
   .lobbyhead { display: flex; align-items: center; gap: 3vmin; }
   .lobbyhead h1 { font-size: 7vmin; }
@@ -70,7 +70,7 @@
   .adminbox .qr { background: #fff; padding: .5vmin; border-radius: .8vmin; line-height: 0; }
   .adminbox .qr img { width: 10vmin; height: 10vmin; image-rendering: pixelated; }
 
-  /* 出題（iPad） */
+  /* 出題（会場の画面） */
   #host-game { justify-content: flex-start; padding-top: 3vh; }
   .ghead { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 2.6vmin; color: var(--muted); }
   .ghead b { color: var(--gold); font-size: 3.4vmin; }
@@ -107,7 +107,7 @@
   .hud .row { flex-wrap: nowrap; }
   #fireworks { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
 
-  /* 採点パネル（iPad・運営画面で共通） */
+  /* 採点パネル（会場の画面・司会の画面で共通） */
   .grade { width: 100%; max-width: 160vmin; display: flex; flex-direction: column; gap: .8vmin; }
   .gr { display: flex; align-items: center; gap: 1.4vmin; background: var(--panel); border-radius: 1.2vmin; padding: .8vmin 1.4vmin; border-left: 1vmin solid var(--muted); }
   .gr.ok { border-left-color: var(--ok); }
@@ -149,80 +149,155 @@
   .net { position: fixed; top: 0; left: 0; right: 0; background: var(--red); color: #fff; font-size: 14px; text-align: center; padding: 4px; display: none; z-index: 20; }
   .net.show { display: block; }
 
-  /* 運営画面 */
-  #admin { justify-content: flex-start; max-width: 760px; margin: 0 auto; padding-top: 2vh; gap: 12px; font-size: 15px; }
-  #admin h2 { font-size: 22px; }
-  #admin button { font-size: 16px; padding: 10px 18px; }
-  #admin .gr .ans { font-size: 17px; }
-  #admin .gr .who { font-size: 12px; }
-  #admin .gr button { font-size: 14px; padding: 6px 12px; }
   .abox { width: 100%; background: var(--panel); border-radius: 12px; padding: 12px; }
   .abox h3 { margin: 0 0 8px; font-size: 16px; color: var(--gold); }
   .atable { width: 100%; border-collapse: collapse; font-size: 14px; }
   .atable td, .atable th { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
   .atable .okc { color: var(--ok); font-weight: bold; }
   .atable .ngc { color: var(--ng); }
+
+  /* 2026/12/05 作り直し：スマホだけで遊べる・会場の画面は映すだけ */
+  body { word-break: auto-phrase; }
+  .phone .card2 { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .phone .card2 h3 { margin: 0; font-size: 17px; color: var(--gold); }
+  .phone .card2 > b { font-size: 19px; }
+  .bigcode { font-size: 40px; font-weight: 900; letter-spacing: .15em; color: var(--gold); text-align: center; line-height: 1.1; }
+  .qrbox { background: #fff; padding: 10px; border-radius: 12px; line-height: 0; align-self: center; }
+  .qrbox img { width: 200px; height: 200px; image-rendering: pixelated; }
+  .field { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 16px; }
+  .field > span { flex: none; }
+  .phone .field select, .phone .field input { font: inherit; font-size: 17px; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--line); background: #fff; color: #222; width: auto; min-width: 0; flex: 1; max-width: 70%; text-align: left; }
+  .phone .field input.qn { flex: none; width: 90px; text-align: center; }
+  .phone input.bad { border-color: var(--ng) !important; background: #ffe3e3 !important; }
+  .note { font-size: 14px; color: var(--muted); line-height: 1.6; margin: 0; }
+  .err { color: #ff9a8a; font-size: 15px; font-weight: bold; min-height: 0; }
+  .mlist { display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.5; }
+  .mlist div { border-left: 6px solid var(--tc); padding-left: 8px; }
+  .mlist .off { color: var(--muted); text-decoration: line-through; }
+  .phone button.small { font-size: 13px; padding: 5px 10px; border-radius: 10px; }
+  .phone button.wide { width: 100%; }
+  .rolebtn { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 4px; }
+  .rolebtn small { font-size: 14px; font-weight: normal; line-height: 1.5; }
+  .homerow { display: flex; gap: 8px; width: 100%; }
+  .phone .homerow input { flex: 1; min-width: 0; }
+  .phone .homerow button { flex: none; }
+  .autoline { font-size: 15px; color: var(--muted); text-align: center; }
+  .dlg { position: fixed; inset: 0; z-index: 50; background: rgba(5,7,15,.85); display: none; align-items: center; justify-content: center; padding: 20px; }
+  .dlg.show { display: flex; }
+  .dlgbox { background: #1b2142; border: 1px solid var(--line); border-radius: 16px; padding: 20px; max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 14px; font-size: 17px; line-height: 1.6; text-align: center; white-space: pre-line; }
+  .dlgbox .row { gap: 10px; }
+  .dlgbox button { font-size: 17px; padding: 12px 20px; border-radius: 12px; }
+  .dlgbox .qrbox img { width: 240px; height: 240px; }
+  .lobbyinfo { font-size: 2.6vmin; color: var(--muted); text-align: center; }
+  #admin .gr .ans { font-size: 17px; }
+  #admin .gr .who { font-size: 12px; }
+  #admin .gr button { font-size: 14px; padding: 6px 12px; border-radius: 10px; }
+  #admin .grade { gap: 6px; }
+  #admin .gr { padding: 6px 10px; gap: 8px; border-radius: 10px; border-left-width: 6px; }
+  .phead { flex-wrap: wrap; }
 </style>
 </head>
 <body>
 
-<!-- はじめの画面 -->
-<section class="screen active" id="home">
+<!-- はじめの画面（どの端末でも同じ） -->
+<section class="screen phone active" id="home">
   <h1>クイズ合戦</h1>
-  <p class="sub">6チーム対抗。会場の画面に出るチームのQRコードを、スマホで読んで参加します。</p>
-  <div class="row"><button id="btnMakeRoom">会場の画面にする（iPad）</button></div>
-  <div class="row" style="margin-top:2vh">
-    <input type="text" id="homeRoom" inputmode="numeric" maxlength="4" placeholder="部屋番号" style="font:inherit;font-size:3vmin;width:22vmin;padding:1vmin;border-radius:1vmin;text-align:center">
-    <button class="ghost" id="btnJoinRoom">番号で参加する</button>
+  <p class="sub">チーム対抗のクイズです。<br>参加する人は、自分のスマホで答えます。</p>
+  <div class="card2">
+    <b>部屋を作る</b>
+    <p class="note">1人だけが、どちらかを押します。押したスマホが部屋の親になります。</p>
+    <button class="rolebtn" id="btnRoleMc">司会ありで作る<small>司会は答えず、問題を進めたり記述式の採点を直したりします。</small></button>
+    <button class="rolebtn" id="btnRolePlayer">司会なしで作る（自分も答える）<small>問題は自動で進みます。誰でも「次へ」で先に進めます。</small></button>
   </div>
+  <div class="card2">
+    <b>部屋に参加する</b>
+    <p class="note">ふつうはQRコードをカメラで読むだけです。読めないときは、部屋番号（4けた）を入れます。</p>
+    <div class="homerow"><input type="text" id="homeRoom" inputmode="numeric" maxlength="4" placeholder="部屋番号"><button id="btnJoinRoom">参加</button></div>
+  </div>
+  <div class="card2">
+    <b>会場の大きな画面に映す</b>
+    <p class="note">テレビやパソコン、タブレットで開きます。部屋番号を入れると映るだけで、操作はいりません。無くても遊べます。</p>
+    <div class="homerow"><input type="text" id="viewRoom" inputmode="numeric" maxlength="4" placeholder="部屋番号"><button class="ghost" id="btnViewRoom">映す</button></div>
+  </div>
+  <div class="err" id="homeMsg"></div>
 </section>
 
-<!-- ロビー（iPad） -->
+
+<!-- 部屋の親のスマホ：ロビー -->
+<section class="screen phone" id="h-lobby">
+  <h1 style="font-size:28px">クイズ合戦</h1>
+  <div class="card2">
+    <div class="sub">部屋番号</div>
+    <div class="bigcode" id="hCode">----</div>
+    <div class="qrbox" id="hQr"></div>
+    <p class="note" style="text-align:center">参加する人は、このQRコードを<br>スマホのカメラで読みます。</p>
+    <button class="ghost small" id="btnCopyJoin" style="align-self:center">参加用のリンクをコピー（LINEなどで送る）</button>
+  </div>
+  <div class="card2" id="hMeBox">
+    <h3>あなたのなまえとチーム</h3>
+    <div class="field"><span>チーム</span><select id="hTeam"></select></div>
+    <div class="field"><span>なまえ</span><input type="text" id="hName" maxlength="10" placeholder="10文字まで" autocomplete="off"></div>
+    <button id="btnHubJoin">参加する</button>
+    <div class="note" id="hMe"></div>
+  </div>
+  <div class="card2">
+    <h3>設定</h3>
+    <div class="field"><span>チーム数</span><select id="optTeams"></select></div>
+    <div class="field"><span>制限時間</span><select id="optLimit"><option value="20">1問 20秒</option><option value="30" selected>1問 30秒</option><option value="45">1問 45秒</option><option value="60">1問 60秒</option><option value="90">1問 90秒</option></select></div>
+    <div class="field"><span>問題の数</span><span><input type="number" class="qn" id="optQn" min="1" step="1" inputmode="numeric"> 問</span></div>
+    <p class="note" id="qnNote"></p>
+    <div class="err" id="qnErr"></div>
+    <div class="field"><span>採点</span><select id="optMode">
+      <option value="rate">チームの正解率</option>
+      <option value="major">チームの多数派の答え</option>
+    </select></div>
+    <p class="note" id="modeNote"></p>
+    <p class="note" id="hPlaying"></p>
+  </div>
+  <div class="card2">
+    <h3 id="hMemTitle">参加している人</h3>
+    <div class="mlist" id="hMembers"></div>
+  </div>
+  <div class="err" id="hMsg"></div>
+  <button id="btnStart" class="wide">スタート</button>
+  <div class="card2">
+    <h3>会場の大きな画面（無くても遊べます）</h3>
+    <p class="note">映したいテレビやパソコンでこのページを開き、「会場の大きな画面に映す」に部屋番号 <b id="hCode2"></b> を入れます。映すだけなので、その画面は操作しません。</p>
+    <p class="note" id="hViews"></p>
+  </div>
+  <p class="note">このスマホが部屋の親です。ゲームが終わるまで、この画面を開いたままにしてください。</p>
+  <button class="ghost small" id="btnReset">最初からやり直す</button>
+</section>
+
+<!-- 会場の画面：ロビー（映すだけ） -->
 <section class="screen" id="host-lobby">
   <div class="lobbyhead"><h1>クイズ合戦</h1><div class="roomcode">部屋番号 <b id="roomCode">----</b></div></div>
   <div class="lobbymain">
     <div class="joinbox"><div class="qr" id="joinQr"></div><div class="sub">スマホのカメラで読み、<br>チームを選んで名前を入れてください</div></div>
     <div class="teams" id="lobbyTeams"></div>
   </div>
-  <div class="lobbyfoot">
-    <div class="opt">採点
-      <select id="optMode">
-        <option value="rate">チームの正解率（正解した人数 ÷ チームの人数）</option>
-        <option value="major">チームの多数派の答えで判定</option>
-      </select></div>
-    <div class="opt">チーム数 <select id="optTeams"></select></div>
-    <div class="opt">制限時間 <select id="optLimit"><option value="20">20秒</option><option value="30" selected>30秒</option><option value="45">45秒</option><option value="60">60秒</option><option value="90">90秒</option></select></div>
-    <div class="opt">出す問題 <select id="optQn"></select></div>
-  </div>
-  <div class="lobbyfoot">
-    <button id="btnStart">スタート</button>
-    <button class="ghost" id="btnFull">全画面</button>
-    <button class="ghost" id="btnCsvL">回答の記録（CSV）</button>
-    <button class="ghost" id="btnReset">最初からやり直す</button>
-    <div class="adminbox"><div class="qr" id="adminQr"></div><div>運営用の画面<br>（司会・採点の人だけ読む）<br><button class="ghost" id="btnAdminLink" style="font-size:1.8vmin;padding:.6vmin 1.4vmin;margin-top:.6vmin">リンクをコピー</button></div></div>
-  </div>
+  <div class="lobbyinfo" id="lobbyInfo"></div>
   <div class="msg" id="lobbyMsg"></div>
 </section>
 
-<!-- 出題（iPad） -->
+<!-- 会場の画面：出題（映すだけ） -->
 <section class="screen" id="host-game">
   <div class="ghead"><div>部屋 <span id="roomSmall"></span></div><div><b id="qNo"></b></div><div id="answered"></div></div>
   <div id="gBody" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:2vh"></div>
-  <div class="hud"><div class="msg" id="msg"></div><div class="row" id="controls"></div></div>
+  <div class="hud"><div class="msg" id="msg"></div></div>
 </section>
 <canvas id="fireworks"></canvas>
-<div id="gradeLayer"></div>
 
-<!-- 運営画面（司会・採点用） -->
-<section class="screen" id="admin">
-  <h2>運営画面</h2>
-  <div class="sub" id="aStatus">会場の画面につないでいます…</div>
-  <div class="row" id="aControls"></div>
-  <div class="abox" id="aQuestion"></div>
-  <div class="abox"><h3>採点（同じ答えはまとめて表示）</h3><div class="grade" id="aGrade"></div></div>
-  <div class="abox"><h3>チーム別の得点</h3><div id="aScore"></div></div>
-  <div class="abox"><h3>チームのメンバーと、この問題の答え</h3><div id="aMembers"></div></div>
-  <div class="row"><button class="ghost" id="btnCsvA">回答の記録（CSV）をダウンロード</button></div>
+<!-- 司会の画面（部屋の親のスマホ） -->
+<section class="screen phone" id="admin">
+  <div class="phead"><b style="color:var(--gold)">司会の画面</b><span id="aRoom"></span><button class="ghost small" id="btnAQr">QRを出す</button></div>
+  <div class="card2"><div id="aStatus" style="font-weight:bold;font-size:17px"></div><p class="note" id="aGuide"></p><div class="row" id="aControls"></div></div>
+  <div class="card2" id="aQuestion"></div>
+  <div class="card2"><h3>採点（同じ答えはまとめて表示）</h3><p class="note">⭕と❌を押すと、その答えの人をまとめて正解・不正解にできます。正解発表のあとでも直せます。</p><div class="grade" id="aGrade"></div></div>
+  <div class="card2"><h3>チーム別の得点</h3><div id="aScore"></div></div>
+  <div class="card2"><h3>チームのメンバーと、この問題の答え</h3><div id="aMembers"></div></div>
+  <button class="ghost small" id="btnCsvA">回答の記録（CSV）をダウンロード</button>
+  <p class="note">このスマホが部屋の親です。ゲームが終わるまで、この画面を開いたままにしてください。</p>
 </section>
 
 <!-- スマホ：参加 -->
@@ -237,10 +312,12 @@
 
 <!-- スマホ：回答 -->
 <section class="screen phone" id="p-play">
-  <div class="phead"><span class="teambadge" id="pTeamBadge"></span><span id="pNameShow"></span><button class="ghost" id="btnChangeTeam" style="font-size:13px;padding:4px 10px">チームを変える</button></div>
+  <div class="phead"><span class="teambadge" id="pTeamBadge"></span><span id="pNameShow"></span>
+    <span><button class="ghost small" id="btnChangeTeam">チームを変える</button> <button class="ghost small" id="btnPQr">QR</button> <button class="ghost small" id="btnPMenu">メニュー</button></span></div>
   <div id="pBody" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:14px"></div>
 </section>
 <div class="net" id="net">電波が弱く、接続が切れています。つなぎ直しています…</div>
+<div class="dlg" id="dlg"><div class="dlgbox"><div id="dlgBody"></div><div class="row" id="dlgBtns"></div></div></div>
 
 <script src="lib/peerjs.min.js"></script>
 <script src="lib/qrcode.js"></script>
@@ -329,55 +406,96 @@ function fireworks(n = 6) {
   FW.raf = requestAnimationFrame(step);
 }
 
+
+// 画面の中に出す確認・お知らせの窓（ブラウザ標準の alert / confirm は使わない）
+function uiDialog(html, buttons) {
+  return new Promise((resolve) => {
+    $("dlgBody").innerHTML = html;
+    const box = $("dlgBtns"); box.innerHTML = "";
+    buttons.forEach(([label, value, cls]) => {
+      const b = document.createElement("button"); b.textContent = label; if (cls) b.className = cls;
+      b.addEventListener("click", () => { $("dlg").classList.remove("show"); resolve(value); });
+      box.appendChild(b);
+    });
+    $("dlg").classList.add("show");
+  });
+}
+function uiAlert(text) { return uiDialog(esc(text), [["OK", true]]); }
+function uiConfirm(text, ok = "はい", cancel = "やめる") { return uiDialog(esc(text), [[cancel, false, "ghost"], [ok, true]]); }
+function showQr(room) {
+  const url = `${baseUrl()}?room=${room}${serverQuery()}`;
+  return uiDialog(`<div>部屋番号 <b style="color:var(--gold);font-size:28px;letter-spacing:.1em">${esc(room)}</b></div><div class="qrbox">${qrImg(url, 5)}</div><div class="note">参加する人は、このQRコードをスマホのカメラで読みます</div>`, [["閉じる", true]]);
+}
+
+// 画面を消さない（部屋の親のスマホと会場の画面。画面が消えて眠ると、全員の接続が切れるため）
+const WL = { lock: null, want: false };
+async function keepAwake() {
+  WL.want = true;
+  try { if ("wakeLock" in navigator && !WL.lock) { WL.lock = await navigator.wakeLock.request("screen"); WL.lock.addEventListener("release", () => { WL.lock = null; }); } } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (WL.want && document.visibilityState === "visible") keepAwake(); });
+
+function getCid() {
+  const c = localStorage.getItem("qg-cid") || Math.random().toString(36).slice(2) + Date.now().toString(36);
+  localStorage.setItem("qg-cid", c); return c;
+}
+
 // =====================================================================
-// 会場の画面（iPad）＝ 進行と採点の本体
+// 部屋の親（部屋を作ったスマホ）＝ 進行と採点の本体
+// role：mc＝司会をする（自分は答えない。進行は手で）、player＝自分も答える（司会なし。自動で進む）
 // =====================================================================
 // members: cid → { name, team, online }（conn は別に持つ）
-// answers[i]: cid → { v, at, ok }  ok は true/false（自動採点）。manual[i]: 正規化した答え → true/false（手で直した分）
+// answers[i]: cid → { v, at }。manual[i]: 正規化した答え → true/false（手で直した分）
 const H = {
-  code: "", key: "", peer: null, conns: new Map(), admins: new Set(),
+  code: "", peer: null, conns: new Map(), views: new Set(), localConn: null,
   members: {}, phase: "lobby", order: [], qi: -1, deadline: 0, limit: 30, mode: "rate", teamN: TEAM_COUNT, qn: 0,
   answers: [], manual: [], roster: [], scores: [], timer: null, closeTimer: null,
+  role: "mc", auto: false, autoTimer: null, autoAt: 0,
 };
+// 司会なしのとき、自動で次へ進むまでの時間（ミリ秒）
+const AUTO_MS = { closed: 2500, reveal: 8000, ranking: 6000 };
 
 function save() {
-  const { code, key, members, phase, order, qi, limit, mode, teamN, qn, answers, manual, roster, scores } = H;
+  const { code, members, phase, order, qi, limit, mode, teamN, qn, answers, manual, roster, scores, role } = H;
   const m = {}; for (const [c, x] of Object.entries(members)) m[c] = { name: x.name, team: x.team };
-  localStorage.setItem(SAVE_KEY, JSON.stringify({ code, key, members: m, phase: phase === "question" ? "closed" : phase, order, qi, limit, mode, teamN, qn, answers, manual, roster, scores, at: Date.now() }));
+  localStorage.setItem(SAVE_KEY, JSON.stringify({ code, members: m, phase: phase === "question" ? "closed" : phase, order, qi, limit, mode, teamN, qn, answers, manual, roster, scores, role, at: Date.now() }));
 }
-function loadSaved() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch (e) { return null; } }
+function loadSaved() {
+  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); return s && s.code && s.role && Date.now() - (s.at || 0) < 1000 * 60 * 60 * 12 ? s : null; } catch (e) { return null; }
+}
 
-function hostStart() {
-  audio();
-  const s = loadSaved();
-  if (s && s.code && Date.now() - (s.at || 0) < 1000 * 60 * 60 * 12) {
+function hostStart(s) {
+  audio(); keepAwake();
+  if (s.code) {
     Object.assign(H, s);
     for (const x of Object.values(H.members)) x.online = false;
   } else {
+    H.role = s.role;
     H.code = String(Math.floor(1000 + Math.random() * 9000));
-    H.key = Math.random().toString(36).slice(2, 8);
   }
-  $("optTeams").innerHTML = TEAMS.map((_, i) => i + 1).filter((n) => n >= 2).map((n) => `<option value="${n}">${n}チーム</option>`).join("");
-  // 出す問題：基本は全部。絞るときは登録の順番で先頭から。問題の数より多い選択肢は出さない（2026/12/04 Ryotaさん）
+  H.auto = H.role === "player";
   const N = QUESTIONS.length;
-  if (!(H.qn > 0 && H.qn < N)) H.qn = 0;
-  $("optQn").innerHTML = `<option value="0">全部（${N}問）</option>` +
-    [3, 5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100].filter((n) => n < N).reverse().map((n) => `<option value="${n}">最初の${n}問</option>`).join("");
-  $("optMode").value = H.mode; $("optLimit").value = String(H.limit); $("optTeams").value = String(H.teamN); $("optQn").value = String(H.qn);
+  if (!(Number.isInteger(H.qn) && H.qn >= 1 && H.qn <= N)) H.qn = N;
+  $("optTeams").innerHTML = TEAMS.map((_, i) => i + 1).filter((n) => n >= 2).map((n) => `<option value="${n}">${n}チーム</option>`).join("");
+  $("optMode").value = H.mode; $("optLimit").value = String(H.limit); $("optTeams").value = String(H.teamN);
+  $("optQn").max = String(N); $("optQn").value = String(H.qn);
+  $("qnNote").textContent = `1〜${N}問の数字を入れます。登録してある問題は${N}問です（登録の順番で、先頭から出します）。`;
+  showModeNote(); checkQn();
+  $("hCode").textContent = $("hCode2").textContent = $("aRoom").textContent = H.code;
+  if (H.role === "player") localPlayerStart();
   openHostPeer();
-  if (H.phase === "lobby") { show("host-lobby"); renderLobby(); } else { show("host-game"); renderGame(); }
+  if (H.phase !== "lobby") scheduleAuto();
+  hubShow();
 }
 
 function openHostPeer() {
-  $("lobbyMsg").textContent = "部屋を準備しています…";
+  hubMsg("部屋を準備しています…");
   const peer = new Peer(ID_PREFIX + H.code, peerOptions());
   H.peer = peer;
   peer.on("open", () => {
-    $("roomCode").textContent = H.code; $("roomSmall").textContent = H.code;
-    $("lobbyMsg").textContent = "";
-    $("joinQr").innerHTML = qrImg(`${baseUrl()}?room=${H.code}${serverQuery()}`, 6);
-    $("adminQr").innerHTML = qrImg(`${baseUrl()}?room=${H.code}&admin=${H.key}${serverQuery()}`, 3);
-    renderLobby(); save();
+    netDown(false); hubMsg("");
+    $("hQr").innerHTML = qrImg(joinUrl(H.code), 4);
+    save(); renderHubLobby();
   });
   peer.on("connection", (conn) => {
     conn.on("data", (m) => hostReceive(conn, m));
@@ -389,21 +507,21 @@ function openHostPeer() {
     if (err.type === "unavailable-id") {
       // 再読み込み直後は前の接続が残っていることがある。少し待って同じ番号で取り直す
       peer.destroy(); setTimeout(openHostPeer, 3000);
-      $("lobbyMsg").textContent = "部屋番号を取り直しています…";
+      hubMsg("部屋番号を取り直しています…");
     } else if (["network", "server-error", "socket-error", "socket-closed"].includes(err.type)) {
-      $("lobbyMsg").textContent = "通信サーバーにつながりません。電波を確かめてください（自動でつなぎ直します）";
+      hubMsg("通信サーバーにつながりません。電波を確かめてください（自動でつなぎ直します）");
     }
   });
 }
+function joinUrl(room) { return `${baseUrl()}?room=${room}${serverQuery()}`; }
+function hubMsg(t) { $("hMsg").textContent = t; }
 
 function hostReceive(conn, m) {
   if (!m || typeof m !== "object") return;
-  if (m.t === "admin") {
-    if (m.key !== H.key) { conn.send({ t: "denied" }); return; }
-    conn.isAdmin = true; H.admins.add(conn); sendAdmin(conn); return;
-  }
-  if (conn.isAdmin) { adminAction(m.t, m); return; }
-  if (m.t === "hello") { conn.send({ t: "lobby", n: H.teamN }); const cid = String(m.cid || ""); if (cid && H.members[cid]) { bindConn(conn, cid); sendState(cid); } return; }
+  if (m.t === "view") { conn.isView = true; H.views.add(conn); sendView(conn); renderHubLobby(); return; }
+  if (conn.isView) return;
+  if (m.t === "next") { if (H.auto && m.key === stepKey()) advance(); return; }
+  if (m.t === "hello") { conn.send({ t: "lobby", n: H.teamN }); const cid = String(m.cid || ""); if (cid && H.members[cid]) { bindConn(conn, cid); sendState(cid); refreshHost(); } return; }
   if (m.t === "join") {
     const cid = String(m.cid || "").slice(0, 40); if (!cid) return;
     const team = Number(m.team); if (!(team >= 0 && team < H.teamN)) { conn.send({ t: "lobby", n: H.teamN }); return; }
@@ -413,8 +531,8 @@ function hostReceive(conn, m) {
     const keepTeam = old && old.team >= 0 && H.phase !== "lobby" && old.team !== team;
     H.members[cid] = { name, team: keepTeam ? old.team : team, online: true };
     bindConn(conn, cid);
-    if (keepTeam) conn.send({ t: "note", text: "ゲーム中はチームを変えられません。運営の人に伝えてください" });
-    save(); refreshHost(); sendState(cid); return;
+    if (keepTeam) conn.send({ t: "note", text: "ゲーム中はチームを変えられません。" + (H.auto ? "" : "司会の人に伝えてください") });
+    save(); sendState(cid); refreshHost(); return;
   }
   if (m.t === "ans") {
     const cid = conn.cid; if (!cid || !H.members[cid]) return;
@@ -423,11 +541,11 @@ function hostReceive(conn, m) {
     if (isChoice(q)) { v = Number(v); if (!(v >= 0 && v < q.c.length)) return; }
     else { v = String(v ?? "").trim().slice(0, 40); if (!v) return; }
     const a = H.answers[H.qi];
-    if (!a[cid]) sfx.in();
+    if (!a[cid] && !H.views.size) sfx.in();
     a[cid] = { v, at: Date.now() };
     if (H.members[cid].team < 0) return;
     if (H.roster[H.qi][cid] === undefined) H.roster[H.qi][cid] = H.members[cid].team; // 途中参加の人も、この問題の人数に入れる
-    save(); sendState(cid); refreshHost();
+    save(); broadcast();
     const on = onlineIn(H.qi);
     if (on.length && on.every((c) => a[c])) { clearTimeout(H.closeTimer); H.closeTimer = setTimeout(() => { if (H.phase === "question") closeQ(); }, 1200); }
   }
@@ -440,7 +558,7 @@ function bindConn(conn, cid) {
   if (H.members[cid]) H.members[cid].online = true;
 }
 function hostDrop(conn) {
-  if (conn.isAdmin) { H.admins.delete(conn); return; }
+  if (conn.isView) { H.views.delete(conn); renderHubLobby(); return; }
   const cid = conn.cid; if (!cid || H.conns.get(cid) !== conn) return;
   H.conns.delete(cid);
   if (H.members[cid]) H.members[cid].online = false;
@@ -449,42 +567,97 @@ function hostDrop(conn) {
 
 const curQ = () => QUESTIONS[H.order[H.qi]];
 function onlineIn(i) { return Object.keys(H.roster[i] || {}).filter((c) => H.conns.get(c) && H.conns.get(c).open); }
+function stepKey() { return `${H.phase}-${H.qi}`; }
 
-function refreshHost() {
-  if (H.phase === "lobby") renderLobby(); else renderGame(true);
-  sendAdminAll();
+// 参加者の出入り・答えが届いたとき
+function refreshHost() { renderHub(); broadcast(); }
+// 進行が1つ進んだとき
+function step() { scheduleAuto(); if (!H.views.size) phaseFx(H.phase, H.qi); renderHub(); broadcast(); save(); }
+
+function hubShow() {
+  if (H.phase === "lobby") { show("h-lobby"); renderHubLobby(); }
+  else if (H.role === "mc") { show("admin"); renderAdmin(); }
+  else if (P.state) renderPlay();
+}
+function renderHub() {
+  if (H.phase === "lobby") { if (H.role === "mc" || !$("p-play").classList.contains("active")) show("h-lobby"); renderHubLobby(); }
+  else if (H.role === "mc") { if (!$("admin").classList.contains("active")) show("admin"); renderAdmin(); }
 }
 
-// ---- ロビー ----
+// ---- 部屋の親のロビー ----
 function teamMembers(t) { return Object.entries(H.members).filter(([, x]) => x.team === t); }
-function renderLobby() {
-  $("lobbyTeams").style.gridTemplateColumns = `repeat(${H.teamN <= 4 ? 1 : 2}, 1fr)`;
-  $("lobbyTeams").innerHTML = TT().map((t, i) => {
+function playing() { return H.qi >= 0 && !finished(); }
+function renderHubLobby() {
+  if (!H.code) return;
+  const N = QUESTIONS.length;
+  ["optMode", "optTeams", "optQn"].forEach((id) => { $(id).disabled = playing(); });
+  $("hPlaying").textContent = playing() ? `いま第${H.qi + 1}問まで進んでいます（全${H.order.length}問）。チーム数・問題の数・採点は、このゲームが終わるまで変えられません。` : "";
+  $("btnStart").textContent = playing() ? "続きから再開" : "スタート";
+  // 自分も答えるときの、なまえとチーム
+  $("hMeBox").style.display = H.role === "player" ? "" : "none";
+  if (H.role === "player") {
+    const sel = $("hTeam"), cur = sel.value;
+    const opts = `<option value="-1">▼ チームを選ぶ</option>` + TT().map((tm, i) => `<option value="${i}">${esc(tm.name)}</option>`).join("");
+    if (sel.dataset.n !== String(H.teamN)) { sel.innerHTML = opts; sel.dataset.n = String(H.teamN); sel.value = Number(cur) < H.teamN ? cur : "-1"; }
+    const me = H.members[P.cid];
+    if (me && me.team >= 0) { $("hMe").textContent = `✅ 参加しています：${teamName(me.team)}・${me.name}`; }
+    else $("hMe").textContent = "チームとなまえを入れて「参加する」を押してください。";
+    if (me && me.team >= 0 && document.activeElement !== sel && sel.value === "-1") sel.value = String(me.team);
+  }
+  const total = Object.keys(H.members).length;
+  $("hMemTitle").textContent = `参加している人（${total}人）`;
+  $("hMembers").innerHTML = total ? TT().map((t, i) => {
     const mem = teamMembers(i);
-    return `<div class="tcard" style="${teamStyle(i)}"><span class="tn">${esc(t.name)}</span> <span class="cnt">${mem.length}人</span>
-      <div class="names">${mem.map(([, x]) => `<span class="${x.online ? "" : "off"}">${esc(x.name)}</span>`).join("、")}</div></div>`;
-  }).join("");
-  $("btnStart").textContent = H.qi >= 0 && !finished() ? "続きから再開" : "スタート";
-  // 途中で採点のしかたを変えると、問題ごとに数え方が混ざるので、ゲームの途中は変えられないようにする
-  $("optMode").disabled = $("optTeams").disabled = $("optQn").disabled = H.qi >= 0 && !finished();
+    return `<div style="${teamStyle(i)}"><b>${esc(t.name)}</b> ${mem.length}人${mem.length ? "：" : ""}${mem.map(([, x]) => `<span class="${x.online ? "" : "off"}">${esc(x.name)}</span>`).join("、")}</div>`;
+  }).join("") : `<p class="note">まだ誰もいません。上のQRコードを読んでもらいましょう。</p>`;
+  $("hViews").textContent = H.views.size ? `✅ 会場の画面が${H.views.size}台つながっています。` : "会場の画面は、まだつながっていません。";
+}
+function showModeNote() {
+  $("modeNote").textContent = $("optMode").value === "rate"
+    ? "1問ごとに「正解した人数 ÷ チームの人数」が点になります。人数の多いチームが有利になりません。"
+    : "チームで一番多かった答えが正解なら1点。同じ数で割れたら0点です。";
+}
+// 問題の数：1〜登録してある数だけ受け付ける。ほかの数や文字は、理由を出して止める
+function qnValue() {
+  const raw = String($("optQn").value).trim(), n = Number(raw), N = QUESTIONS.length;
+  return /^\d+$/.test(raw) && n >= 1 && n <= N ? n : null;
+}
+function checkQn() {
+  if (playing()) { $("optQn").classList.remove("bad"); $("qnErr").textContent = ""; return true; }
+  const n = qnValue(), N = QUESTIONS.length;
+  $("optQn").classList.toggle("bad", n === null);
+  $("qnErr").textContent = n === null ? `問題の数は 1〜${N} の数字で入れてください。登録してある問題は${N}問なので、それより多くはできません。` : "";
+  return n !== null;
+}
+function hubJoin() {
+  const name = $("hName").value.trim().slice(0, 10), team = Number($("hTeam").value);
+  if (!(team >= 0)) { hubMsg("あなたのチームを選んでください"); return; }
+  if (!name) { hubMsg("あなたのなまえを入れてください"); $("hName").focus(); return; }
+  hubMsg("");
+  localStorage.setItem("qg-me", JSON.stringify({ room: H.code, team, name }));
+  P.conn.send({ t: "join", cid: P.cid, team, name });
 }
 
 // ---- 進行 ----
 function finished() { return H.qi >= 0 && H.qi + 1 >= H.order.length && !!H.scores[H.qi]; }
-function startGame() {
-  audio();
-  H.mode = $("optMode").value; H.limit = Number($("optLimit").value); H.qn = Number($("optQn").value) || 0;
-  if (!Object.keys(H.members).length && !confirm("まだ誰も参加していません。始めますか？")) return;
-  if (H.qi < 0 || finished()) {
-    H.order = QUESTIONS.map((_, i) => i).slice(0, H.qn || QUESTIONS.length); H.qi = -1; H.answers = []; H.manual = []; H.roster = []; H.scores = [];
+async function startGame() {
+  audio(); keepAwake();
+  const fresh = !playing();
+  if (fresh && !checkQn()) { hubMsg("問題の数を直してください"); $("optQn").focus(); return; }
+  if (H.role === "player" && !(H.members[P.cid] && H.members[P.cid].team >= 0)) { hubMsg("先に、あなたのチームとなまえを入れて「参加する」を押してください"); return; }
+  if (!Object.keys(H.members).length && !(await uiConfirm("まだ誰も参加していません。始めますか？", "始める"))) return;
+  hubMsg("");
+  H.mode = $("optMode").value; H.limit = Number($("optLimit").value);
+  if (fresh) {
+    H.qn = qnValue();
+    H.order = QUESTIONS.map((_, i) => i).slice(0, H.qn); H.qi = -1; H.answers = []; H.manual = []; H.roster = []; H.scores = [];
   }
-  show("host-game");
-  if (H.phase === "lobby" && H.qi >= 0 && H.order.length) { H.phase = "ranking"; renderGame(); broadcast(); save(); return; }
-  sfx.bell(); nextQ();
+  if (H.qi >= 0) { H.phase = "ranking"; step(); return; } // 続きから：今の順位を見せてから次の問題へ
+  nextQ();
 }
 
 function nextQ() {
-  if (H.qi + 1 >= H.order.length) { H.phase = "final"; renderGame(); broadcast(); save(); fireworks(10); sfx.reveal(); return; }
+  if (H.qi + 1 >= H.order.length) { H.phase = "final"; step(); return; }
   H.qi++;
   H.answers[H.qi] = {}; H.manual[H.qi] = {}; H.scores[H.qi] = null;
   H.roster[H.qi] = {};
@@ -496,19 +669,42 @@ function nextQ() {
   let last = -1;
   H.timer = setInterval(() => {
     const sec = Math.max(0, Math.ceil((H.deadline - Date.now()) / 1000));
-    const el = $("count"); if (el) { el.textContent = sec; el.classList.toggle("hurry", sec <= 5); }
-    if (sec !== last && sec <= 5 && sec > 0) sfx.tick();
+    if (sec !== last && sec <= 5 && sec > 0 && !H.views.size) sfx.tick();
     last = sec;
+    if (H.role === "mc" && $("aCount")) $("aCount").textContent = `残り ${sec}秒`;
     if (Date.now() >= H.deadline) closeQ();
   }, 200);
-  renderGame(); broadcast(); save();
+  step();
 }
 
 function closeQ() {
   if (H.phase !== "question") return;
   clearInterval(H.timer); clearTimeout(H.closeTimer);
-  H.phase = "closed"; sfx.close();
-  renderGame(); broadcast(); save();
+  H.phase = "closed"; step();
+}
+
+// 司会なしのときは、少し待って自動で次へ進む。誰かが「次へ」を押せば待たずに進む
+function scheduleAuto() {
+  clearTimeout(H.autoTimer); H.autoAt = 0;
+  const ms = H.auto ? AUTO_MS[H.phase] : 0;
+  if (!ms) return;
+  const k = stepKey();
+  H.autoAt = Date.now() + ms;
+  H.autoTimer = setTimeout(() => { if (stepKey() === k) advance(); }, ms);
+}
+function advance() {
+  if (H.phase === "closed") reveal();
+  else if (H.phase === "reveal") showRanking();
+  else if (H.phase === "ranking") nextQ();
+}
+
+// 効果音と花火（会場の画面があればそちらで、無ければ部屋の親のスマホで鳴らす）
+function phaseFx(phase, qi) {
+  if (phase === "question") { if (qi === 0) sfx.bell(); else sfx.in(); }
+  else if (phase === "closed") sfx.close();
+  else if (phase === "reveal") { sfx.drum(); setTimeout(() => sfx.reveal(), 1000); }
+  else if (phase === "ranking") fireworks(3);
+  else if (phase === "final") { fireworks(10); sfx.reveal(); }
 }
 
 // 1問の判定（手で直した分を優先）
@@ -544,8 +740,7 @@ function teamScores(i) {
 function reveal() {
   H.phase = "reveal";
   H.scores[H.qi] = teamScores(H.qi).map((s) => s.pt);
-  sfx.drum(); setTimeout(() => sfx.reveal(), 1000);
-  renderGame(); broadcast(); save();
+  step();
 }
 function totals() { return TT().map((_, t) => H.scores.reduce((s, row) => s + (row ? row[t] : 0), 0)); }
 function ranking() {
@@ -554,45 +749,101 @@ function ranking() {
   let r = 0; list.forEach((x, k) => { if (k === 0 || x.pt < list[k - 1].pt - 1e-9) r = k + 1; x.rank = r; });
   return list;
 }
-function showRanking() { H.phase = "ranking"; renderGame(); broadcast(); save(); fireworks(3); }
-function backToLobby() { H.phase = "lobby"; clearInterval(H.timer); show("host-lobby"); renderLobby(); broadcast(); save(); }
-function resetAll() {
-  if (!confirm("参加者・回答・得点をすべて消して、最初からやり直しますか？（部屋番号も変わります）")) return;
-  localStorage.removeItem(SAVE_KEY); location.reload();
+function showRanking() { H.phase = "ranking"; step(); }
+function backToLobby() { H.phase = "lobby"; clearInterval(H.timer); clearTimeout(H.closeTimer); step(); }
+async function resetAll() {
+  if (!(await uiConfirm("参加者・回答・得点をすべて消して、最初からやり直しますか？\n部屋番号も変わるので、参加者はQRを読み直します。", "やり直す"))) return;
+  localStorage.removeItem(SAVE_KEY); location.href = baseUrl() + (serverQuery() ? "?" + serverQuery().slice(1) : "");
 }
 
-function controls(list) {
-  const box = $("controls"); box.innerHTML = "";
-  list.forEach(([label, cls, fn]) => { const b = document.createElement("button"); b.textContent = label; if (cls) b.className = cls; b.addEventListener("click", fn); box.appendChild(b); });
-}
 function hostActions() {
   const last = H.qi + 1 >= H.order.length;
   switch (H.phase) {
-    case "question": return [["締め切る", "red", closeQ]];
-    case "closed": return [["採点を確認", "ghost", openGradeLayer], ["正解発表", "", reveal]];
-    case "reveal": return [["採点を直す", "ghost", openGradeLayer], ["順位を見る", "", showRanking]];
-    case "ranking": return [["ロビー", "ghost", backToLobby], [last ? "最終結果へ" : "次の問題", "", nextQ]];
-    case "final": return [["ロビーへ", "ghost", backToLobby]];
+    case "question": return [["今すぐ締め切る", "red", closeQ]];
+    case "closed": return [["正解発表", "", reveal]];
+    case "reveal": return [["順位を見る", "", showRanking]];
+    case "ranking": return [[last ? "最終結果へ" : "次の問題", "", nextQ], ["ロビーへ戻る（中断）", "ghost", backToLobby]];
+    case "final": return [["ロビーへ戻る", "", backToLobby]];
   }
   return [];
 }
 
-// ---- 会場の画面の描画 ----
+// =====================================================================
+// 会場の画面（映すだけ。部屋の親から届いた内容をそのまま描く）
+// =====================================================================
+const V = { peer: null, conn: null, room: "", key: "", ansN: 0, timer: null, last: -1, on: false };
+function viewStart(room) {
+  audio(); keepAwake();
+  try { const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen; if (req) req.call(el).catch?.(() => {}); } catch (e) {}
+  V.on = true; V.room = room; H.code = room;
+  show("host-lobby"); $("roomCode").textContent = room; $("roomSmall").textContent = room;
+  $("joinQr").innerHTML = qrImg(joinUrl(room), 6);
+  $("lobbyMsg").textContent = "部屋につないでいます…";
+  V.peer = new Peer(undefined, peerOptions());
+  V.peer.on("open", viewConnect);
+  V.peer.on("error", (err) => { if (err.type === "peer-unavailable") { $("lobbyMsg").textContent = `部屋 ${room} が見つかりません。部屋を作ったスマホが開いているか確かめてください（自動でもう一度ためします）`; setTimeout(viewConnect, 4000); } });
+  V.peer.on("disconnected", () => { if (!V.peer.destroyed) setTimeout(() => { try { V.peer.reconnect(); } catch (e) {} }, 2000); });
+  clearInterval(V.timer);
+  V.timer = setInterval(() => {
+    if (H.phase !== "question") return;
+    const sec = Math.max(0, Math.ceil((H.deadline - Date.now()) / 1000));
+    const el = $("count"); if (el) { el.textContent = sec; el.classList.toggle("hurry", sec <= 5); }
+    if (sec !== V.last && sec <= 5 && sec > 0) sfx.tick();
+    V.last = sec;
+  }, 200);
+}
+function viewConnect() {
+  if (V.conn && V.conn.open) return;
+  const conn = V.peer.connect(ID_PREFIX + V.room, { reliable: true }); V.conn = conn;
+  conn.on("open", () => { $("lobbyMsg").textContent = ""; conn.send({ t: "view" }); });
+  conn.on("data", viewReceive);
+  conn.on("close", () => { if (V.conn !== conn) return; $("lobbyMsg").textContent = "部屋との接続が切れました。つなぎ直しています…"; setTimeout(viewConnect, 2000); });
+  setTimeout(() => { if (V.conn === conn && !conn.open) { try { conn.close(); } catch (e) {} V.conn = null; viewConnect(); } }, 8000);
+}
+function viewReceive(m) {
+  if (!m || m.t !== "view") return;
+  const s = m.s;
+  Object.assign(H, { code: s.code, members: s.members, phase: s.phase, order: s.order, qi: s.qi, answers: s.answers, manual: s.manual, roster: s.roster, scores: s.scores, mode: s.mode, teamN: s.teamN, limit: s.limit, qn: s.qn, auto: s.auto });
+  H.deadline = Date.now() + s.remainMs;
+  const key = `${s.phase}-${s.qi}`, same = key === V.key;
+  const ansN = s.qi >= 0 && s.answers[s.qi] ? Object.keys(s.answers[s.qi]).length : 0;
+  if (s.phase === "lobby") { show("host-lobby"); renderLobby(); }
+  else { show("host-game"); renderGame(same); }
+  if (V.key && !same) phaseFx(s.phase, s.qi);
+  else if (same && s.phase === "question" && ansN > V.ansN) sfx.in();
+  V.key = key; V.ansN = ansN;
+}
+function viewSnapshot() {
+  const m = {}; for (const [c, x] of Object.entries(H.members)) m[c] = { name: x.name, team: x.team, online: !!(H.conns.get(c) && H.conns.get(c).open) };
+  return { code: H.code, members: m, phase: H.phase, order: H.order, qi: H.qi, answers: H.answers, manual: H.manual, roster: H.roster, scores: H.scores, mode: H.mode, teamN: H.teamN, limit: H.limit, qn: H.qn, auto: H.auto, remainMs: H.phase === "question" ? Math.max(0, H.deadline - Date.now()) : 0 };
+}
+function sendView(conn) { if (conn.open) conn.send({ t: "view", s: viewSnapshot() }); }
+function sendViewAll() { if (!H.views.size) return; const s = viewSnapshot(); for (const c of H.views) if (c.open) c.send({ t: "view", s }); }
+
+function renderLobby() {
+  $("lobbyTeams").style.gridTemplateColumns = `repeat(${H.teamN <= 4 ? 1 : 2}, 1fr)`;
+  $("lobbyTeams").innerHTML = TT().map((t, i) => {
+    const mem = teamMembers(i);
+    return `<div class="tcard" style="${teamStyle(i)}"><span class="tn">${esc(t.name)}</span> <span class="cnt">${mem.length}人</span>
+      <div class="names">${mem.map(([, x]) => `<span class="${x.online ? "" : "off"}">${esc(x.name)}</span>`).join("、")}</div></div>`;
+  }).join("");
+  $("lobbyInfo").textContent = `全${H.qn}問・1問${H.limit}秒・採点は${H.mode === "rate" ? "チームの正解率" : "チームの多数派の答え"}。${H.auto ? "部屋を作った人のスマホ" : "司会のスマホ"}で「スタート」を押すと始まります。`;
+}
+
 function renderGame(soft) {
   if (H.phase === "lobby") return;
   const q = curQ();
   $("qNo").textContent = H.phase === "final" ? "最終結果" : `第${H.qi + 1}問 / 全${H.order.length}問`;
   const rosterN = Object.keys(H.roster[H.qi] || {}).length, ansN = Object.keys(H.answers[H.qi] || {}).length;
   $("answered").textContent = ["question", "closed"].includes(H.phase) ? `回答 ${ansN} / ${rosterN}人` : "";
-  controls(hostActions());
   const body = $("gBody");
   if (soft && H.phase === "question") { $("tstat") && ($("tstat").innerHTML = tstatAnswering()); return; }
-  if (soft && !["closed"].includes(H.phase)) return;
+  if (soft && ["ranking", "final"].includes(H.phase)) return;
   if (H.phase === "question" || H.phase === "closed") {
     body.innerHTML = qboxHtml(q, false) +
       `<div class="count ${H.phase === "closed" ? "off" : ""}" id="count">${Math.max(0, Math.ceil((H.deadline - Date.now()) / 1000))}</div>` +
       `<div class="tstat" id="tstat" style="--n:${H.teamN}">${tstatAnswering()}</div>`;
-    $("msg").textContent = H.phase === "question" ? "全員が答えると自動で締め切ります" : "締め切りました。「正解発表」で答えを出します";
+    $("msg").textContent = H.phase === "question" ? "スマホで答えてください。全員が答えると自動で締め切ります" : (H.auto ? "締め切りました。まもなく正解発表です" : "締め切りました。司会の合図で正解発表します");
   } else if (H.phase === "reveal") {
     const sc = teamScores(H.qi);
     body.innerHTML = qboxHtml(q, true) + (isChoice(q) ? "" : `<div class="answerbig">正解：${esc(correctText(q))}</div>`) +
@@ -608,7 +859,7 @@ function renderGame(soft) {
       <div class="rank">${list.slice().reverse().map((x, k) => `<div class="rk ${x.rank === 1 ? "top" : ""}" style="${teamStyle(x.t)};animation-delay:${(fin ? 0.7 : 0.15) * k}s">
         <span class="no">${x.rank}位</span><span class="nm">${esc(x.name)}</span>
         <span class="sc">${fmtPt(x.pt)}点${H.mode === "rate" ? `<small>平均正解率 ${done ? Math.round((x.pt / done) * 100) : 0}%</small>` : ""}</span></div>`).reverse().join("")}</div>`;
-    $("msg").textContent = fin ? "おつかれさまでした！" : "";
+    $("msg").textContent = fin ? "おつかれさまでした！" : (H.auto ? "まもなく次の問題です" : "");
   }
 }
 function qboxHtml(q, showAns) {
@@ -637,30 +888,15 @@ function gradeGroups(i) {
   }
   return [...g.values()].sort((a, b) => b.who.length - a.who.length);
 }
-function gradeHtml(i) {
-  const gs = gradeGroups(i);
-  if (!gs.length) return `<div class="sub">まだ回答がありません</div>`;
-  return gs.map((e) => `<div class="gr ${e.ok ? "ok" : "ng"}"><div class="ans">${esc(e.label)} <span class="who">${e.who.length}人${e.ok !== e.auto ? "・手で変更" : ""}<br>${esc(e.who.join("、"))}</span></div>
-    <button class="okb ${e.ok ? "on" : ""}" data-k="${esc(e.key)}" data-v="1">⭕ 正解</button><button class="ngb ${e.ok ? "" : "on"}" data-k="${esc(e.key)}" data-v="0">❌</button></div>`).join("");
-}
 function setManual(i, key, ok) {
   if (!(i >= 0 && H.manual[i])) return;
   H.manual[i][key] = !!ok;
   if (H.scores[i]) H.scores[i] = teamScores(i).map((s) => s.pt);
-  save(); sendAdminAll();
-  if ($("gradeLayer").classList.contains("show")) openGradeLayer();
-  if (i === H.qi && H.phase === "reveal") { renderGame(); broadcast(); }
-}
-function openGradeLayer() {
-  const L = $("gradeLayer"); L.classList.add("show");
-  L.innerHTML = `<h2>第${H.qi + 1}問の採点</h2><div class="sub">⚠️ この画面は大画面に映っています。答えと名前が見えてもよいときだけ使ってください（運営画面のスマホでも同じ操作ができます）</div>
-    <div class="grade">${gradeHtml(H.qi)}</div><button id="btnGradeClose">閉じる</button>`;
-  L.querySelectorAll(".gr button").forEach((b) => b.addEventListener("click", () => setManual(H.qi, b.dataset.k, b.dataset.v === "1")));
-  $("btnGradeClose").addEventListener("click", () => L.classList.remove("show"));
+  save(); renderHub(); broadcast();
 }
 
-// ---- スマホへ送る ----
-function broadcast() { for (const cid of H.conns.keys()) sendState(cid); sendAdminAll(); }
+// ---- 参加者と会場の画面へ送る ----
+function broadcast() { for (const cid of H.conns.keys()) sendState(cid); sendViewAll(); }
 function sendState(cid) {
   const conn = H.conns.get(cid), m = H.members[cid];
   if (!conn || !conn.open || !m) return;
@@ -668,35 +904,47 @@ function sendState(cid) {
   const q = H.qi >= 0 ? curQ() : null;
   const showQ = q && ["question", "closed", "reveal"].includes(H.phase);
   const a = H.qi >= 0 && H.answers[H.qi] ? H.answers[H.qi][cid] : null;
-  const st = { t: "state", n: H.teamN, phase: H.phase, name: m.name, team: m.team, qi: H.qi, total: H.order.length };
+  const st = { t: "state", n: H.teamN, phase: H.phase, name: m.name, team: m.team, qi: H.qi, total: H.order.length, key: stepKey(), auto: H.auto, autoMs: H.autoAt ? Math.max(0, H.autoAt - Date.now()) : 0, hub: !!conn.local };
   if (showQ) Object.assign(st, { q: q.q, img: q.img || "", c: isChoice(q) ? q.c : null, my: a ? a.v : null, remainMs: H.phase === "question" ? Math.max(0, H.deadline - Date.now()) : 0 });
+  if (H.phase === "question") Object.assign(st, { ansN: Object.keys(H.answers[H.qi]).length, rosterN: Object.keys(H.roster[H.qi]).length });
   if (H.phase === "reveal") { const ts = teamScores(H.qi)[m.team]; Object.assign(st, { correct: correctText(q), myOk: a ? judged(H.qi, cid) : false, answered: !!a, team: m.team, tOk: ts.ok, tN: ts.n, tPt: H.mode === "rate" ? `+${fmtPt(ts.pt)}点` : ts.pt ? "+1点" : ts.note === "意見が割れた" ? "意見が割れて0点" : "0点" }); }
   if (H.phase === "ranking" || H.phase === "final") { const r = ranking().find((x) => x.t === m.team); st.rank = r.rank; st.pt = fmtPt(r.pt); st.ranks = ranking().map((x) => ({ t: x.t, name: x.name, rank: x.rank, pt: fmtPt(x.pt) })); }
   conn.send(st);
 }
 
-// ---- 運営画面へ送る ----
-function adminData() {
+// ---- 司会の画面（部屋の親のスマホ・司会をするとき） ----
+function renderAdmin() {
   const i = H.qi, q = i >= 0 ? curQ() : null;
-  const members = Object.entries(H.members).map(([cid, x]) => ({ cid, name: x.name, team: x.team, online: !!(H.conns.get(cid) && H.conns.get(cid).open), ans: q && H.answers[i] && H.answers[i][cid] ? answerLabel(q, H.answers[i][cid].v) : "", ok: q && H.answers[i] && H.answers[i][cid] ? judged(i, cid) : null }));
-  return {
-    t: "admin", phase: H.phase, qi: i, total: H.order.length || H.qn || QUESTIONS.length, mode: H.mode,
-    q: q ? { q: q.q, c: isChoice(q) ? q.c : null, correct: correctText(q) } : null,
-    groups: q && H.answers[i] ? gradeGroups(i) : [], members, teams: TT(),
-    actions: hostActions().map(([label, cls]) => ({ label, cls })).filter((x) => !/採点/.test(x.label)),
-    rank: ranking(), done: H.scores.filter(Boolean).length,
-  };
-}
-function sendAdmin(conn) { if (conn.open) conn.send(adminData()); }
-function sendAdminAll() { if (!H.admins.size) return; const d = adminData(); for (const c of H.admins) if (c.open) c.send(d); }
-function adminAction(t, m) {
-  if (t === "grade") { setManual(H.qi, String(m.key), !!m.ok); return; }
-  if (t === "act") {
-    const act = hostActions().find(([label]) => label === m.label);
-    if (act) { act[2](); sendAdminAll(); }
-    return;
+  const ph = { question: "答えを集めています", closed: "締め切りました", reveal: "正解発表中", ranking: "順位発表中", final: "最終結果" }[H.phase] || "";
+  const guide = {
+    question: "全員が答えるか時間切れで、自動で締め切ります。",
+    closed: "下の採点を確かめてから「正解発表」を押してください。記述式で、正解なのに❌になっている答えは⭕に直せます。",
+    reveal: "「順位を見る」で、ここまでの合計の順位を出します。",
+    ranking: H.qi + 1 >= H.order.length ? "「最終結果へ」で最後の発表です。" : "「次の問題」で次へ進みます。",
+    final: "おつかれさまでした。もう一度遊ぶときは「ロビーへ戻る」を押します。",
+  }[H.phase] || "";
+  $("aStatus").innerHTML = `${i >= 0 && H.phase !== "final" ? `第${i + 1}問 / 全${H.order.length}問　` : ""}${ph}${H.phase === "question" ? `　<span id="aCount"></span>` : ""}`;
+  $("aGuide").textContent = guide;
+  $("aControls").innerHTML = "";
+  hostActions().forEach(([label, cls, fn]) => { const b = document.createElement("button"); b.textContent = label; if (cls) b.className = cls; b.addEventListener("click", fn); $("aControls").appendChild(b); });
+  if (H.phase === "question") {
+    const ansN = Object.keys(H.answers[i]).length, rosterN = Object.keys(H.roster[i]).length;
+    $("aStatus").innerHTML += `<div class="note">回答 ${ansN} / ${rosterN}人</div>`;
   }
-  if (t === "csv") { const conn = [...H.admins].find((c) => c.open); if (conn) conn.send({ t: "csv", text: csvText() }); }
+  $("aQuestion").innerHTML = q && H.phase !== "final" ? `<h3>問題</h3><div style="font-size:17px;font-weight:bold">${esc(q.q)}</div>${isChoice(q) ? `<div class="note">${q.c.map((c, k) => `${KANA[k]}. ${esc(c)}`).join("　")}</div>` : ""}<div style="color:var(--ok)">正解：${esc(correctText(q))}</div>` : `<h3>問題</h3><p class="note">${H.phase === "final" ? "全部の問題が終わりました" : "まだ始まっていません"}</p>`;
+  const gs = q && H.answers[i] ? gradeGroups(i) : [];
+  $("aGrade").innerHTML = gs.length ? gs.map((e) => `<div class="gr ${e.ok ? "ok" : "ng"}"><div class="ans">${esc(e.label)} <span class="who">${e.who.length}人${e.ok !== e.auto ? "・手で変更" : ""}<br>${esc(e.who.join("、"))}</span></div>
+    <button class="okb ${e.ok ? "on" : ""}" data-k="${esc(e.key)}" data-v="1">⭕</button><button class="ngb ${e.ok ? "" : "on"}" data-k="${esc(e.key)}" data-v="0">❌</button></div>`).join("") : `<p class="note">回答はまだありません</p>`;
+  $("aGrade").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => setManual(H.qi, b.dataset.k, b.dataset.v === "1")));
+  const done = H.scores.filter(Boolean).length;
+  $("aScore").innerHTML = `<table class="atable"><tr><th>順位</th><th>チーム</th><th>合計点</th></tr>${ranking().map((x) => `<tr><td>${x.rank}位</td><td style="color:${TEAMS[x.t].color};font-weight:bold">${esc(x.name)}</td><td>${fmtPt(x.pt)}点${H.mode === "rate" && done ? `（平均 ${Math.round((x.pt / done) * 100)}%）` : ""}</td></tr>`).join("")}</table>`;
+  $("aMembers").innerHTML = TT().map((tm, t) => {
+    const mem = teamMembers(t);
+    return `<div style="margin-bottom:8px"><b style="color:${tm.color}">${esc(tm.name)}</b>（${mem.length}人）<table class="atable">${mem.map(([cid, x]) => {
+      const on = !!(H.conns.get(cid) && H.conns.get(cid).open), a = q && H.answers[i] ? H.answers[i][cid] : null, ok = a ? judged(i, cid) : null;
+      return `<tr><td>${on ? "🟢" : "⚪"} ${esc(x.name)}</td><td class="${ok === true ? "okc" : ok === false ? "ngc" : ""}">${a ? esc(answerLabel(q, a.v)) : ""}${ok === true ? " ⭕" : ok === false ? " ❌" : ""}</td></tr>`;
+    }).join("")}</table></div>`;
+  }).join("");
 }
 
 // ---- 回答の記録（CSV） ----
@@ -719,53 +967,13 @@ function downloadCsv(text) {
 }
 
 // =====================================================================
-// 運営画面（スマホ・PC）
+// スマホ（回答者）。部屋の親が自分も答えるときは、同じ端末の中で直接やりとりする
 // =====================================================================
-const A = { peer: null, conn: null, room: "", key: "", d: null };
-function adminStart(room, key) {
-  A.room = room; A.key = key; show("admin");
-  A.peer = new Peer(undefined, peerOptions());
-  A.peer.on("open", adminConnect);
-  A.peer.on("error", (err) => { if (err.type === "peer-unavailable") { $("aStatus").textContent = `部屋 ${room} が見つかりません。会場の画面が開いているか確かめてください`; setTimeout(adminConnect, 4000); } });
-  A.peer.on("disconnected", () => { if (!A.peer.destroyed) setTimeout(() => { try { A.peer.reconnect(); } catch (e) {} }, 2000); });
-}
-function adminConnect() {
-  if (A.conn && A.conn.open) return;
-  const conn = A.peer.connect(ID_PREFIX + A.room, { reliable: true }); A.conn = conn;
-  conn.on("open", () => { $("aStatus").textContent = "つながりました"; conn.send({ t: "admin", key: A.key }); });
-  conn.on("data", (m) => {
-    if (m.t === "denied") $("aStatus").textContent = "運営用のQRコードを読み直してください";
-    else if (m.t === "admin") { A.d = m; renderAdmin(); }
-    else if (m.t === "csv") downloadCsv(m.text);
-  });
-  conn.on("close", () => { if (A.conn !== conn) return; $("aStatus").textContent = "接続が切れました。つなぎ直しています…"; setTimeout(adminConnect, 2000); });
-}
-function renderAdmin() {
-  const d = A.d;
-  const ph = { lobby: "ロビー（参加受付中）", question: "回答受付中", closed: "締め切り（採点の確認）", reveal: "正解発表中", ranking: "順位発表中", final: "最終結果" }[d.phase];
-  $("aStatus").textContent = `${d.qi >= 0 ? `第${d.qi + 1}問 / 全${d.total}問　` : ""}${ph}　採点：${d.mode === "rate" ? "正解率" : "多数派"}`;
-  $("aControls").innerHTML = "";
-  d.actions.forEach((x) => { const b = document.createElement("button"); b.textContent = x.label; if (x.cls) b.className = x.cls; b.onclick = () => A.conn.send({ t: "act", label: x.label }); $("aControls").appendChild(b); });
-  $("aQuestion").innerHTML = d.q ? `<h3>問題</h3><div style="font-size:17px;font-weight:bold">${esc(d.q.q)}</div>${d.q.c ? `<div class="sub" style="text-align:left">${d.q.c.map((c, k) => `${KANA[k]}. ${esc(c)}`).join("　")}</div>` : ""}<div style="color:var(--ok);margin-top:6px">正解：${esc(d.q.correct)}</div>` : `<h3>問題</h3><div class="sub">まだ始まっていません</div>`;
-  $("aGrade").innerHTML = d.groups.length ? d.groups.map((e) => `<div class="gr ${e.ok ? "ok" : "ng"}"><div class="ans">${esc(e.label)} <span class="who">${e.who.length}人${e.ok !== e.auto ? "・手で変更" : ""}<br>${esc(e.who.join("、"))}</span></div>
-    <button class="okb ${e.ok ? "on" : ""}" data-k="${esc(e.key)}" data-v="1">⭕</button><button class="ngb ${e.ok ? "" : "on"}" data-k="${esc(e.key)}" data-v="0">❌</button></div>`).join("") : `<div class="sub">回答はまだありません</div>`;
-  $("aGrade").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => A.conn.send({ t: "grade", key: b.dataset.k, ok: b.dataset.v === "1" })));
-  $("aScore").innerHTML = `<table class="atable"><tr><th>順位</th><th>チーム</th><th>合計点</th></tr>${d.rank.map((x) => `<tr><td>${x.rank}位</td><td style="color:${d.teams[x.t].color};font-weight:bold">${esc(x.name)}</td><td>${fmtPt(x.pt)}点${d.mode === "rate" && d.done ? `（平均 ${Math.round((x.pt / d.done) * 100)}%）` : ""}</td></tr>`).join("")}</table>`;
-  $("aMembers").innerHTML = d.teams.map((tm, t) => {
-    const mem = d.members.filter((m) => m.team === t);
-    return `<div style="margin-bottom:8px"><b style="color:${tm.color}">${esc(tm.name)}</b>（${mem.length}人）<table class="atable">${mem.map((m) => `<tr><td>${m.online ? "🟢" : "⚪"} ${esc(m.name)}</td><td class="${m.ok === true ? "okc" : m.ok === false ? "ngc" : ""}">${esc(m.ans)}${m.ok === true ? " ⭕" : m.ok === false ? " ❌" : ""}</td></tr>`).join("")}</table></div>`;
-  }).join("");
-}
-
-// =====================================================================
-// スマホ（回答者）
-// =====================================================================
-const P = { peer: null, conn: null, room: "", team: -1, cid: "", state: null, timer: null, pending: null, lastKey: "", joined: false };
+const P = { peer: null, conn: null, room: "", team: -1, cid: "", state: null, timer: null, pending: null, lastKey: "", joined: false, local: false };
 
 function playerStart(room, team) {
   P.room = room;
-  P.cid = localStorage.getItem("qg-cid") || Math.random().toString(36).slice(2) + Date.now().toString(36);
-  localStorage.setItem("qg-cid", P.cid);
+  P.cid = getCid();
   const saved = JSON.parse(localStorage.getItem("qg-me") || "null");
   $("pName").value = (saved && saved.name) || "";
   P.team = team >= 0 ? team : saved && saved.room === room ? saved.team : -1;
@@ -780,6 +988,15 @@ function playerStart(room, team) {
   P.peer.on("disconnected", () => { netDown(true); if (!P.peer.destroyed) setTimeout(() => { try { P.peer.reconnect(); } catch (e) {} }, 2000); });
   P.peer.on("open", () => netDown(false));
 }
+function localPlayerStart() {
+  P.local = true; P.room = H.code; P.cid = getCid();
+  const saved = JSON.parse(localStorage.getItem("qg-me") || "null");
+  if (saved && saved.name) $("hName").value = saved.name;
+  const hubSide = { open: true, local: true, send: (m) => setTimeout(() => playerReceive(JSON.parse(JSON.stringify(m))), 0), close() {} };
+  H.localConn = hubSide;
+  P.conn = { open: true, send: (m) => setTimeout(() => hostReceive(hubSide, JSON.parse(JSON.stringify(m))), 0) };
+  P.conn.send({ t: "hello", cid: P.cid });
+}
 function netDown(on) { $("net").classList.toggle("show", on); }
 
 function renderJoin() {
@@ -792,7 +1009,7 @@ function renderJoin() {
 
 function connectToHost() {
   if (P.conn && P.conn.open) return;
-  $("pJoinMsg").textContent = "会場の画面につないでいます…";
+  $("pJoinMsg").textContent = "部屋につないでいます…";
   const conn = P.peer.connect(ID_PREFIX + P.room, { reliable: true });
   P.conn = conn;
   conn.on("open", () => {
@@ -807,8 +1024,8 @@ function connectToHost() {
 }
 function sendJoin() {
   const name = $("pName").value.trim().slice(0, 10);
-  if (!name) { $("pJoinMsg").textContent = "なまえを入れてください"; $("pName").focus(); return; }
   if (P.team < 0) { $("pJoinMsg").textContent = "チームを選んでください"; return; }
+  if (!name) { $("pJoinMsg").textContent = "なまえを入れてください"; $("pName").focus(); return; }
   localStorage.setItem("qg-me", JSON.stringify({ room: P.room, team: P.team, name }));
   P.joined = true; P.changing = false;
   if (P.conn && P.conn.open) P.conn.send({ t: "join", cid: P.cid, team: P.team, name });
@@ -816,13 +1033,15 @@ function sendJoin() {
 }
 function playerReceive(m) {
   if (!m || typeof m !== "object") return;
-  if (m.t === "note") { alert(m.text); return; }
+  if (m.t === "note") { uiAlert(m.text); return; }
+  if (P.local && (m.t === "lobby" || m.t === "repick")) { renderHubLobby(); if (m.t === "repick") hubMsg("チームの数が変わりました。あなたのチームを選び直してください"); return; }
   if (m.t === "lobby") { P.n = m.n; if ($("p-join").classList.contains("active")) renderJoin(); return; }
   if (m.t === "repick") { P.n = m.n; P.team = -1; P.joined = false; P.changing = true; P.state = null; renderJoin(); show("p-join"); $("pJoinMsg").textContent = "チームの数が変わりました。チームを選び直してください"; return; }
   if (m.t === "state") {
     P.state = m; P.team = m.team; P.n = m.n;
     localStorage.setItem("qg-me", JSON.stringify({ room: P.room, team: m.team, name: m.name }));
     if (P.pending && (m.phase !== "question" || m.qi !== P.pending.qi || m.my !== null)) P.pending = null;
+    if (P.local && m.phase === "lobby") { if (!$("h-lobby").classList.contains("active")) show("h-lobby"); renderHubLobby(); return; }
     if (!P.changing) renderPlay();
   }
 }
@@ -831,23 +1050,38 @@ function sendAnswer(v) {
   P.pending = { t: "ans", qi: s.qi, v };
   if (P.conn && P.conn.open) P.conn.send(P.pending);
 }
+function sendNext() { const s = P.state; if (s && P.conn && P.conn.open) P.conn.send({ t: "next", key: s.key }); }
+
+// 司会なしのときの「次へ」と、自動で進むまでの残り秒
+function nextHtml(s) {
+  if (!s.auto) return `<div class="sub">${s.phase === "ranking" ? "次の問題を待っています…" : "司会の合図を待っています…"}</div>`;
+  return `<div class="autoline" id="pAuto"></div><button id="btnNext">次へ</button>`;
+}
+function bindNext(s) {
+  const b = $("btnNext"); if (!b) return;
+  b.addEventListener("click", () => { b.disabled = true; sendNext(); });
+  const end = Date.now() + (s.autoMs || 0);
+  const tick = () => { const el = $("pAuto"); if (!el) return; const sec = Math.max(0, Math.ceil((end - Date.now()) / 1000)); el.textContent = `あと${sec}秒で自動で進みます。待たずに進むなら「次へ」`; };
+  tick(); P.timer = setInterval(tick, 250);
+}
 
 function renderPlay() {
   const s = P.state;
   show("p-play");
   $("pTeamBadge").textContent = "チーム " + teamName(s.team); $("pTeamBadge").setAttribute("style", teamStyle(s.team));
   $("pNameShow").textContent = s.name;
-  $("btnChangeTeam").style.display = s.phase === "lobby" ? "" : "none";
-  clearInterval(P.timer);
+  $("btnChangeTeam").style.display = s.phase === "lobby" && !P.local ? "" : "none";
+  $("btnPMenu").style.display = P.local ? "" : "none";
   const body = $("pBody");
   const key = `${s.phase}-${s.qi}`;
-  if (s.phase === "question" && P.lastKey === key && document.activeElement && document.activeElement.id === "pText") { updateSent(s); return; }
+  if (s.phase === "question" && P.lastKey === key) { updateSent(s); updateAnsN(s); return; }
+  clearInterval(P.timer);
   if (P.lastKey !== key && s.phase === "question" && navigator.vibrate) navigator.vibrate(80);
   P.lastKey = key;
   if (s.phase === "lobby") {
-    body.innerHTML = `<div class="msg">参加できました！<br>会場の画面でスタートするのを待ってください</div>`;
+    body.innerHTML = `<div class="msg">参加できました！</div><div class="sub">スタートを待ってください。<br>問題はこのスマホに出ます。</div>`;
   } else if (s.phase === "question") {
-    const qh = `<div class="pq">第${s.qi + 1}問　${esc(s.q)}${s.img ? `<img src="${esc(s.img)}" alt="">` : ""}</div><div class="pcount" id="pCount"></div>`;
+    const qh = `<div class="pq">第${s.qi + 1}問 / 全${s.total}問<br>${esc(s.q)}${s.img ? `<img src="${esc(s.img)}" alt="">` : ""}</div><div class="pcount" id="pCount"></div><div class="autoline" id="pAnsN"></div>`;
     if (s.c) {
       body.innerHTML = qh + `<div class="pchoices">${s.c.map((c, k) => `<button data-k="${k}" class="${s.my === k ? "sel" : ""}"><span class="k">${KANA[k]}</span><span>${esc(c)}</span></button>`).join("")}</div><div id="pSent"></div>`;
       body.querySelectorAll(".pchoices button").forEach((b) => b.addEventListener("click", () => {
@@ -861,22 +1095,27 @@ function renderPlay() {
       $("btnSend").addEventListener("click", send);
       $("pText").addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
     }
-    updateSent(s);
+    updateSent(s); updateAnsN(s);
     const end = Date.now() + s.remainMs;
     const tick = () => { const el = $("pCount"); if (!el) return; const sec = Math.max(0, Math.ceil((end - Date.now()) / 1000)); el.textContent = sec; el.classList.toggle("hurry", sec <= 5); };
     tick(); P.timer = setInterval(tick, 250);
   } else if (s.phase === "closed") {
     body.innerHTML = `<div class="pq">第${s.qi + 1}問　${esc(s.q)}</div><div class="msg">締め切りました</div>
-      <div class="sent">${s.my === null || s.my === undefined ? "（答えは届いていません）" : "あなたの答え：" + esc(s.c ? `${KANA[s.my]}. ${s.c[s.my]}` : s.my)}</div><div class="sub">正解発表を待っています…</div>`;
+      <div class="sent">${s.my === null || s.my === undefined ? "（答えは届いていません）" : "あなたの答え：" + esc(s.c ? `${KANA[s.my]}. ${s.c[s.my]}` : s.my)}</div>` + nextHtml(s);
+    bindNext(s);
   } else if (s.phase === "reveal") {
     body.innerHTML = `<div class="presult" style="color:${s.myOk ? "var(--ok)" : "var(--ng)"}">${s.answered ? (s.myOk ? "⭕ 正解！" : "❌ 不正解") : "無回答"}</div>
       <div class="msg">正解：${esc(s.correct)}</div>
-      <div class="pq" style="text-align:center;${teamStyle(s.team)};border-left:8px solid var(--tc)">チーム ${esc(teamName(s.team))}<br><span style="font-size:30px">${s.tOk} / ${s.tN}人 正解</span><br><span style="color:var(--gold)">${esc(s.tPt)}</span></div>`;
+      <div class="pq" style="text-align:center;${teamStyle(s.team)};border-left:8px solid var(--tc)">チーム ${esc(teamName(s.team))}<br><span style="font-size:30px">${s.tOk} / ${s.tN}人 正解</span><br><span style="color:var(--gold)">${esc(s.tPt)}</span></div>` + nextHtml(s);
+    bindNext(s);
     if (navigator.vibrate) navigator.vibrate(s.myOk ? 100 : [200, 80, 200]);
   } else if (s.phase === "ranking" || s.phase === "final") {
-    body.innerHTML = `<div class="presult" style="font-size:30px">${s.phase === "final" ? "🎉 おつかれさま！" : ""}</div><div class="msg">チーム ${esc(teamName(s.team))} は<br><span style="font-size:44px;color:var(--gold)">${s.rank}位</span><br>${s.pt}点</div>
-      <div class="prank">${(s.ranks || []).map((x) => `<div class="${x.t === s.team ? "me" : ""}" style="${teamStyle(x.t)}"><span>${x.rank}位</span><span>${esc(x.name)}</span><span>${x.pt}点</span></div>`).join("")}</div>
-      <div class="sub">${s.phase === "final" ? "" : "次の問題を待っています…"}</div>`;
+    const fin = s.phase === "final";
+    body.innerHTML = `<div class="presult" style="font-size:30px">${fin ? "🎉 おつかれさま！" : `第${s.qi + 1}問までの順位`}</div><div class="msg">チーム ${esc(teamName(s.team))} は<br><span style="font-size:44px;color:var(--gold)">${s.rank}位</span><br>${s.pt}点</div>
+      <div class="prank">${(s.ranks || []).map((x) => `<div class="${x.t === s.team ? "me" : ""}" style="${teamStyle(x.t)}"><span>${x.rank}位</span><span>${esc(x.name)}</span><span>${x.pt}点</span></div>`).join("")}</div>` +
+      (fin ? (P.local ? `<button id="btnPLobby">ロビーへ戻る（もう一度遊ぶ）</button>` : "") : nextHtml(s));
+    if (fin && P.local) $("btnPLobby").addEventListener("click", backToLobby);
+    else bindNext(s);
   }
 }
 function updateSent(s) {
@@ -884,45 +1123,70 @@ function updateSent(s) {
   if (s.my === null || s.my === undefined) { el.innerHTML = `<div class="sub">${s.c ? "答えを選んでください" : "答えを入れて「送信」を押してください"}</div>`; return; }
   el.innerHTML = `<div class="sent">✅ 送信しました：${esc(s.c ? `${KANA[s.my]}. ${s.c[s.my]}` : s.my)}</div><div class="sub">締め切りまでは変えられます</div>`;
 }
+function updateAnsN(s) { const el = $("pAnsN"); if (el && s.rosterN) el.textContent = `答えた人 ${s.ansN} / ${s.rosterN}人`; }
+
+// 部屋の親が自分も答えるときのメニュー
+async function hubMenu() {
+  const items = [["参加用のQRを出す", "qr", "ghost"]];
+  if (H.phase === "question") items.push(["今すぐ締め切る", "close", "ghost"]);
+  if (H.phase !== "lobby") items.push(["ロビーへ戻る（中断）", "lobby", "ghost"]);
+  items.push(["回答の記録（CSV）", "csv", "ghost"], ["閉じる", "", ""]);
+  const v = await uiDialog("メニュー（部屋を作った人だけに出ます）", items);
+  if (v === "qr") showQr(H.code);
+  else if (v === "close") closeQ();
+  else if (v === "lobby") { if (await uiConfirm("ゲームを中断してロビーへ戻りますか？\nロビーの「続きから再開」で続きができます。", "戻る")) backToLobby(); }
+  else if (v === "csv") downloadCsv(csvText());
+}
 
 // =====================================================================
 // 起動
 // =====================================================================
-$("btnMakeRoom").addEventListener("click", hostStart);
-$("btnJoinRoom").addEventListener("click", () => { const r = $("homeRoom").value.trim(); if (/^\d{4}$/.test(r)) location.search = `?room=${r}${serverQuery()}`; });
+// 前に作った部屋が残っていれば、続きか新しく作るかを聞く（続きは、その部屋の司会あり・なしのまま）
+async function makeRoom(role) {
+  audio();
+  const s = loadSaved();
+  if (s) {
+    const v = await uiDialog(`前に作った部屋（部屋番号 ${esc(s.code)}）が残っています。続きをしますか？`, [["新しく作る", "new", "ghost"], ["続きから", "resume"]]);
+    if (v === "resume") { hostStart(s); return; }
+  }
+  localStorage.removeItem(SAVE_KEY); hostStart({ role });
+}
+$("btnRoleMc").addEventListener("click", () => makeRoom("mc"));
+$("btnRolePlayer").addEventListener("click", () => makeRoom("player"));
+$("btnJoinRoom").addEventListener("click", () => { const r = $("homeRoom").value.trim(); if (/^\d{4}$/.test(r)) location.search = `?room=${r}${serverQuery()}`; else $("homeMsg").textContent = "部屋番号は4けたの数字です"; });
+$("btnViewRoom").addEventListener("click", () => { const r = $("viewRoom").value.trim(); if (/^\d{4}$/.test(r)) viewStart(r); else $("homeMsg").textContent = "部屋番号は4けたの数字です"; });
 $("btnStart").addEventListener("click", startGame);
 $("btnReset").addEventListener("click", resetAll);
-$("btnAdminLink").addEventListener("click", async () => {
-  const url = `${baseUrl()}?room=${H.code}&admin=${H.key}${serverQuery()}`;
-  try { await navigator.clipboard.writeText(url); $("lobbyMsg").textContent = "運営用のリンクをコピーしました。司会の人にだけ送ってください"; }
-  catch (e) { prompt("運営用のリンク（司会の人にだけ送る）", url); }
+$("btnHubJoin").addEventListener("click", hubJoin);
+$("hName").addEventListener("keydown", (e) => { if (e.key === "Enter") hubJoin(); });
+$("btnCopyJoin").addEventListener("click", async () => {
+  const url = joinUrl(H.code);
+  try { await navigator.clipboard.writeText(url); hubMsg("参加用のリンクをコピーしました"); }
+  catch (e) { uiDialog(`参加用のリンク<br><input type="text" readonly value="${esc(url)}" style="width:100%;font-size:14px;padding:8px" onclick="this.select()">`, [["閉じる", true]]); }
 });
-$("btnCsvL").addEventListener("click", () => downloadCsv(csvText()));
-$("btnCsvA").addEventListener("click", () => A.conn && A.conn.open && A.conn.send({ t: "csv" }));
+$("btnCsvA").addEventListener("click", () => downloadCsv(csvText()));
+$("btnAQr").addEventListener("click", () => showQr(H.code));
+$("btnPQr").addEventListener("click", () => showQr(P.room));
+$("btnPMenu").addEventListener("click", hubMenu);
 $("btnJoin").addEventListener("click", sendJoin);
 $("pName").addEventListener("keydown", (e) => { if (e.key === "Enter") sendJoin(); });
 $("btnChangeTeam").addEventListener("click", () => { P.changing = true; renderJoin(); show("p-join"); });
 $("pTeamSel").addEventListener("change", () => { P.team = Number($("pTeamSel").value); renderJoin(); });
-$("optMode").addEventListener("change", () => { H.mode = $("optMode").value; save(); sendAdminAll(); });
+$("optMode").addEventListener("change", () => { H.mode = $("optMode").value; showModeNote(); save(); sendViewAll(); });
 $("optTeams").addEventListener("change", () => {
   H.teamN = Number($("optTeams").value);
   // 減らしたチームにいた人は、スマホでチームを選び直してもらう
   for (const x of Object.values(H.members)) if (x.team >= H.teamN) x.team = -1;
-  save(); renderLobby(); broadcast();
+  save(); renderHubLobby(); broadcast();
 });
-$("optLimit").addEventListener("change", () => { H.limit = Number($("optLimit").value); save(); });
-$("optQn").addEventListener("change", () => { H.qn = Number($("optQn").value) || 0; save(); });
-$("btnFull").addEventListener("click", () => {
-  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
-  if (req) req.call(el); else alert("この端末では全画面ボタンが使えません。共有ボタン→「ホーム画面に追加」から開くと全画面になります。");
-});
+$("optLimit").addEventListener("change", () => { H.limit = Number($("optLimit").value); save(); sendViewAll(); });
+$("optQn").addEventListener("input", () => { if (checkQn()) { H.qn = qnValue(); save(); sendViewAll(); } });
 
 const room = params.get("room");
 if (room && /^\d{4}$/.test(room)) {
-  if (params.get("admin")) adminStart(room, params.get("admin"));
+  if (params.get("view") === "1") show("home"), $("viewRoom").value = room, $("homeMsg").textContent = "「映す」を押すと、この画面に映ります";
   else playerStart(room, Number(params.get("team") || 0) - 1);
-} else if (params.get("host") === "1") hostStart();
-else show("home");
+} else show("home");
 </script>
 </body>
 </html>

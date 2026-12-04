@@ -39,7 +39,7 @@
   .msg { font-size: 3.6vmin; font-weight: bold; min-height: 4.5vmin; text-align: center; }
   input[type=text] { font: inherit; border-radius: 2vmin; border: .5vmin solid var(--accent); text-align: center; -webkit-user-select: text; user-select: text; }
 
-  /* ロビー（iPad） */
+  /* ロビー（会場の画面） */
   .lobby { display: flex; gap: 5vmin; align-items: center; justify-content: center; width: 100%; }
   .qr { background: #fff; padding: 2vmin; border-radius: 2vmin; line-height: 0; }
   .qr img { width: 34vmin; height: 34vmin; image-rendering: pixelated; }
@@ -53,7 +53,7 @@
   .seat.on { border-color: var(--ok); }
   .seat.off .who { color: var(--muted); }
 
-  /* 出題（iPad）：上＝ルールと進み具合、中央＝お題と[1]〜[5]、下＝5連パネル */
+  /* 出題（会場の画面）：上＝ルールと進み具合、中央＝お題と[1]〜[5]、下＝5連パネル */
   #host-game { justify-content: space-between; padding-top: 2vh; padding-bottom: 2vh; gap: 1.6vh; }
   .topbar { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 2.6vmin; color: var(--muted); }
   .topbar b { color: var(--text); }
@@ -125,7 +125,12 @@
   .pboxes span.me { border-color: var(--accent); background: var(--accent); color: #14213d; }
   .pcount { font-size: 12vw; font-weight: 900; font-variant-numeric: tabular-nums; }
   .pcount.hurry { color: var(--ng); }
-  #pChar { font-size: 22vw !important; width: 40vw !important; height: 40vw; padding: 0 !important; }
+  /* 受け持ちの文字の入力欄。1つなら大きく、多いときは並べて小さく */
+  .pcs { display: flex; flex-wrap: wrap; justify-content: center; gap: 2vw; }
+  .pcs label { display: flex; flex-direction: column; align-items: center; gap: 1vw; font-size: 3.5vw; color: var(--muted); }
+  .p-screen .pcs input.pc { font-size: 22vw !important; width: 40vw !important; height: 40vw; padding: 0 !important; }
+  .p-screen .pcs.n2 input.pc { font-size: 15vw !important; width: 30vw !important; height: 30vw; }
+  .p-screen .pcs.many input.pc { font-size: 9vw !important; width: 16vw !important; height: 16vw; }
   .presult { font-size: 15vw; font-weight: 900; }
 
   /* 不正解・クリアの重ね表示 */
@@ -196,22 +201,17 @@
   /* スマホの5マスもパネル風に */
   .pboxes span { border: none; background: radial-gradient(circle at 35% 28%, #3a6ee8, #0b1f66 72%); color: #fff; box-shadow: inset 0 0 0 .8vw #f5c542; }
   .pboxes span.me { background: #ffd54a; color: #0b1f66; box-shadow: inset 0 0 0 .8vw #fff; }
+  /* 会場の画面が無いときのため、開けたパネルの文字をスマホにも出す */
+  .pboxes span.ok { background: linear-gradient(#3a7bff, #1238a8); color: #fff; }
+  .pboxes span.ng { background: linear-gradient(#ff4d4d, #a81414); color: #fff; }
+  .pboxes span.me.ok, .pboxes span.me.ng { box-shadow: inset 0 0 0 .8vw #ffd54a; }
+  .pnames { display: flex; gap: 2vw; font-size: 3vw; color: var(--muted); }
+  .pnames span { width: 12vw; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
 </head>
 <body>
 
-<!-- ===== 入口 ===== -->
-<section id="home" class="screen">
-  <h1>5文字完成クイズ</h1>
-  <p class="sub">5人がスマホで1文字ずつ答えを送り、5文字の答えを完成させよう。<br>1文字でも違ったら不正解！</p>
-  <button id="btnMakeRoom">この端末を会場の画面にする（iPad）</button>
-  <div class="row">
-    <input type="text" id="homeRoom" inputmode="numeric" maxlength="4" placeholder="部屋番号" style="font-size:4vmin;width:28vmin;padding:1.5vmin">
-    <button class="ghost" id="btnJoinRoom">スマホで参加する</button>
-  </div>
-</section>
-
-<!-- ===== iPad：ロビー ===== -->
+<!-- ===== 会場の画面：ロビー（映すだけ） ===== -->
 <section id="host-lobby" class="screen">
   <h2>5文字完成クイズ　回答者を待っています</h2>
   <div class="lobby">
@@ -224,26 +224,10 @@
     </div>
   </div>
   <div class="seats" id="lobbySeats"></div>
-  <div class="row">
-    <label class="opt">問題数
-      <select id="optCount"><option value="5">5問（約8分）</option><option value="8">8問（約12分）</option><option value="10" selected>10問（約15分）</option></select>
-    </label>
-    <label class="opt">制限時間
-      <select id="optTime"><option value="20">20秒</option><option value="30" selected>30秒</option><option value="45">45秒</option><option value="60">60秒</option></select>
-    </label>
-    <label class="opt">オープン
-      <select id="optOpen"><option value="all" selected>5人いっせいに</option><option value="one">1文字ずつ</option></select>
-    </label>
-    <button id="btnStart">スタート</button>
-  </div>
-  <div class="row"><span class="sub" id="poolInfo"></span><button class="ghost" id="btnResetUsed">出た問題の記録を消す</button></div>
-  <div class="row">
-    <button class="ghost" id="btnFull">全画面にする</button>
-    <button class="ghost" id="btnEdit">お題を編集</button>
-  </div>
+  <div class="sub">部屋を作った人のスマホで「スタート」を押すと始まります</div>
 </section>
 
-<!-- ===== iPad：出題 ===== -->
+<!-- ===== 会場の画面：出題（映すだけ） ===== -->
 <section id="host-game" class="screen">
   <div class="topbar">
     <div class="rule"><span class="tag">5人で5文字を完成させろ</span><span class="prog" id="prog"></span></div>
@@ -258,18 +242,14 @@
   <div class="boxes" id="boxes"></div>
 </section>
 
-<!-- ===== iPad：結果 ===== -->
+<!-- ===== 会場の画面：結果 ===== -->
 <section id="host-result" class="screen">
   <h1>結果</h1>
   <div class="score" id="finalScore"></div>
   <div class="history" id="history"></div>
-  <div class="row">
-    <button id="btnAgain">同じメンバーでもう一度</button>
-    <button class="ghost" id="btnLobby">参加画面へ</button>
-  </div>
 </section>
 
-<!-- ===== iPad：お題の編集 ===== -->
+<!-- ===== 部屋の親：お題の編集 ===== -->
 <section id="host-edit" class="screen">
   <p class="sub">1行に1問。「お題,こたえ」の形で書きます。こたえは5文字のひらがな・カタカナ。小さい「ゃ」「ッ」や「ー」も1文字と数えます。</p>
   <textarea id="editArea"></textarea>
@@ -284,7 +264,7 @@
 <!-- ===== スマホ：席えらび ===== -->
 <section id="p-join" class="screen p-screen">
   <h1>5文字完成クイズ</h1>
-  <div class="msg" id="pJoinMsg">会場の画面につないでいます…</div>
+  <div class="msg" id="pJoinMsg">部屋につないでいます…</div>
   <input type="text" id="pName" maxlength="10" placeholder="なまえ（ニックネーム）">
   <div class="sub">自分の番号をえらんでください（1番＝1文字目）</div>
   <div class="pseats" id="pSeats"></div>
@@ -294,6 +274,7 @@
 <section id="p-play" class="screen p-screen">
   <div class="myseat">あなたは <b id="pSeatNo"></b> 番　<span id="pNameShow"></span></div>
   <div class="pboxes" id="pBoxes"></div>
+  <div class="pnames" id="pNames"></div>
   <div id="pBody" style="display:flex;flex-direction:column;align-items:center;gap:3vh;width:100%"></div>
 </section>
 
@@ -302,6 +283,7 @@
 
 <script src="lib/peerjs.min.js"></script>
 <script src="lib/qrcode.js"></script>
+<script src="lib/room.js"></script>
 <script src="questions.js"></script>
 <script>
 // =====================================================================
@@ -381,7 +363,7 @@ function flashQuake() {
 // 完成した言葉を読み上げる（端末に日本語の声がなければ何もしない）
 function speak(text) {
   try {
-    if (!window.speechSynthesis) return;
+    if (!window.speechSynthesis || Room.mute()) return;
     const u = new SpeechSynthesisUtterance(text); u.lang = "ja-JP"; u.rate = 0.9;
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch (e) {}
@@ -391,6 +373,7 @@ function speak(text) {
 let ac = null;
 function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return ac; }
 function tone(freq, dur, type = "square", vol = 0.15, when = 0) {
+  if (Room.mute()) return; // 会場の画面がつながっていれば、部屋の親のスマホは鳴らさない
   const a = audio(), t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
@@ -406,12 +389,12 @@ const sfx = {
 };
 
 // =====================================================================
-// iPad（会場の画面）側
+// 部屋の親（進行と判定）。会場の画面も同じ関数で、届いた進行を再生する
 // =====================================================================
 const H = {
-  peer: null, code: "", seats: [],
+  code: "", seats: [],
   order: [], qi: 0, score: 0, log: [],
-  current: null, chars: [], answers: [], revealIdx: 0, openMode: "all",
+  current: null, chars: [], answers: [], owner: [0, 1, 2, 3, 4], revealIdx: 0, openMode: "all",
   phase: "lobby", timeLimit: 30, deadline: 0, timer: null, outcome: null,
 };
 for (let i = 0; i < SEATS; i++) H.seats.push({ name: "", cid: "", conn: null });
@@ -421,48 +404,17 @@ function loadQuestions() {
   return DEFAULT_QUESTIONS.slice();
 }
 
-function hostStart() {
-  audio();
-  H.code = sessionStorage.getItem("gb-room") || String(Math.floor(1000 + Math.random() * 9000));
-  openHostPeer();
-  show("host-lobby");
-  renderLobby();
-}
-
-function openHostPeer() {
-  $("lobbyMsg").textContent = "部屋を準備しています…";
-  const peer = new Peer(ID_PREFIX + H.code, peerOptions());
-  H.peer = peer;
-  peer.on("open", () => {
-    sessionStorage.setItem("gb-room", H.code);
-    const url = `${location.origin}${location.pathname}?room=${H.code}${serverQuery()}`;
-    $("roomCode").textContent = H.code;
-    $("roomSmall").textContent = H.code;
-    $("roomUrl").textContent = url;
-    const qr = qrcode(0, "M"); qr.addData(url); qr.make();
-    $("qr").innerHTML = qr.createImgTag(8, 0);
-    $("lobbyMsg").textContent = "";
-  });
-  peer.on("connection", (conn) => {
-    conn.on("data", (m) => hostReceive(conn, m));
-    conn.on("open", () => conn.send({ t: "lobby", seats: seatList() }));
-    conn.on("close", () => hostDrop(conn));
-    conn.on("error", () => hostDrop(conn));
-  });
-  peer.on("disconnected", () => { if (!peer.destroyed) setTimeout(() => peer.reconnect(), 2000); });
-  peer.on("error", (err) => {
-    if (err.type === "unavailable-id") {
-      // 同じ番号が使われていたら番号を変えて作り直す
-      peer.destroy(); sessionStorage.removeItem("gb-room");
-      H.code = String(Math.floor(1000 + Math.random() * 9000));
-      openHostPeer();
-    } else if (["network", "server-error", "socket-error", "socket-closed"].includes(err.type)) {
-      $("lobbyMsg").textContent = "通信サーバーにつながりません。ネット接続を確かめて再読み込みしてください";
-    }
-  });
-}
-
 function seatList() { return H.seats.map((s) => ({ name: s.name, taken: !!s.conn })); }
+
+// だれがどの文字を受け持つか。自分の番号は自分。空いている番号は、参加している人が番号の小さい順に受け持つ
+// （1番・2番の2人なら 1・2・1・2・1、1〜4番の4人なら5文字目は1番の人、1人なら全部その人）
+function assignOwners() {
+  const on = H.seats.map((s, i) => (s.conn ? i : -1)).filter((i) => i >= 0);
+  if (!on.length) return H.seats.map((_, i) => i);
+  let k = 0;
+  return H.seats.map((s, i) => (s.conn ? i : on[k++ % on.length]));
+}
+function slotsOf(seat) { return H.owner.map((o, k) => (o === seat ? k : -1)).filter((k) => k >= 0 && k < H.chars.length); }
 
 function hostReceive(conn, m) {
   if (!m || typeof m !== "object") return;
@@ -481,16 +433,22 @@ function hostReceive(conn, m) {
     s.conn = conn; s.cid = String(m.cid || ""); s.name = String(m.name || "").slice(0, 10) || `${i + 1}番`;
     conn.seat = i;
     renderLobby(); renderSeatsInGame();
-    broadcast();
+    broadcast(); broadcastLobby(); Room.sync();
   } else if (m.t === "answer") {
     const i = conn.seat;
     if (i === undefined || H.phase !== "answering" || H.seats[i].conn !== conn) return;
-    const ch = Array.from(String(m.ch || "").trim())[0] || "";
-    if (!ch) return;
-    H.answers[i] = ch;
+    // [文字の位置, 文字] の並び。受け持っていない位置は受け取らない
+    const list = Array.isArray(m.list) ? m.list : [[i, m.ch]];
+    let got = false;
+    list.forEach(([k, c]) => {
+      k = Number(k);
+      const ch = Array.from(String(c || "").trim())[0] || "";
+      if (ch && H.owner[k] === i && k < H.chars.length) { H.answers[k] = ch; got = true; }
+    });
+    if (!got) return;
     renderSeatsInGame();
-    sendState(i);
-    if (H.answers.slice(0, SEATS).every((a) => a)) closeAnswers("全員そろいました！");
+    broadcast(); Room.sync();
+    if (H.answers.slice(0, SEATS).every((a) => a)) Room.run("closeAnswers", "全員そろいました！");
   }
 }
 
@@ -498,60 +456,71 @@ function hostDrop(conn) {
   const i = conn.seat;
   if (i === undefined || H.seats[i].conn !== conn) return;
   H.seats[i].conn = null; // 名前と cid は残し、同じスマホが戻ってきたら同じ席に入れる
-  renderLobby(); renderSeatsInGame(); broadcastLobby();
+  renderLobby(); renderSeatsInGame(); broadcastLobby(); Room.sync();
 }
 
 function broadcastLobby() { H.seats.forEach((s) => s.conn && s.conn.open && s.conn.send({ t: "lobby", seats: seatList() })); }
-function broadcast() { for (let i = 0; i < SEATS; i++) sendState(i); }
+function broadcast() { for (let i = 0; i < SEATS; i++) sendState(i); Room.refresh(); }
+function judgeAt(i) { return !!H.answers[i] && kana(H.answers[i]) === kana(H.chars[i]); }
 function sendState(i) {
   const s = H.seats[i];
   if (!s.conn || !s.conn.open) return;
   const showClue = ["answering", "reveal", "done"].includes(H.phase);
+  // 会場の画面が無くても分かるよう、開けたパネルの文字と正誤もスマホに送る
+  const board = ["reveal", "done"].includes(H.phase) ? H.chars.map((_, k) => (H.phase === "done" || k < H.revealIdx ? { ch: H.answers[k] || "？", ok: judgeAt(k) } : null)) : null;
   s.conn.send({
     t: "state", phase: H.phase, seat: i, name: s.name,
     qNo: H.qi + 1, qTotal: H.order.length, score: H.score,
     clue: showClue && H.current ? H.current[0] : "",
     len: H.chars.length || SEATS,
     remainMs: H.phase === "answering" ? Math.max(0, H.deadline - Date.now()) : 0,
-    mine: H.answers[i] || "",
+    mine: slotsOf(i).map((k) => [k, H.answers[k] || ""]), owner: H.owner.slice(),
+    sent: H.answers.map((a) => !!a), names: H.seats.map((x) => x.name), board,
     outcome: H.phase === "done" ? H.outcome : null,
     reason: H.phase === "done" ? H.reason || "" : "",
     correct: H.phase === "done" && H.current ? H.current[1] : "",
+    ...Room.stateExtra(i),
   });
 }
 
+// 会場の画面のロビー（映すだけ）
 function renderLobby() {
   $("lobbySeats").innerHTML = H.seats.map((s, i) => `
     <div class="seat ${s.conn ? "on" : "off"}"><div class="n">${i + 1}</div>
     <div class="who">${s.conn ? esc(s.name) : s.name ? "（切断）" + esc(s.name) : "まだ"}</div></div>`).join("");
-  renderPool(loadQuestions(), (q) => q[0]);
 }
 
-function startGame() {
+// 部屋の親のスタート。会場の画面にも同じ問題の並びを送る
+async function start(again) {
+  if (Room.view) return;
   audio();
   const joined = H.seats.filter((s) => s.conn).length;
-  if (joined < SEATS && !confirm(`参加は ${joined} 人です。空いている番号は答えが出せず不正解になります。始めますか？`)) return;
+  if (!again && joined < SEATS && !(await uiConfirm(`参加は ${joined} 人です。空いている番号は、参加している人が代わりに答えます。始めますか？`, "始める"))) return;
   const qs = loadQuestions();
   const n = Number($("optCount").value);
-  H.timeLimit = Number($("optTime").value);
-  H.openMode = $("optOpen").value;
-  H.order = pickFresh(qs, n, (q) => q[0]);
+  Room.run("begin", { order: pickFresh(qs, n, (q) => q[0]), timeLimit: Number($("optTime").value), openMode: $("optOpen").value });
+}
+function begin(o) {
+  H.order = o.order; H.timeLimit = o.timeLimit; H.openMode = o.openMode;
   H.qi = 0; H.score = 0; H.log = [];
   $("qTotal").textContent = H.order.length;
-  show("host-game");
+  hideOverlay();
+  Room.showGame();
   setupQuestion();
 }
 
 function setupQuestion() {
+  clearInterval(H.timer);
   H.current = H.order[H.qi];
   H.chars = Array.from(H.current[1]);
   H.answers = new Array(SEATS).fill("");
+  H.owner = assignOwners();
   H.revealIdx = 0; H.outcome = null; H.phase = "ready";
   $("qNo").textContent = H.qi + 1;
   $("scoreNow").textContent = H.score;
   $("clue").textContent = "？？？";
   $("answerLine").textContent = "";
-  $("msg").textContent = `答えは ${H.chars.length} 文字。準備ができたらお題を出してください`;
+  $("msg").textContent = `答えは ${H.chars.length} 文字。まもなくお題が出ます`;
   $("slots").innerHTML = H.chars.map((_, i) => `<span class="slot" id="slot${i}"><i>${i + 1}</i></span>`).join("");
   $("prog").innerHTML = H.chars.map((_, i) => `<i id="prog${i}">${i + 1}</i>`).join("");
   $("boxes").innerHTML = H.chars.map((c, i) => `
@@ -566,14 +535,14 @@ function setupQuestion() {
   setTime(1);
   $("count").textContent = H.timeLimit;
   $("host-game").classList.remove("hurry");
-  controls([["お題を出す", "", startAnswering]]);
+  controls([["お題を出す", "", "startAnswering", [], { auto: 3000, any: true }]]);
   broadcast();
 }
 
 function renderSeatsInGame() {
   if (!H.chars.length) return;
   H.chars.forEach((_, i) => {
-    const s = H.seats[i] || {};
+    const s = H.seats[H.owner[i]] || {};
     const nm = $("seatName" + i), st = $("seatState" + i);
     if (!nm) return;
     nm.textContent = s.name ? s.name + (s.conn ? "" : "（切断）") : `${i + 1}番（空き）`;
@@ -582,14 +551,8 @@ function renderSeatsInGame() {
   });
 }
 
-function controls(list) {
-  const box = $("controls"); box.innerHTML = "";
-  list.forEach(([label, cls, fn]) => {
-    const b = document.createElement("button");
-    b.textContent = label; if (cls) b.className = cls;
-    b.addEventListener("click", fn); box.appendChild(b);
-  });
-}
+// いま押せるボタンは、部屋の親（司会の画面・参加者のスマホ）に出す
+function controls(list) { Room.setActions(list, H.phase); }
 function setTime(r) { $("timeLeft").style.width = r * 100 + "%"; }
 // パネルを1枚開けたときに、上の[1]〜[5]と進み具合も合わせる
 function markOpened(i, ok) {
@@ -600,15 +563,18 @@ function markOpened(i, ok) {
 }
 
 function startAnswering() {
+  if (H.phase !== "ready") return;
   H.phase = "answering";
+  H.owner = assignOwners(); // 待っている間に抜けた人・来た人に合わせて、受け持ちを決め直す
   H.deadline = Date.now() + H.timeLimit * 1000;
-  markUsed(H.current[0]);
+  if (!Room.view) markUsed(H.current[0]);
   $("clue").textContent = H.current[0];
-  $("msg").textContent = "スマホで自分の番号の文字を送ろう！";
+  $("msg").textContent = "スマホで受け持ちの文字を送ろう！";
   renderSeatsInGame();
-  controls([["ここで締め切る", "ghost", () => closeAnswers("締め切りました")]]);
+  controls([["ここで締め切る", "ghost", "closeAnswers", ["締め切りました"]]]);
   broadcast();
   let last = H.timeLimit;
+  clearInterval(H.timer);
   H.timer = setInterval(() => {
     const remain = Math.max(0, H.deadline - Date.now()) / 1000;
     setTime(remain / H.timeLimit);
@@ -616,7 +582,8 @@ function startAnswering() {
     $("count").textContent = sec;
     $("host-game").classList.toggle("hurry", sec <= 5);
     if (sec !== last) { last = sec; if (sec > 0) sfx.tick(sec <= 5); }
-    if (remain <= 0) closeAnswers("時間切れ！");
+    // 締め切りは部屋の親が決める（会場の画面は、届いた締め切りを待つ）
+    if (remain <= 0 && !Room.view) Room.run("closeAnswers", "時間切れ！");
   }, 50);
 }
 
@@ -626,24 +593,25 @@ function closeAnswers(text) {
   H.phase = "reveal";
   renderSeatsInGame();
   $("host-game").classList.remove("hurry");
-  broadcast();
   if (H.openMode === "all") {
     $("msg").textContent = text + "　5枚いっせいにオープン！";
-    controls([["一斉オープン", "", openAll]]);
+    controls([["一斉オープン", "", "openAll", [], { auto: 1500, any: true }]]);
   } else {
     $("msg").textContent = text + "　1番から順にオープン！";
     nextRevealControls();
   }
+  broadcast();
 }
 
 // 5枚いっせいに開ける
 function openAll() {
+  if (H.phase !== "reveal") return;
   controls([]);
   const cards = H.chars.map((_, i) => $("card" + i));
   cards.forEach((c) => c.classList.add("tame")); sfx.drum();
   $("msg").textContent = "いっせいに…オープン！";
   setTimeout(() => {
-    const oks = H.chars.map((ch, i) => !!H.answers[i] && kana(H.answers[i]) === kana(ch));
+    const oks = H.chars.map((_, i) => judgeAt(i));
     cards.forEach((c, i) => setTimeout(() => {
       c.classList.remove("tame"); markOpened(i, oks[i]); c.classList.add("open", "flash"); sfx.flip();
     }, i * 120));
@@ -660,14 +628,15 @@ function openAll() {
 function nextRevealControls() {
   document.querySelectorAll(".card").forEach((c) => c.classList.remove("next"));
   $("card" + H.revealIdx).classList.add("next");
-  controls([[`${H.revealIdx + 1}番をオープン`, "", openCard]]);
+  controls([[`${H.revealIdx + 1}番をオープン`, "", "openCard", [], { auto: 1500, any: true }]]);
 }
 
 function openCard() {
+  if (H.phase !== "reveal") return;
   const i = H.revealIdx, card = $("card" + i), a = H.answers[i];
   card.classList.remove("next");
   controls([]);
-  const ok = !!a && kana(a) === kana(H.chars[i]);
+  const ok = judgeAt(i);
   // ためてから開ける
   card.classList.add("tame"); sfx.drum();
   $("msg").textContent = `${i + 1}番、オープン…！`;
@@ -681,7 +650,7 @@ function openCard() {
       H.revealIdx++;
       if (H.revealIdx >= H.chars.length) return clearQuestion();
       $("msg").textContent = "OK！";
-      nextRevealControls();
+      nextRevealControls(); broadcast();
     } else {
       card.classList.add("bad");
       explode(a ? `${i + 1}番がちがう文字` : `${i + 1}番が答えを送れなかった`);
@@ -699,8 +668,8 @@ function explode(reason) {
     hideOverlay();
     // 残りのカードも開けて、みんなの答えを見せる
     H.chars.forEach((ch, i) => {
-      const c = $("card" + i); if (c.classList.contains("open")) return;
-      const ok = !!H.answers[i] && kana(H.answers[i]) === kana(ch);
+      const c = $("card" + i); if (!c || c.classList.contains("open")) return;
+      const ok = judgeAt(i);
       markOpened(i, ok); c.classList.add("open", ok ? "good" : "bad");
     });
     $("answerLine").textContent = `正解は「${H.current[1]}」`;
@@ -725,20 +694,27 @@ function clearQuestion() {
 
 function afterQuestion() {
   const last = H.qi >= H.order.length - 1;
-  controls([[last ? "結果を見る" : "次の問題へ", "", () => { if (last) return finish(); H.qi++; setupQuestion(); }]]);
+  controls([[last ? "結果を見る" : "次の問題へ", "", "next", [], { auto: 6000, any: true }]]);
+  broadcast();
+}
+function next() {
+  if (H.phase !== "done") return;
+  if (H.qi >= H.order.length - 1) return finish();
+  H.qi++; setupQuestion();
 }
 
 function finish() {
   H.phase = "result";
   $("finalScore").textContent = `${H.score} / ${H.order.length} 問クリア`;
   $("history").innerHTML = H.log.map(([r, q, a, why]) => `${r}　${esc(q)} → ${esc(a)}${why ? "（" + esc(why) + "）" : ""}`).join("<br>");
-  show("host-result");
+  Room.showGame("host-result");
+  controls([["もう一度遊ぶ", "", "again", [], { any: true }], ["ロビーへ戻る", "ghost", "lobby", [], { any: true }]]);
   broadcast();
 }
 
-function backToLobby() { H.phase = "lobby"; H.chars = []; show("host-lobby"); renderLobby(); broadcast(); }
+function backToLobby() { clearInterval(H.timer); hideOverlay(); H.phase = "lobby"; H.chars = []; controls([]); Room.showLobby(); broadcast(); }
 
-// お題の編集
+// お題の編集（部屋の親のスマホのブラウザに保存）
 function openEdit() { $("editArea").value = loadQuestions().map(([q, a]) => `${q},${a}`).join("\n"); $("editMsg").textContent = ""; show("host-edit"); }
 function saveEdit() {
   const list = [], bad = [];
@@ -752,8 +728,36 @@ function saveEdit() {
   $("editMsg").textContent = `${list.length} 問を保存しました` + (bad.length ? `（${bad.join("・")}行目は答えが5文字でないなどの理由で外しました）` : "");
 }
 
+// ---- 会場の画面（映すだけ）に送る中身と、途中からつないだときの描き方 ----
+function snapshot() {
+  return {
+    code: H.code, seats: H.seats.map((s) => ({ name: s.name, on: !!s.conn })),
+    order: H.order, qi: H.qi, score: H.score, log: H.log, answers: H.answers, owner: H.owner, revealIdx: H.revealIdx,
+    openMode: H.openMode, timeLimit: H.timeLimit, phase: H.phase, outcome: H.outcome, reason: H.reason || "",
+    remainMs: H.phase === "answering" ? Math.max(0, H.deadline - Date.now()) : 0,
+  };
+}
+function apply(s) {
+  s.seats.forEach((x, i) => { H.seats[i].name = x.name; H.seats[i].conn = x.on ? { open: false } : null; });
+  Object.assign(H, { order: s.order, qi: s.qi, score: s.score, log: s.log, answers: s.answers, owner: s.owner || H.owner, revealIdx: s.revealIdx, openMode: s.openMode, timeLimit: s.timeLimit, phase: s.phase, outcome: s.outcome, reason: s.reason });
+  if (s.phase !== "lobby" && H.order[H.qi]) { H.current = H.order[H.qi]; H.chars = Array.from(H.current[1]); }
+}
+function onSync() { if (H.phase === "lobby") renderLobby(); else renderSeatsInGame(); }
+function viewInit(s) {
+  if (s.phase === "lobby") { Room.showLobby(); return; }
+  $("qTotal").textContent = H.order.length;
+  if (s.phase === "result") { finish(); return; }
+  Room.showGame(); setupQuestion(); apply(s);
+  if (s.phase === "answering") { H.phase = "ready"; startAnswering(); H.deadline = Date.now() + s.remainMs; }
+  else if (s.phase === "reveal" || s.phase === "done") {
+    $("clue").textContent = H.current[0];
+    H.chars.forEach((_, i) => { if (s.phase === "done" || i < s.revealIdx) { const ok = judgeAt(i); markOpened(i, ok); $("card" + i).classList.add("open", ok ? "good" : "bad"); } });
+    if (s.phase === "done") $("answerLine").textContent = `正解は「${H.current[1]}」`;
+  }
+}
+
 // =====================================================================
-// スマホ（回答者）側
+// スマホ（回答者）側。部屋の親が自分も答えるときは、同じ端末の中でやりとりする
 // =====================================================================
 const P = { peer: null, conn: null, room: "", seat: -1, cid: "", state: null, timer: null, lastOutcomeKey: "" };
 
@@ -774,10 +778,17 @@ function playerStart(room) {
   });
   P.peer.on("disconnected", () => { if (!P.peer.destroyed) setTimeout(() => P.peer.reconnect(), 2000); });
 }
+function localPlayerInit(conn) {
+  P.room = Room.code; P.conn = conn;
+  P.cid = localStorage.getItem("gb-cid") || Math.random().toString(36).slice(2) + Date.now().toString(36);
+  localStorage.setItem("gb-cid", P.cid);
+  $("rMyName").value = localStorage.getItem("gb-name") || "";
+}
+function localJoin(seat, name) { $("pName").value = name; sendJoin(seat); }
 
 function connectToHost() {
   if (P.conn && P.conn.open) return;
-  $("pJoinMsg").textContent = "会場の画面につないでいます…";
+  $("pJoinMsg").textContent = "部屋につないでいます…";
   const conn = P.peer.connect(ID_PREFIX + P.room, { reliable: true });
   P.conn = conn;
   conn.on("open", () => {
@@ -818,6 +829,11 @@ function renderPSeats(seats) {
 
 function playerReceive(m) {
   if (!m || typeof m !== "object") return;
+  if (Room.local) {
+    if (m.t === "lobby") { Room.renderLobby(); return; }
+    if (m.t === "taken") { P.seat = -1; Room.lobbyMsg("その番号はもう使われています。ほかの番号をえらんでください"); Room.renderLobby(); return; }
+    if (m.t === "state" && m.phase === "lobby") { P.state = m; P.seat = m.seat; Room.showLobby(); return; }
+  }
   if (m.t === "lobby") { if (!P.state) renderPSeats(m.seats); return; }
   if (m.t === "taken") { P.seat = -1; sessionStorage.removeItem("gb-seat"); renderPSeats(m.seats); $("pJoinMsg").textContent = "その番号はもう使われています。ほかの番号をえらんでください"; return; }
   if (m.t === "state") { P.state = m; P.seat = m.seat; renderPlay(); }
@@ -825,30 +841,45 @@ function playerReceive(m) {
 
 function renderPlay() {
   const s = P.state;
+  // 入力中の文字は、ほかの人が送って画面を描き直しても消さない
+  const typed = {}, act = document.activeElement;
+  document.querySelectorAll("#pBody input.pc").forEach((el) => { typed[el.dataset.k] = el.value; });
+  const focusK = act && act.classList && act.classList.contains("pc") ? act.dataset.k : null;
   show("p-play");
   $("pSeatNo").textContent = s.seat + 1;
   $("pNameShow").textContent = s.name;
-  $("pBoxes").innerHTML = Array.from({ length: s.len }, (_, i) => `<span class="${i === s.seat ? "me" : ""}">${i + 1}</span>`).join("");
+  // 5つのマス：開けたパネルは文字と正誤、答えている間は送ったかどうか
+  $("pBoxes").innerHTML = Array.from({ length: s.len }, (_, i) => {
+    const b = s.board && s.board[i];
+    const cls = ((s.owner || [])[i] === s.seat ? "me " : "") + (b ? (b.ok ? "ok" : "ng") : "");
+    return `<span class="${cls}">${b ? esc(b.ch) : s.phase === "answering" && s.sent && s.sent[i] ? "✔" : i + 1}</span>`;
+  }).join("");
+  $("pNames").innerHTML = Array.from({ length: s.len }, (_, i) => `<span>${esc((s.names || [])[(s.owner || [])[i] ?? i] || "あき")}</span>`).join("");
+  const mine = s.mine || [], myNos = mine.map(([k]) => k + 1).join("・"), myText = mine.map(([, c]) => c || "？").join("");
   clearInterval(P.timer);
   const body = $("pBody");
+  const acts = Room.actsHtml(s);
   if (s.phase === "lobby") {
-    body.innerHTML = `<div class="msg">参加できました！<br>会場の画面でゲームが始まるのを待ってください</div>`;
+    body.innerHTML = `<div class="msg">参加できました！<br>スタートを待ってください</div>`;
   } else if (s.phase === "ready") {
-    body.innerHTML = `<div class="msg">第${s.qNo}問<br>お題が出るのを待っています…</div><div class="sub">あなたは答えの <b>${s.seat + 1}文字目</b> を担当します</div>`;
+    body.innerHTML = `<div class="msg">第${s.qNo}問 / 全${s.qTotal}問<br>お題が出るのを待っています…</div><div class="sub">あなたは答えの <b>${myNos}文字目</b> を担当します</div>${acts}`;
   } else if (s.phase === "answering") {
     body.innerHTML = `
       <div class="pclue">${esc(s.clue)}</div>
       <div class="pcount" id="pCount"></div>
-      <div class="sub">答えの <b>${s.seat + 1}文字目</b> を送ってね</div>
-      <input type="text" id="pChar" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="${esc(s.mine)}">
-      <button id="pSend">${s.mine ? "送り直す" : "送る"}</button>
-      <div class="msg" id="pSent">${s.mine ? `送信済み：「${esc(s.mine)}」（締め切りまで直せます）` : ""}</div>`;
+      <div class="sub">答えの <b>${myNos}文字目</b> を送ってね</div>
+      <div class="pcs ${mine.length >= 3 ? "many" : mine.length === 2 ? "n2" : ""}">${mine.map(([k, c]) => `<label>${mine.length > 1 ? `${k + 1}文字目` : ""}<input type="text" class="pc" data-k="${k}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="${esc(c)}"></label>`).join("")}</div>
+      <button id="pSend">${mine.some(([, c]) => c) ? "送り直す" : "送る"}</button>
+      <div class="msg" id="pSent">${mine.some(([, c]) => c) ? `送信済み：「${esc(myText)}」（締め切りまで直せます）` : ""}</div>`;
     $("pSend").addEventListener("click", () => {
-      const v = Array.from($("pChar").value.trim());
-      if (v.length !== 1) { $("pSent").textContent = v.length ? "1文字だけ入れてください" : "文字を入れてください"; return; }
-      P.conn.send({ t: "answer", ch: v[0] });
-      $("pSent").textContent = "送っています…";
+      const list = [...body.querySelectorAll("input.pc")].map((el) => [Number(el.dataset.k), Array.from(el.value.trim())]);
+      if (list.some(([, v]) => v.length > 1)) { $("pSent").textContent = "1つの欄には1文字だけ入れてください"; return; }
+      const send = list.filter(([, v]) => v.length === 1).map(([k, v]) => [k, v[0]]);
+      if (!send.length) { $("pSent").textContent = "文字を入れてください"; return; }
+      P.conn.send({ t: "answer", list: send });
+      $("pSent").textContent = send.length < list.length ? "送りました。空いている欄も、締め切りまでに入れてください" : "送っています…";
     });
+    body.querySelectorAll("input.pc").forEach((el) => { if (typed[el.dataset.k] !== undefined) el.value = typed[el.dataset.k]; if (el.dataset.k === focusK) el.focus(); });
     const end = Date.now() + s.remainMs;
     const tick = () => {
       const sec = Math.max(0, Math.ceil((end - Date.now()) / 1000));
@@ -857,43 +888,74 @@ function renderPlay() {
     };
     tick(); P.timer = setInterval(tick, 200);
   } else if (s.phase === "reveal") {
-    body.innerHTML = `<div class="pclue">${esc(s.clue)}</div><div class="msg">締め切り！<br>あなたの答え：「${esc(s.mine || "なし")}」<br>会場の画面に注目！</div>`;
+    body.innerHTML = `<div class="pclue">${esc(s.clue)}</div><div class="msg">締め切り！<br>あなたの答え：「${esc(myText || "なし")}」<br>パネルをオープンします</div>${acts}`;
   } else if (s.phase === "done") {
     const boom = s.outcome === "boom";
     body.innerHTML = `<div class="presult ${boom ? "miss" : ""}" style="color:${boom ? "var(--ng)" : "var(--ok)"}">${boom ? (/時間切れ/.test(s.reason || "") ? "TIME UP" : "MISS…") : "クリア！"}</div>
-      <div class="msg">正解は「${esc(s.correct)}」<br>あなたの答え：「${esc(s.mine || "なし")}」</div><div class="sub">次の問題を待っています…</div>`;
+      <div class="msg">正解は「${esc(s.correct)}」<br>あなたの答え：「${esc(myText || "なし")}」</div>${boom && s.reason ? `<div class="sub">${esc(s.reason)}</div>` : ""}${acts || `<div class="sub">次の問題を待っています…</div>`}`;
     const key = s.qNo + s.outcome;
     if (P.lastOutcomeKey !== key) { P.lastOutcomeKey = key; if (navigator.vibrate) navigator.vibrate(boom ? [300, 100, 300] : 100); }
   } else if (s.phase === "result") {
-    body.innerHTML = `<div class="presult">おつかれさま！</div><div class="msg">${s.score} / ${s.qTotal} 問クリア</div>`;
+    body.innerHTML = `<div class="presult">おつかれさま！</div><div class="msg">${s.score} / ${s.qTotal} 問クリア</div>${acts}`;
   }
+  Room.bindActs(s, (m) => P.conn.send(m));
 }
 
 // =====================================================================
 // 起動
 // =====================================================================
-$("btnMakeRoom").addEventListener("click", hostStart);
-$("btnJoinRoom").addEventListener("click", () => {
-  const r = $("homeRoom").value.trim();
-  if (/^\d{4}$/.test(r)) location.search = `?room=${r}${serverQuery()}`;
+const COUNT_OPTS = [5, 6, 7, 8, 9, 10].map((n) => `<option value="${n}" ${n === 10 ? "selected" : ""}>${n}問</option>`).join("");
+Room.init({
+  prefix: ID_PREFIX, title: "5文字完成クイズ",
+  desc: "5人がスマホで1文字ずつ答えを送り、<br>5文字の答えを完成させよう。<br>1文字でも違ったら不正解！",
+  settingsHtml: `
+    <div class="r-field"><span>問題の数</span><select id="optCount">${COUNT_OPTS}</select></div>
+    <div class="r-field"><span>制限時間</span><select id="optTime"><option value="20">1問 20秒</option><option value="30" selected>1問 30秒</option><option value="45">1問 45秒</option><option value="60">1問 60秒</option></select></div>
+    <div class="r-field"><span>オープン</span><select id="optOpen"><option value="all" selected>5人いっせいに</option><option value="one">1文字ずつ</option></select></div>
+    <p class="r-note" id="poolInfo"></p>
+    <div class="r-line"><button class="ghost small" id="btnResetUsed">出た問題の記録を消す</button><button class="ghost small" id="btnEdit">お題を編集</button></div>`,
+  audio, hostReceive, hostDrop, playerReceive, localPlayerInit, localJoin, seatList, start, snapshot, apply, onSync, viewInit,
+  acts: { begin, startAnswering, closeAnswers, openAll, openCard, next, lobby: backToLobby, again: () => start(true) },
+  hubInit(code) { H.code = code; },
+  mySeat: () => (P.state ? P.seat : -1), myRoom: () => P.room,
+  onConnOpen(conn) { conn.send({ t: "lobby", seats: seatList() }); },
+  seatHint: (i) => `${i + 1}文字目`,
+  seatState: (i) => { if (!["answering", "reveal", "done"].includes(H.phase)) return ""; const ks = slotsOf(i); if (!ks.length) return ""; const nos = ks.map((k) => k + 1).join("・") + "文字目"; return H.phase === "answering" ? `${nos}：${ks.every((k) => H.answers[k]) ? "✔ 送信済み" : "考え中…"}` : `${nos}：「${ks.map((k) => H.answers[k] || "？").join("")}」`; },
+  lobbyExtra() { renderPool(loadQuestions(), (q) => q[0]); },
+  phaseText() {
+    if (H.phase === "result") return `結果：${H.score} / ${H.order.length} 問クリア`;
+    const lb = { ready: "お題を出す前", answering: "答えを集めています", reveal: "パネルを開けます", done: H.outcome === "clear" ? "クリア！" : "MISS…" }[H.phase] || "";
+    return `第${H.qi + 1}問 / 全${H.order.length}問　${lb}`;
+  },
+  guide() {
+    return {
+      ready: "「お題を出す」を押すと、5人のスマホにお題が出ます。",
+      answering: "全員が送るか時間切れで、自動で締め切ります。待てないときは「ここで締め切る」。",
+      reveal: H.openMode === "all" ? "「一斉オープン」で5枚を開けます。" : "1番から順に1枚ずつ開けます。",
+      done: H.qi >= H.order.length - 1 ? "「結果を見る」で最後の発表です。" : "「次の問題へ」で進みます。",
+      result: "もう一度遊ぶか、ロビーへ戻ります。",
+    }[H.phase] || "";
+  },
+  mcInfo() {
+    if (H.phase === "result") return `<h3>これまでの結果</h3><div class="r-note">${H.log.map(([r, q, a, why]) => `${r}　${esc(q)} → ${esc(a)}${why ? "（" + esc(why) + "）" : ""}`).join("<br>")}</div>`;
+    if (!H.current) return `<p class="r-note">まだ始まっていません</p>`;
+    return `<h3>お題</h3><div style="font-weight:bold;font-size:17px">${esc(H.current[0])}</div><div style="color:var(--ok)">正解：${esc(H.current[1])}</div>`;
+  },
+  displayLobby() { renderLobby(); },
+  viewPrepare(room) {
+    H.code = room;
+    const url = Room.joinUrl(room);
+    $("roomCode").textContent = room; $("roomSmall").textContent = room; $("roomUrl").textContent = url;
+    $("qr").innerHTML = Room.qrImg(url, 8);
+  },
+  viewMsg(t) { $("lobbyMsg").textContent = t; },
 });
-$("btnStart").addEventListener("click", startGame);
-$("btnAgain").addEventListener("click", startGame);
-$("btnLobby").addEventListener("click", backToLobby);
 $("btnEdit").addEventListener("click", openEdit);
-$("btnBack").addEventListener("click", () => { show("host-lobby"); renderLobby(); });
-$("btnResetUsed").addEventListener("click", () => { if (confirm("出た問題の記録を消して、全部の問題をもう一度出せるようにしますか？")) { localStorage.removeItem(USED_KEY); renderLobby(); } });
+$("btnBack").addEventListener("click", () => Room.showLobby());
+$("btnResetUsed").addEventListener("click", async () => { if (await uiConfirm("出た問題の記録を消して、全部の問題をもう一度出せるようにしますか？", "消す")) { localStorage.removeItem(USED_KEY); Room.renderLobby(); } });
 $("btnSave").addEventListener("click", saveEdit);
 $("btnReset").addEventListener("click", () => { localStorage.removeItem(STORAGE_KEY); openEdit(); $("editMsg").textContent = "最初のお題に戻しました"; });
-$("btnFull").addEventListener("click", () => {
-  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
-  if (req) req.call(el); else alert("この端末では全画面ボタンが使えません。共有ボタン→「ホーム画面に追加」から開くと全画面になります。");
-});
-
-const room = params.get("room");
-if (room && /^\d{4}$/.test(room)) playerStart(room);
-else if (params.get("host") === "1") hostStart();
-else show("home");
+Room.boot(playerStart);
 </script>
 </body>
 </html>
