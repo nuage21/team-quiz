@@ -192,7 +192,7 @@
       </select></div>
     <div class="opt">チーム数 <select id="optTeams"></select></div>
     <div class="opt">制限時間 <select id="optLimit"><option value="20">20秒</option><option value="30" selected>30秒</option><option value="45">45秒</option><option value="60">60秒</option><option value="90">90秒</option></select></div>
-    <div class="opt" id="qCount"></div>
+    <div class="opt">出す問題 <select id="optQn"></select></div>
   </div>
   <div class="lobbyfoot">
     <button id="btnStart">スタート</button>
@@ -336,14 +336,14 @@ function fireworks(n = 6) {
 // answers[i]: cid → { v, at, ok }  ok は true/false（自動採点）。manual[i]: 正規化した答え → true/false（手で直した分）
 const H = {
   code: "", key: "", peer: null, conns: new Map(), admins: new Set(),
-  members: {}, phase: "lobby", order: [], qi: -1, deadline: 0, limit: 30, mode: "rate", teamN: TEAM_COUNT,
+  members: {}, phase: "lobby", order: [], qi: -1, deadline: 0, limit: 30, mode: "rate", teamN: TEAM_COUNT, qn: 0,
   answers: [], manual: [], roster: [], scores: [], timer: null, closeTimer: null,
 };
 
 function save() {
-  const { code, key, members, phase, order, qi, limit, mode, teamN, answers, manual, roster, scores } = H;
+  const { code, key, members, phase, order, qi, limit, mode, teamN, qn, answers, manual, roster, scores } = H;
   const m = {}; for (const [c, x] of Object.entries(members)) m[c] = { name: x.name, team: x.team };
-  localStorage.setItem(SAVE_KEY, JSON.stringify({ code, key, members: m, phase: phase === "question" ? "closed" : phase, order, qi, limit, mode, teamN, answers, manual, roster, scores, at: Date.now() }));
+  localStorage.setItem(SAVE_KEY, JSON.stringify({ code, key, members: m, phase: phase === "question" ? "closed" : phase, order, qi, limit, mode, teamN, qn, answers, manual, roster, scores, at: Date.now() }));
 }
 function loadSaved() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch (e) { return null; } }
 
@@ -358,7 +358,12 @@ function hostStart() {
     H.key = Math.random().toString(36).slice(2, 8);
   }
   $("optTeams").innerHTML = TEAMS.map((_, i) => i + 1).filter((n) => n >= 2).map((n) => `<option value="${n}">${n}チーム</option>`).join("");
-  $("optMode").value = H.mode; $("optLimit").value = String(H.limit); $("optTeams").value = String(H.teamN);
+  // 出す問題：基本は全部。絞るときは登録の順番で先頭から。問題の数より多い選択肢は出さない（2026/12/04 Ryotaさん）
+  const N = QUESTIONS.length;
+  if (!(H.qn > 0 && H.qn < N)) H.qn = 0;
+  $("optQn").innerHTML = `<option value="0">全部（${N}問）</option>` +
+    [3, 5, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100].filter((n) => n < N).reverse().map((n) => `<option value="${n}">最初の${n}問</option>`).join("");
+  $("optMode").value = H.mode; $("optLimit").value = String(H.limit); $("optTeams").value = String(H.teamN); $("optQn").value = String(H.qn);
   openHostPeer();
   if (H.phase === "lobby") { show("host-lobby"); renderLobby(); } else { show("host-game"); renderGame(); }
 }
@@ -459,20 +464,19 @@ function renderLobby() {
     return `<div class="tcard" style="${teamStyle(i)}"><span class="tn">${esc(t.name)}</span> <span class="cnt">${mem.length}人</span>
       <div class="names">${mem.map(([, x]) => `<span class="${x.online ? "" : "off"}">${esc(x.name)}</span>`).join("、")}</div></div>`;
   }).join("");
-  $("qCount").textContent = `問題 ${QUESTIONS.length}問`;
   $("btnStart").textContent = H.qi >= 0 && !finished() ? "続きから再開" : "スタート";
   // 途中で採点のしかたを変えると、問題ごとに数え方が混ざるので、ゲームの途中は変えられないようにする
-  $("optMode").disabled = $("optTeams").disabled = H.qi >= 0 && !finished();
+  $("optMode").disabled = $("optTeams").disabled = $("optQn").disabled = H.qi >= 0 && !finished();
 }
 
 // ---- 進行 ----
 function finished() { return H.qi >= 0 && H.qi + 1 >= H.order.length && !!H.scores[H.qi]; }
 function startGame() {
   audio();
-  H.mode = $("optMode").value; H.limit = Number($("optLimit").value);
+  H.mode = $("optMode").value; H.limit = Number($("optLimit").value); H.qn = Number($("optQn").value) || 0;
   if (!Object.keys(H.members).length && !confirm("まだ誰も参加していません。始めますか？")) return;
   if (H.qi < 0 || finished()) {
-    H.order = QUESTIONS.map((_, i) => i); H.qi = -1; H.answers = []; H.manual = []; H.roster = []; H.scores = [];
+    H.order = QUESTIONS.map((_, i) => i).slice(0, H.qn || QUESTIONS.length); H.qi = -1; H.answers = []; H.manual = []; H.roster = []; H.scores = [];
   }
   show("host-game");
   if (H.phase === "lobby" && H.qi >= 0 && H.order.length) { H.phase = "ranking"; renderGame(); broadcast(); save(); return; }
@@ -676,7 +680,7 @@ function adminData() {
   const i = H.qi, q = i >= 0 ? curQ() : null;
   const members = Object.entries(H.members).map(([cid, x]) => ({ cid, name: x.name, team: x.team, online: !!(H.conns.get(cid) && H.conns.get(cid).open), ans: q && H.answers[i] && H.answers[i][cid] ? answerLabel(q, H.answers[i][cid].v) : "", ok: q && H.answers[i] && H.answers[i][cid] ? judged(i, cid) : null }));
   return {
-    t: "admin", phase: H.phase, qi: i, total: H.order.length || QUESTIONS.length, mode: H.mode,
+    t: "admin", phase: H.phase, qi: i, total: H.order.length || H.qn || QUESTIONS.length, mode: H.mode,
     q: q ? { q: q.q, c: isChoice(q) ? q.c : null, correct: correctText(q) } : null,
     groups: q && H.answers[i] ? gradeGroups(i) : [], members, teams: TT(),
     actions: hostActions().map(([label, cls]) => ({ label, cls })).filter((x) => !/採点/.test(x.label)),
@@ -907,6 +911,7 @@ $("optTeams").addEventListener("change", () => {
   save(); renderLobby(); broadcast();
 });
 $("optLimit").addEventListener("change", () => { H.limit = Number($("optLimit").value); save(); });
+$("optQn").addEventListener("change", () => { H.qn = Number($("optQn").value) || 0; save(); });
 $("btnFull").addEventListener("click", () => {
   const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
   if (req) req.call(el); else alert("この端末では全画面ボタンが使えません。共有ボタン→「ホーム画面に追加」から開くと全画面になります。");
