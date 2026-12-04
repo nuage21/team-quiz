@@ -41,13 +41,16 @@
   /* ロビー（iPad） */
   .lobby { display: flex; gap: 5vmin; align-items: center; justify-content: center; width: 100%; }
   .qr { background: #fff; padding: 2vmin; border-radius: 2vmin; line-height: 0; }
-  .qr img { width: 34vmin; height: 34vmin; image-rendering: pixelated; }
+  .qr img { width: 30vmin; height: 30vmin; image-rendering: pixelated; }
+  /* ロビーは横長の画面（PC のブラウザなど）でも上下が切れないよう、すき間と大きさを詰める（2026/12/04） */
+  #host-lobby { gap: 1.6vh; justify-content: safe center; overflow-y: auto; }
+  #host-lobby h2 { font-size: 4.4vmin; }
   .roominfo { display: flex; flex-direction: column; gap: 1.5vmin; }
-  .roomcode { font-size: 12vmin; font-weight: 900; color: var(--accent); letter-spacing: .15em; line-height: 1; }
+  .roomcode { font-size: 10vmin; font-weight: 900; color: var(--accent); letter-spacing: .15em; line-height: 1; }
   .url { font-size: 2.2vmin; color: var(--muted); word-break: break-all; max-width: 50vw; -webkit-user-select: text; user-select: text; }
   .seats { display: flex; gap: 2vmin; justify-content: center; }
   .seat { width: 17vmin; background: var(--panel); border-radius: 2vmin; padding: 1.5vmin; text-align: center; border: .4vmin solid transparent; }
-  .seat .n { font-size: 5vmin; font-weight: 900; }
+  .seat .n { font-size: 4.4vmin; font-weight: 900; line-height: 1.1; }
   .seat .who { font-size: 2.6vmin; min-height: 3.4vmin; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .seat.on { border-color: var(--ok); }
   .seat.off .who { color: var(--muted); }
@@ -266,8 +269,7 @@
     </label>
     <button id="btnStart">出発！</button>
   </div>
-  <div class="row"><span class="sub" id="poolInfo"></span><button class="ghost" id="btnResetUsed">出た問題の記録を消す</button></div>
-  <div class="row"><button class="ghost" id="btnFull">全画面にする</button></div>
+  <div class="row"><span class="sub" id="poolInfo"></span><button class="ghost" id="btnResetUsed">出た問題の記録を消す</button><button class="ghost" id="btnFull">全画面にする</button></div>
 </section>
 
 <!-- ===== iPad：出題 ===== -->
