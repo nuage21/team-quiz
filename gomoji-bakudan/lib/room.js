@@ -99,14 +99,16 @@ function joinUrl(room) { return `${baseUrl()}?room=${room}${serverQuery()}`; }
 function qrImg(url, cell) { const qr = qrcode(0, "M"); qr.addData(url); qr.make(); return qr.createImgTag(cell, 0); }
 
 const R = window.Room = {
-  app: null, hub: false, view: false, local: false, role: "", auto: false, code: "",
+  app: null, hub: false, view: false, mini: false, local: false, role: "", auto: false, code: "",
   peer: null, views: new Set(), localConn: null, tries: 0,
   acts: [], actKey: 0, autoTimer: null, autoAt: 0, phase: "lobby",
   joinUrl, qrImg, peerOptions, serverQuery, keepAwake,
 };
 
-// 効果音を鳴らすか（会場の画面がつながっていれば、部屋の親のスマホは鳴らさない）
-R.mute = () => R.hub && R.views.size > 0;
+// 会場の大きな画面の台数（答える人のスマホに小さく映している分は数えない）
+R.venueCount = () => [...R.views].filter((c) => !c.mini).length;
+// 効果音を鳴らすか。会場の画面がつながっていればその画面だけ、なければ部屋の親のスマホだけ。答える人のスマホは鳴らさない
+R.mute = () => R.mini || (R.hub && R.venueCount() > 0);
 
 // ---------------------------------------------------------------------
 // 画面（はじめ・部屋の親のロビー・司会の画面）を差しこむ
@@ -193,7 +195,7 @@ R.init = function (app) {
   // 参加者のスマホと部屋の親が答えるときだけ、右上に「QR」「メニュー」を出す
   setInterval(() => {
     const act = document.querySelector(".screen.active");
-    const on = !!act && act.id === "p-play" && !R.view;
+    const on = !!act && act.id === "p-play" && (!R.view || R.mini);
     $("rFab").classList.toggle("show", on);
     $("rFabMenu").style.display = R.local ? "" : "none";
   }, 400);
@@ -288,7 +290,7 @@ function myJoin() {
 
 R.hubReceive = function (conn, m) {
   if (!m || typeof m !== "object") return true;
-  if (m.t === "view") { conn.isView = true; R.views.add(conn); conn.send({ t: "init", s: R.app.snapshot() }); R.refresh(); return true; }
+  if (m.t === "view") { conn.isView = true; conn.mini = !!m.mini; R.views.add(conn); conn.send({ t: "init", s: R.app.snapshot() }); R.refresh(); return true; }
   if (conn.isView) return true;
   if (m.t === "act") {
     if (Number(m.key) !== R.actKey) return true;
@@ -361,11 +363,13 @@ R.bindActs = function (s, sendFn) {
 
 // 画面の切りかえ（会場の画面・司会・自分も答える部屋の親で、出す画面がちがう）
 R.showLobby = function () {
+  if (R.mini) return;
   R.phase = "lobby";
   if (R.view) { show("host-lobby"); R.app.displayLobby(); return; }
   if (R.hub) { show("r-lobby"); R.renderLobby(); }
 };
 R.showGame = function (screenId) {
+  if (R.mini) return;
   if (R.view) { show(screenId || "host-game"); return; }
   if (R.hub && R.role === "mc") { show("r-mc"); R.renderMc(); }
 };
@@ -380,7 +384,7 @@ R.renderLobby = function () {
   const n = seats.filter((s) => s.taken).length;
   $("rSeatsTitle").textContent = `回答者（${n} / ${seats.length}人）`;
   $("rSeats").innerHTML = seats.map((s, i) => `<div><b>${i + 1}</b><span class="${s.taken ? "" : "off"}">${s.taken ? esc(s.name) : s.name ? "（切断）" + esc(s.name) : "あき"}</span><span class="r-note">${esc(R.app.seatHint(i))}</span></div>`).join("");
-  $("rViews").textContent = R.views.size ? `✅ 会場の画面が${R.views.size}台つながっています。` : "会場の画面は、まだつながっていません。";
+  $("rViews").textContent = R.venueCount() ? `✅ 会場の画面が${R.venueCount()}台つながっています。` : "会場の画面は、まだつながっていません。";
   if (R.auto) {
     const ms = R.app.mySeat ? R.app.mySeat() : -1, me = ms >= 0 && seats[ms] && seats[ms].taken ? ms : -1;
     const sel = $("rMySeat"), cur = sel.value;
@@ -434,4 +438,30 @@ function viewConnect() {
   conn.on("close", () => { if (V.conn !== conn) return; R.app.viewMsg("部屋との接続が切れました。つなぎ直しています…"); setTimeout(viewConnect, 2000); });
   setTimeout(() => { if (V.conn === conn && !conn.open) { try { conn.close(); } catch (e) {} V.conn = null; viewConnect(); } }, 8000);
 }
+
+// ---------------------------------------------------------------------
+// 答える人のスマホにも、会場の画面と同じ場面を上に小さく映す（R.app.miniScene のアプリだけ。2026/12/06）
+// 会場の画面と同じ進行を受け取って再生する。音は鳴らさない（R.mute）。答える操作は今までどおり下の画面で
+// ---------------------------------------------------------------------
+const M = { conn: null };
+R.miniStart = function (peer, room) {
+  if (!R.app.miniScene || R.hub || R.mini) return;
+  R.view = true; R.mini = true;
+  if (R.app.miniPrepare) R.app.miniPrepare(room);
+  const connect = () => {
+    if (M.conn && M.conn.open) return;
+    const conn = peer.connect(R.app.prefix + room, { reliable: true }); M.conn = conn;
+    conn.on("open", () => conn.send({ t: "view", mini: true }));
+    conn.on("data", (m) => {
+      if (!m || typeof m !== "object") return;
+      try {
+        if (m.t === "init") { R.app.apply(m.s); R.app.viewInit(m.s); }
+        else if (m.t === "cmd") { R.app.apply(m.s); if (m.name) R.app.acts[m.name](...(m.args || [])); else if (R.app.onSync) R.app.onSync(); }
+      } catch (e) { console.warn(e); }
+    });
+    conn.on("close", () => { if (M.conn === conn) setTimeout(connect, 3000); });
+    setTimeout(() => { if (M.conn === conn && !conn.open) { try { conn.close(); } catch (e) {} M.conn = null; connect(); } }, 8000);
+  };
+  connect();
+};
 })();

@@ -181,6 +181,43 @@
 
   /* スマホ（回答者） */
   .p-screen { padding: 4vh 6vw; gap: 2.5vh; }
+  /* 答える人のスマホ（と自分も答える部屋の親）：会場と同じ3Dの場面を全画面に出し、その上に
+     木の看板（問題）・左右の札・残り時間のバー・進み具合・手前のトロッコの縁を重ねる（2026/12/06） */
+  body.mini-scene:has(#p-play.active) #host-game { display: block; z-index: 0; }
+  body.mini-scene:has(#p-play.active) #host-game :is(.sign, .choice, #count, .gauge, .room, .hud, .rim) { display: none; }
+  body.mini-scene:has(#p-play.active) #temple :is(#cleared, #clearBand) { transform: scale(.6); }
+  body.mini-scene:has(#p-play.active) #templeSub { display: none; }
+  body.mini-scene #p-play { z-index: 1; background: transparent; justify-content: flex-start !important; gap: 2vh; padding: 2vh 4vw calc(2vh + env(safe-area-inset-bottom)) !important; }
+  body.mini-scene #p-play::after { content: ""; position: fixed; left: -3vw; right: -3vw; bottom: -1vh; height: 13vh; z-index: -1; border-radius: 6vw 6vw 0 0;
+    background: repeating-linear-gradient(90deg, transparent 0 22vw, rgba(0,0,0,.35) 22vw 22.8vw), linear-gradient(#8b5a2b, #6b4220 40%, #4a2c14);
+    border-top: 2.4vw solid #5d5d62; box-shadow: 0 -2vw 5vw rgba(0,0,0,.6); }
+  body.mini-scene #p-play #pBody { flex: 1; justify-content: space-between; }
+  body.mini-scene .myseat { align-self: flex-start; font-size: 3.6vw; color: #f3e6d2; background: rgba(20,12,6,.6); border-radius: 99px; padding: .6vw 3vw; }
+  body.mini-scene .myseat b { font-size: 5vw; }
+  body.mini-scene .pclue { position: relative; margin-top: 2vw; padding: 4vw 3vw; border-radius: 2vw; color: #fff; font-size: 6vw; font-weight: 900;
+    -webkit-text-stroke: .5vw #111; paint-order: stroke fill; text-shadow: 0 .8vw 0 rgba(0,0,0,.6);
+    background: repeating-linear-gradient(180deg, rgba(0,0,0,.12) 0 .5vw, transparent .5vw 4vw), linear-gradient(#9a6a3c, #6e4524 55%, #5a3719);
+    border: 1.2vw solid #3b230f; box-shadow: 0 2vw 4vw rgba(0,0,0,.6), inset 0 0 3vw rgba(0,0,0,.4); }
+  body.mini-scene .pclue::before, body.mini-scene .pclue::after { content: ""; position: absolute; left: 3vw; right: 3vw; height: 3.6vw;
+    background: radial-gradient(ellipse 1.8vw 1.2vw at 50% 50%, transparent 52%, #d9d9d9 56%, #7d7d7d 78%, transparent 82%) 0 0 / 4vw 3.6vw repeat-x; }
+  body.mini-scene .pclue::before { top: -2.8vw; } body.mini-scene .pclue::after { bottom: -2.8vw; }
+  body.mini-scene .pchoices button { min-height: 36vw; background: rgba(255,250,240,.94); }
+  body.mini-scene .pchoices button.sel { background: #ffd54a; }
+  body.mini-scene .pcount { display: none; }
+  body.mini-scene :is(.msg, .sub, .presult) { color: #fff; text-shadow: 0 0 2vw #000, 0 .5vw 0 #000; }
+  body.mini-scene .msg { background: rgba(20,12,6,.55); border-radius: 3vw; padding: 3vw 4vw; }
+  /* 残り時間のバー */
+  .ptime { width: 100%; height: 4.4vw; border-radius: 99px; background: rgba(10,20,40,.85); border: .8vw solid #cfd6df; box-shadow: 0 0 3vw rgba(0,0,0,.6); overflow: hidden; }
+  .ptime i { display: block; height: 100%; width: 100%; border-radius: 99px; background: linear-gradient(#7fc4ff, #1e7be0 50%, #0d4fa8); transition: width .2s linear; }
+  .ptime.hurry i { background: linear-gradient(#ffb0a6, #e63946 50%, #a3121f); }
+  /* 進み具合（何問目まで来たか） */
+  .pprog { display: flex; justify-content: center; gap: 2vw; margin-bottom: 1vh; }
+  .pprog span { width: 10vw; height: 10vw; display: grid; place-items: center; border-radius: 1.6vw; font-size: 5.4vw; font-weight: 900;
+    color: #6b5a47; background: linear-gradient(#c9b27a, #8a6d3b); border: .8vw solid #5a4320; box-shadow: inset 0 0 1.5vw rgba(0,0,0,.4); }
+  .pprog span.done { color: #fff; background: linear-gradient(#a6e36b, #4f9a1e); -webkit-text-stroke: .3vw #1d3d06; paint-order: stroke fill; }
+  .pprog span.now { color: #fff; background: linear-gradient(#ffe27a, #e0a63a); animation: beat 1s infinite; }
+  .pprog span.miss { color: #fff; background: linear-gradient(#ff8a80, #c62828); }
+  .pprog.many span { width: 7vw; height: 7vw; font-size: 4vw; }
   .p-screen h1 { font-size: 10vw; }
   .p-screen .sub, .p-screen .msg { font-size: 4.5vw; }
   .p-screen button { font-size: 6vw; padding: 3vw 8vw; border-radius: 3vw; }
@@ -199,6 +236,11 @@
   .pchoices button.sel { background: #ffd54a; border-color: #e0a63a; box-shadow: 0 1.4vw 0 #8a5a14; }
   .pchoices button.sel .l { color: #2a1a0c; }
   .presult { font-size: 13vw; font-weight: 900; text-align: center; }
+  /* 国旗の問題（2026/12/06）。絵は flag-icons（MIT）。flags/LICENSE を参照 */
+  .face img.flag { display: block; width: 100%; height: auto; max-height: 100%; object-fit: contain; box-shadow: 0 0 0 .3vmin #888; }
+  .face .fname { margin-top: 1vmin; font-size: 3.4vmin; }
+  .pchoices img.pflag { display: block; width: 100%; height: auto; box-shadow: 0 0 0 .6vw #888; }
+  body.mini-scene .r-auto { color: #fff; text-shadow: 0 0 2vw #000, 0 .5vw 0 #000; }
 
   #overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 10; pointer-events: none; text-align: center; }
   #overlay.show { display: flex; }
@@ -586,9 +628,9 @@ function sendState(i) {
   s.conn.send({
     t: "state", phase: H.phase, seat: i, name: s.name,
     stage: H.qi + 1, stages: H.order.length, score: H.score,
-    clue: showQ ? H.current.q : "", choices: showQ ? H.current.c : [],
+    clue: showQ ? H.current.q : "", choices: showQ ? H.current.c : [], flags: showQ ? H.current.f || null : null,
     myVote: H.votes[i] ?? null, luck: H.luck,
-    remainMs: H.phase === "answering" ? Math.max(0, H.deadline - Date.now()) : 0,
+    remainMs: H.phase === "answering" ? Math.max(0, H.deadline - Date.now()) : 0, limitMs: H.timeLimit * 1000,
     outcome: H.phase === "done" ? H.outcome : null, resultText: H.phase === "done" ? H.resultText : "",
     ...Room.stateExtra(i),
   });
@@ -608,6 +650,13 @@ function controls(list) { Room.setActions(list, H.phase); }
 const LR = ["左", "右"];
 
 // パネルの文字は長さに合わせて大きさを変える
+// 国旗の絵（flags/ にある国だけ。記号は英小文字2つ）
+function flagImg(code, cls) { return /^[a-z]{2}$/.test(code || "") ? `<img class="${cls}" src="flags/${code}.svg" alt="">` : ""; }
+function setFace(k, named) {
+  const el = $("face" + k), f = H.current.f;
+  if (f) { el.innerHTML = flagImg(f[k], "flag") + (named ? `<div class="fname">${esc(H.current.c[k])}</div>` : ""); el.style.fontSize = "3.4vmin"; }
+  else fitFace(el, H.current.c[k]);
+}
 function fitFace(el, text) {
   const n = Array.from(String(text)).length;
   el.textContent = text;
@@ -672,9 +721,11 @@ async function start(again) {
   const n = Number($("optCount").value);
   // 2択にする：正解と、最初のまちがいの選択肢を左右にふり分ける
   const order = pickFresh(QUESTIONS, n, (q) => q.q).map((q) => {
-    const right = q.c[q.a], wrong = q.c.find((_, i) => i !== q.a);
+    const wi = q.c.findIndex((_, i) => i !== q.a), right = q.c[q.a], wrong = q.c[wi];
     const leftIsRight = Math.random() < 0.5;
-    return { q: q.q, c: leftIsRight ? [right, wrong] : [wrong, right], a: leftIsRight ? 0 : 1 };
+    const o = { q: q.q, c: leftIsRight ? [right, wrong] : [wrong, right], a: leftIsRight ? 0 : 1 };
+    if (q.f) o.f = leftIsRight ? [q.f[q.a], q.f[wi]] : [q.f[wi], q.f[q.a]];
+    return o;
   });
   Room.run("begin", { order, timeLimit: Number($("optTime").value) });
 }
@@ -711,7 +762,7 @@ function beginAnswering() {
   H.luck = false;
   if (!Room.view) { markUsed(H.current.q); H.coin = Math.random() < 0.5 ? 0 : 1; } // 同じ数に分かれたときの行き先。会場の画面には snapshot で届く
   $("clue").textContent = H.current.q;
-  [0, 1].forEach((k) => fitFace($("face" + k), H.current.c[k]));
+  [0, 1].forEach((k) => setFace(k));
   drawVotes();
   $("msg").textContent = "スマホで「左」か「右」を選ぼう！ 時間までは変えられます";
   controls([["決定！", "", "decide"]]);
@@ -784,7 +835,7 @@ function go(pick) {
 function flash(color) { const f = $("flash"); f.className = color; void f.offsetWidth; f.className = color + " on"; }
 
 function showAnswer() {
-  [0, 1].forEach((k) => { $("choice" + k).className = "choice " + (k === H.current.a ? "right" : "wrong"); });
+  [0, 1].forEach((k) => { $("choice" + k).className = "choice " + (k === H.current.a ? "right" : "wrong"); if (H.current.f) setFace(k, true); });
   $("msg").textContent = `正解は ${LR[H.current.a]}「${H.current.c[H.current.a]}」`;
 }
 
@@ -891,7 +942,7 @@ function viewInit(s) {
   if (s.phase === "answering") { H.phase = "ready"; beginAnswering(); apply(s); H.deadline = Date.now() + s.remainMs; drawVotes(); }
   else if (s.phase === "moving" || s.phase === "done") {
     $("clue").textContent = H.current.q;
-    [0, 1].forEach((k) => fitFace($("face" + k), H.current.c[k]));
+    [0, 1].forEach((k) => setFace(k));
     drawVotes(); $("count").classList.add("off");
     if (s.phase === "done") { renderProgress(H.fell ? H.qi : undefined); showAnswer(); }
   }
@@ -931,7 +982,7 @@ function connectToHost() {
   $("pJoinMsg").textContent = "部屋につないでいます…";
   const conn = P.peer.connect(ID_PREFIX + P.room, { reliable: true });
   P.conn = conn;
-  conn.on("open", () => { $("pJoinMsg").textContent = "つながりました！"; if (P.seat >= 0) sendJoin(P.seat); });
+  conn.on("open", () => { $("pJoinMsg").textContent = "つながりました！"; if (P.seat >= 0) sendJoin(P.seat); Room.miniStart(P.peer, P.room); });
   conn.on("data", playerReceive);
   conn.on("close", () => {
     if (P.conn !== conn) return;
@@ -979,6 +1030,8 @@ function playerReceive(m) {
 function renderPlay() {
   const s = P.state;
   show("p-play");
+  // 自分も答える部屋の親：裏で動いている会場の画面と同じ場面を、上に出す
+  if (Room.local && !document.body.classList.contains("mini-scene")) { document.body.classList.add("mini-scene"); initCave(); }
   $("pSeatNo").textContent = s.seat + 1;
   $("pNameShow").textContent = s.name;
   clearInterval(P.timer);
@@ -992,7 +1045,8 @@ function renderPlay() {
     body.innerHTML = `
       <div class="pclue">${esc(s.clue)}</div>
       <div class="pcount" id="pCount"></div>
-      <div class="pchoices">${s.choices.map((c, k) => `<button data-k="${k}" class="${s.myVote === k ? "sel" : ""}"><span class="l">${["◀ 左", "右 ▶"][k]}</span><span>${esc(c)}</span></button>`).join("")}</div>
+      <div class="ptime" id="pTime"><i id="pTimeBar"></i></div>
+      <div class="pchoices">${s.choices.map((c, k) => `<button data-k="${k}" class="${s.myVote === k ? "sel" : ""}"><span class="l">${["◀ 左", "右 ▶"][k]}</span>${s.flags ? flagImg(s.flags[k], "pflag") : `<span>${esc(c)}</span>`}</button>`).join("")}</div>
       <div class="sub">${s.myVote === null ? "左か右を選んでください" : "選びました。時間までは変えられます"}</div>`;
     body.querySelectorAll(".pchoices button").forEach((b) => b.addEventListener("click", () => {
       P.conn.send({ t: "vote", idx: Number(b.dataset.k) });
@@ -1003,6 +1057,7 @@ function renderPlay() {
       const el = $("pCount"); if (!el) return;
       const sec = Math.max(0, Math.ceil((end - Date.now()) / 1000));
       el.textContent = sec; el.classList.toggle("hurry", sec <= 5);
+      const bar = $("pTimeBar"); if (bar) { bar.style.width = (s.limitMs ? Math.max(0, Math.min(100, (end - Date.now()) / s.limitMs * 100)) : 0) + "%"; $("pTime").classList.toggle("hurry", sec <= 5); }
     };
     tick(); P.timer = setInterval(tick, 200);
   } else if (s.phase === "moving") {
@@ -1016,6 +1071,10 @@ function renderPlay() {
     if (P.lastKey !== key) { P.lastKey = key; if (navigator.vibrate) navigator.vibrate(s.outcome === "fall" ? [300, 100, 300] : 100); }
   } else if (s.phase === "result") {
     body.innerHTML = `<div class="presult">おつかれさま！</div><div class="msg">${s.score >= s.stages ? "ゴールできました！" : `${s.score}問目まで正解`}</div>${acts}`;
+  }
+  if (["ready", "answering", "moving", "done"].includes(s.phase) && s.stages) {
+    const miss = s.phase === "done" && s.outcome === "fall" ? s.stage - 1 : -1;
+    body.insertAdjacentHTML("beforeend", `<div class="pprog${s.stages > 7 ? " many" : ""}">${Array.from({ length: s.stages }, (_, i) => `<span class="${i === miss ? "miss" : i < s.score ? "done" : i === s.stage - 1 ? "now" : ""}">${i + 1}</span>`).join("")}</div>`);
   }
   Room.bindActs(s, (m) => P.conn.send(m));
 }
@@ -1070,6 +1129,8 @@ Room.init({
     setTimeout(initCave, 300);
   },
   viewMsg(t) { $("lobbyMsg").textContent = t; },
+  miniScene: true,
+  miniPrepare(room) { H.code = room; document.body.classList.add("mini-scene"); setTimeout(initCave, 300); },
 });
 $("btnResetUsed").addEventListener("click", async () => { if (await uiConfirm("出た問題の記録を消して、全部の問題をもう一度出せるようにしますか？", "消す")) { localStorage.removeItem(USED_KEY); Room.renderLobby(); } });
 $("btnFull").addEventListener("click", () => {

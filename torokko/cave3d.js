@@ -16,6 +16,12 @@ float fbm5(vec3 p){ float a=0.5,s=0.0; for(int i=0;i<5;i++){ s+=a*noise(p); p=p*
 float smin(float a,float b,float k){ float h=clamp(0.5+0.5*(b-a)/k,0.0,1.0); return mix(b,a,h)-k*h*(1.0-h); }
 float box(vec3 p, vec3 b){ vec3 q=abs(p)-b; return length(max(q,0.0))+min(max(q.x,max(q.y,q.z)),0.0); }
 
+// 坑道の木の枠（左右の柱2本と上の梁）。q.x=横 q.y=高さ q.z=枠の中心からの前後
+float frame(vec3 q, float hw, float h){
+  float post=box(vec3(abs(q.x)-hw,q.y-h*0.5,q.z),vec3(0.13,h*0.5,0.13));
+  float beam=box(vec3(q.x,q.y-h-0.12,q.z),vec3(hw+0.25,0.14,0.15));
+  return min(post,beam);
+}
 const vec2 SL=vec2(-2.05,9.2); const vec2 DL=vec2(-0.26,0.9656);
 const vec2 SR=vec2( 2.05,9.2); const vec2 DR=vec2( 0.26,0.9656);
 const vec3 FL=vec3(-3.3,2.62,8.95); const vec3 FR=vec3(3.3,2.62,8.95);
@@ -56,13 +62,12 @@ vec2 map(vec3 p){
   if(p.z>8.0 && p.z<11.0){
     for(int i=0;i<3;i++){
       float cx=i==0?-3.3:(i==1?0.0:3.3); float cz=i==1?9.55:9.35;
-      vec3 q=p-vec3(cx,0.0,cz); float an=atan(q.z,q.x);
-      float col=max(length(q.xz)-0.36-0.018*cos(an*14.0),q.y-3.3);
-      col=min(col,box(q-vec3(0.0,3.38,0.0),vec3(0.52,0.12,0.52)));
-      col=min(col,box(q-vec3(0.0,0.1,0.0),vec3(0.5,0.1,0.5)));
-      col+=(noise(p*6.0)-0.5)*0.03;
-      if(col<r.x) r=vec2(col,5.0);
+      vec3 q=p-vec3(cx,0.0,cz);
+      float col=box(q-vec3(0.0,1.7,0.0),vec3(0.24,1.7,0.24))+(noise(p*6.0)-0.5)*0.015;
+      if(col<r.x) r=vec2(col,7.0);
     }
+    float bm=box(vec3(abs(p.x)-1.65,p.y-3.28,p.z-9.45),vec3(1.95,0.2,0.22))+(noise(p*6.0)-0.5)*0.015;
+    if(bm<r.x) r=vec2(bm,7.0);
     for(int i=0;i<2;i++){
       vec3 f=i==0?FL:FR; vec3 q=p-f+vec3(0.0,0.42,0.0);
       float st=max(length(q.xz)-0.045,abs(q.y)-0.3);
@@ -89,7 +94,35 @@ vec2 map(vec3 p){
       }
     }
   }
+  // 手前のまっすぐな道の木の枠
+  if(p.z<7.0 && p.z>-16.0){
+    float w=frame(vec3(p.x,p.y,mod(p.z+1.0,2.6)-1.3),2.55,3.2);
+    if(w<r.x) r=vec2(w,7.0);
+  }
+  // 奥の2つのトンネルの中の木の枠
+  if(p.z>9.0){
+    for(int i=0;i<2;i++){
+      vec2 s=i==0?SL:SR; vec2 d=i==0?DL:DR; vec2 q=p.xz-s;
+      float al=dot(q,d); float pe=q.x*d.y-q.y*d.x;
+      if(al>0.3){
+        float w=frame(vec3(pe,p.y,mod(al-0.6,2.2)-1.1),1.0,1.65);
+        if(w<r.x) r=vec2(w,7.0);
+      }
+    }
+  }
   return r;
+}
+
+// いちばん近いランタンの位置（坑道の枠に、左右かわりばんこにつるす）
+vec3 lantern(vec3 p){
+  if(p.z<8.0){
+    float k=floor((p.z-0.3)/5.2+0.5); float side=mod(k,2.0)<0.5?1.0:-1.0;
+    return vec3(side*2.2,2.75,0.3+k*5.2-0.2);
+  }
+  vec2 s=p.x<0.0?SL:SR; vec2 d=p.x<0.0?DL:DR; vec2 q=p.xz-s;
+  float al=dot(q,d); float k=max(0.0,floor((al-1.7)/4.4+0.5)); float side=mod(k,2.0)<0.5?1.0:-1.0;
+  float a2=1.7+k*4.4-0.2; vec2 xz=s+d*a2+vec2(d.y,-d.x)*side*0.78;
+  return vec3(xz.x,1.45,xz.y);
 }
 
 vec3 calcN(vec3 p){ vec3 n=vec3(0.0);
@@ -116,7 +149,7 @@ vec3 light(vec3 p, vec3 n, vec3 rd, vec3 lp, vec3 lc, float spec, float shin){
 }
 
 void main(){
-  vec2 uv=(gl_FragCoord.xy-0.5*uR)/uR.y;
+  vec2 uv=(gl_FragCoord.xy-0.5*uR)/min(uR.y,uR.x*1.3);
   float cy=cos(uAng.x),sy=sin(uAng.x),cp=cos(uAng.y),sp=sin(uAng.y),cr=cos(uAng.z),sr=sin(uAng.z);
   vec3 fw=vec3(sy*cp,sp,cy*cp);
   vec3 rt=normalize(vec3(cy,0.0,-sy)); vec3 up=cross(fw,rt);
@@ -137,7 +170,7 @@ void main(){
     float m=h.y; vec3 alb; float spec=0.05, shin=8.0;
     if(m<1.5){
       float f=fbm5(p*1.7);
-      alb=mix(vec3(0.16,0.12,0.09),vec3(0.40,0.32,0.24),f*f*1.3);
+      alb=mix(vec3(0.20,0.15,0.11),vec3(0.52,0.42,0.31),f*f*1.3);
       alb*=0.75+0.35*smoothstep(0.3,0.7,noise(vec3(p.x*0.6,p.y*7.0+f*4.0,p.z*0.6)));
       alb=mix(alb,vec3(0.12,0.14,0.13),smoothstep(0.62,0.8,noise(p*3.0))*0.6);
       n=normalize(n+(vec3(noise(p*11.0),noise(p*11.0+3.1),noise(p*11.0+7.3))-0.5)*0.55+(vec3(noise(p*31.0),noise(p*31.0+2.0),noise(p*31.0+5.0))-0.5)*0.35);
@@ -160,13 +193,21 @@ void main(){
       alb=mix(vec3(0.45,0.37,0.27),vec3(0.66,0.56,0.42),f);
       alb*=(0.75+0.25*noise(p*vec3(2.0,20.0,2.0)))*mix(0.45,1.0,smoothstep(0.0,1.4,p.y))*0.8;
       spec=0.1; shin=12.0;
+    } else if(m>6.5){
+      // 坑道の木の枠：古い木の柱。縦と横の木目をまぜ、黒ずみを足す
+      float gv=noise(p*vec3(5.0,1.2,5.0)*vec3(6.0,1.0,6.0)), gh=noise(p*vec3(1.2,5.0,1.2)*vec3(1.0,6.0,1.0));
+      float gr=mix(gv,gh,0.5)*0.7+0.3*noise(p*vec3(40.0,8.0,40.0));
+      alb=mix(vec3(0.17,0.10,0.05),vec3(0.46,0.31,0.17),gr)*(0.65+0.45*noise(p*2.5));
+      alb=mix(alb,vec3(0.07,0.05,0.04),smoothstep(0.6,0.85,noise(p*vec3(3.0,9.0,3.0)))*0.5);
+      n=normalize(n+(vec3(noise(p*25.0),noise(p*25.0+3.0),noise(p*25.0+6.0))-0.5)*0.25);
+      spec=0.08; shin=10.0;
     } else {
       float gr=noise(p*vec3(3.0,30.0,30.0))*0.6+noise(p*vec3(1.0,60.0,60.0))*0.4;
       alb=mix(vec3(0.14,0.08,0.04),vec3(0.30,0.19,0.10),gr)*(0.6+0.6*noise(p*4.0));
       spec=0.1; shin=10.0;
     }
     float o=ao(p,n);
-    vec3 li=vec3(0.035,0.035,0.04)*o;
+    vec3 li=vec3(0.07,0.058,0.045)*o;
     for(int k=0;k<4;k++){
       vec3 lp2; vec3 lc;
       if(k==0){ lp2=flick(FL,1.0)+vec3(0.0,0.0,-0.25); lc=tc*fa; }
@@ -175,6 +216,9 @@ void main(){
       else { lp2=gpR; lc=gl*14.0*uGlow.y; }
       if(lc.x>0.01) li+=light(p,n,rd,lp2,lc,spec,shin);
     }
+    // ランタンの光（影は計算しない。近い1つだけ）
+    { vec3 lp3=lantern(p); vec3 l3=lp3-p; float d3=length(l3); l3/=d3;
+      li+=vec3(1.0,0.6,0.28)*2.4*(0.92+0.08*sin(uT*7.0+lp3.z))*max(dot(n,l3),0.0)/(1.0+1.1*d3*d3)*o; }
     // トロッコの前照灯
     vec3 lp=ro+vec3(0.0,-0.25,0.0); vec3 l=lp-p; float d=length(l); l/=d;
     float cone=smoothstep(0.8,0.95,dot(-l,fw));
@@ -197,6 +241,16 @@ void main(){
       col+=vec3(1.0,0.45,0.12)*0.004/(0.03+dot(q,q))*fp;
     }
   }
+  // ランタンの光の玉（手前の道に5つ、左右のトンネルに4つずつ）
+  for(int i=0;i<13;i++){
+    vec3 f;
+    if(i<5){ float k=float(i)-1.0; float side=mod(k+8.0,2.0)<0.5?1.0:-1.0; f=vec3(side*2.2,2.75,0.3+k*5.2-0.2); }
+    else { int j=i-5; vec2 s=j<4?SL:SR; vec2 d=j<4?DL:DR; float k=float(j<4?j:j-4); float side=mod(k,2.0)<0.5?1.0:-1.0;
+      vec2 xz=s+d*(1.7+k*4.4-0.2)+vec2(d.y,-d.x)*side*0.78; f=vec3(xz.x,1.45,xz.y); }
+    float t0=dot(f-ro,rd);
+    if(t0>0.0 && (!hit || t0<t+0.2)){ vec3 q=ro+rd*t0-f; float e=dot(q,q);
+      col+=vec3(1.0,0.62,0.26)*(0.0016/(0.0025+e)+0.012/(0.06+e*6.0))*(0.92+0.08*sin(uT*7.0+f.z)); }
+  }
   // 正解のトンネルの金色の光
   for(int i=0;i<2;i++){
     float g=i==0?uGlow.x:uGlow.y;
@@ -204,6 +258,7 @@ void main(){
       col+=gl*g*(0.45/(0.05+dot(q,q)))*0.35; } }
   }
   col*=1.3;
+  { float lum=dot(col,vec3(0.3,0.59,0.11)); col=mix(col,lum*vec3(1.12,0.94,0.72),0.35); }
   col=(col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);
   col=pow(clamp(col,0.0,1.0),vec3(0.4545));
   vec2 q=gl_FragCoord.xy/uR; col*=0.35+0.65*pow(16.0*q.x*q.y*(1.0-q.x)*(1.0-q.y),0.22);
@@ -303,7 +358,7 @@ float shadow(vec3 ro, vec3 rd, float maxt){ float res=1.0,t=0.08;
 vec3 env(vec3 r){ return mix(vec3(0.10,0.06,0.02),vec3(1.2,0.85,0.45),smoothstep(-0.3,0.9,r.y)); }
 
 void main(){
-  vec2 uv=(gl_FragCoord.xy-0.5*uR)/uR.y;
+  vec2 uv=(gl_FragCoord.xy-0.5*uR)/min(uR.y,uR.x*1.3);
   float cy=cos(uAng.x),sy=sin(uAng.x),cp=cos(uAng.y),sp=sin(uAng.y),cr=cos(uAng.z),sr=sin(uAng.z);
   vec3 fw=vec3(sy*cp,sp,cy*cp); vec3 rt=normalize(vec3(cy,0.0,-sy)); vec3 up=cross(fw,rt);
   vec3 rt2=rt*cr+up*sr; vec3 up2=up*cr-rt*sr;
