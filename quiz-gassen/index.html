@@ -29,7 +29,7 @@
       radial-gradient(1px 1px at 45% 35%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 68% 44%, #fff 50%, transparent 51%),
       radial-gradient(1px 1px at 8% 60%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 86% 58%, #fff 50%, transparent 51%);
   }
-  .screen { display: none; position: fixed; inset: 0; padding: 3vh 3vw; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; overflow: auto; }
+  .screen { display: none; position: fixed; inset: 0; padding: 3vh 3vw; flex-direction: column; align-items: center; justify-content: center; justify-content: safe center; gap: 2vh; overflow: auto; padding-bottom: calc(3vh + env(safe-area-inset-bottom)); }
   .screen.active { display: flex; }
   h1 { font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; font-size: 9vmin; margin: 0; letter-spacing: .1em; text-align: center; color: var(--gold); text-shadow: 0 0 3vmin rgba(242,193,78,.35); }
   h2 { font-size: 4.4vmin; margin: 0; text-align: center; }

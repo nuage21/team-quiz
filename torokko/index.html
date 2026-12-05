@@ -445,18 +445,83 @@ function tone(freq, dur, type = "square", vol = 0.15, when = 0) {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur);
 }
+// ---- トロッコらしい音（音源ファイルは使わず、ブラウザの中で作る。2026/12/05 Ryotaさんの依頼で作り直し）----
+let noiseBuf = null;
+function noise() { // 1秒分のザーッという音を一度だけ作って使い回す
+  const a = audio();
+  if (!noiseBuf) { noiseBuf = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const n = a.createBufferSource(); n.buffer = noiseBuf; n.loop = true; return n;
+}
+// 雑音を filter に通して鳴らす。env は [時刻, 音量] の並び（時刻は when からの秒）
+function burst(when, ftype, freq, q, env) {
+  const a = audio(), t = a.currentTime + when, n = noise(), f = a.createBiquadFilter(), g = a.createGain();
+  f.type = ftype; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
+  g.gain.setValueAtTime(0.0001, t); env.forEach(([dt, v]) => g.gain.linearRampToValueAtTime(v, t + dt));
+  n.connect(f).connect(g).connect(a.destination); n.start(t, Math.random() * 0.5); n.stop(t + env[env.length - 1][0] + 0.05);
+}
+// 車輪がレールのつなぎ目を踏む「ガタン」1回分：低いドンと金属のカチッ
+function clack(when, vol = 1) {
+  const a = audio(), t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+  o.type = "sine"; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5 * vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + 0.18);
+  burst(when, "bandpass", 1900 + Math.random() * 400, 3, [[0.003, 0.35 * vol], [0.07, 0]]);
+}
 const sfx = {
-  drum() { for (let i = 0; i < 16; i++) tone(110 + i * 8, 0.05, "triangle", 0.1 + i * 0.012, i * 0.055); },
   tick(h) { tone(h ? 1200 : 800, 0.05, "square", 0.08); },
-  vote() { tone(660, 0.06, "triangle", 0.12); },
-  rattle() { for (let i = 0; i < 10; i++) tone(i % 2 ? 140 : 180, 0.06, "square", 0.06, i * 0.2); },
-  good() { [660, 880, 1100].forEach((f, i) => tone(f, 0.18, "triangle", 0.25, i * 0.1)); },
+  // 札を選んだとき：切りかえレバーの「カチャッ」
+  vote() { if (Room.mute()) return; burst(0, "highpass", 2500, 1, [[0.002, 0.3], [0.03, 0]]); burst(0.045, "bandpass", 1400, 4, [[0.002, 0.25], [0.05, 0]]); },
+  // 走る音：ゴーッという響きの上に「ガタン・ゴトン」をくり返す。speed は1が普通、大きいほど速い
+  run(sec, speed = 1) {
+    if (Room.mute()) return;
+    burst(0, "lowpass", 160, 0.7, [[0.25, 0.55], [Math.max(0.3, sec - 0.3), 0.5], [sec, 0]]);
+    burst(0, "bandpass", 700, 1.5, [[0.25, 0.06], [Math.max(0.3, sec - 0.3), 0.05], [sec, 0]]);
+    const gap = 0.62 / speed;
+    for (let t = 0.05, i = 0; t < sec - 0.1; t += gap, i++) { const v = i % 2 ? 0.75 : 1; clack(t, v); clack(t + 0.11 / speed, v * 0.8); }
+  },
+  // 走り出し：連結器が引っぱられる「ガシャン」
+  depart() { if (Room.mute()) return; clack(0, 1.3); burst(0, "bandpass", 900, 2, [[0.004, 0.5], [0.25, 0]]); clack(0.18, 0.9); },
+  // カーブで車輪がレールにこすれる「キーーッ」
+  squeal(when = 0, sec = 1.2) {
+    if (Room.mute()) return;
+    const a = audio(), t = a.currentTime + when, g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09, t + 0.15); g.gain.linearRampToValueAtTime(0.07, t + sec - 0.25); g.gain.linearRampToValueAtTime(0.0001, t + sec);
+    lfo.frequency.value = 7; lg.gain.value = 40; lfo.connect(lg);
+    [3150, 3320, 4710].forEach((f, i) => {
+      const o = a.createOscillator(); o.type = i === 2 ? "sine" : "triangle";
+      o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 1.04, t + sec * 0.6); o.frequency.linearRampToValueAtTime(f * 0.98, t + sec);
+      lg.connect(o.frequency); o.connect(g); o.start(t); o.stop(t + sec + 0.05);
+    });
+    g.connect(a.destination); lfo.start(t); lfo.stop(t + sec + 0.05);
+    burst(when, "bandpass", 3400, 6, [[0.15, 0.12], [sec - 0.2, 0.1], [sec, 0]]);
+  },
+  // ブレーキ（だれも選ばなかったとき、真ん中の壁の前）
+  brake() { if (Room.mute()) return; sfx.squeal(0, 0.8); burst(0, "highpass", 4000, 0.7, [[0.05, 0.18], [0.7, 0]]); },
+  // 正解：トンネルをぬけて汽笛「ポーッ」
+  good() {
+    if (Room.mute()) return;
+    const a = audio(), t = a.currentTime, g = a.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16, t + 0.08); g.gain.setValueAtTime(0.16, t + 0.55); g.gain.linearRampToValueAtTime(0.0001, t + 0.8);
+    [523, 659, 784].forEach((f) => { const o = a.createOscillator(); o.type = "triangle"; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + 0.85); });
+    g.connect(a.destination);
+    burst(0, "bandpass", 1200, 1, [[0.08, 0.08], [0.6, 0.06], [0.8, 0]]);
+  },
+  // まちがい：行き止まりの柵に「ガッシャーン」
+  smash() {
+    if (Room.mute()) return;
+    clack(0, 1.2); burst(0, "lowpass", 900, 0.8, [[0.01, 0.65], [0.5, 0]]);
+    [1730, 2390, 3110, 4470].forEach((f, i) => tone(f, 0.5 + i * 0.1, "triangle", 0.05, 0.01 + i * 0.02));
+    burst(0.12, "highpass", 3000, 0.7, [[0.02, 0.25], [0.6, 0]]);
+  },
+  // 落ちる：ヒューッと下がって、遠くで「ドーン」
   fall() {
     if (Room.mute()) return;
     const a = audio(), t = a.currentTime, o = a.createOscillator(), g = a.createGain();
-    o.type = "sawtooth"; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(60, t + 1.4);
-    g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
-    o.connect(g).connect(a.destination); o.start(t); o.stop(t + 1.5);
+    o.type = "sine"; o.frequency.setValueAtTime(1400, t); o.frequency.exponentialRampToValueAtTime(180, t + 1.3);
+    g.gain.setValueAtTime(0.12, t); g.gain.linearRampToValueAtTime(0.05, t + 1.2); g.gain.linearRampToValueAtTime(0.0001, t + 1.35);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + 1.4);
+    burst(0, "bandpass", 500, 0.7, [[0.3, 0.1], [1.3, 0]]);
+    clack(1.35, 1.3); burst(1.35, "lowpass", 220, 0.7, [[0.01, 0.75], [0.9, 0]]);
   },
   clear() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, 0.22, "triangle", 0.25, i * 0.12)); },
 };
@@ -678,7 +743,7 @@ function decide() {
   if (max === 0) {
     // だれも選ばなかった → 真ん中の壁にぶつかって落ちる
     $("msg").textContent = "だれも選ばなかった…";
-    sfx.rattle();
+    sfx.run(0.9, 1.3); sfx.brake();
     stage("center");
     later(() => crash("だれも選ばなかった"), 900);
     return;
@@ -700,16 +765,16 @@ function go(pick) {
   $("msg").textContent = `${H.luck ? "運まかせで " : ""}${LR[pick]}「${H.current.c[pick]}」へ進みます…`;
   $("choice" + pick).classList.add("pick"); $("choice" + (1 - pick)).classList.add("hide");
   // 進んでいる間は正解でもまちがいでも同じ見た目・同じ音。トンネルの中で初めて結果がわかる
-  sfx.drum(); sfx.rattle();
+  // 走り出し→ガタンゴトン→分かれ道でカーブを曲がる音（3Dのカメラが曲がる 0.3〜1.6秒ごろに合わせる）
+  sfx.depart(); sfx.run(3.2, 1.2); sfx.squeal(0.35, 1.3);
   stage("approach", pick);
-  later(() => sfx.rattle(), 1500);
   later(() => {
     if (ok) {
-      $("hole" + pick).setAttribute("class", "hole open"); stage("reveal", pick, true); sfx.good();
+      $("hole" + pick).setAttribute("class", "hole open"); stage("reveal", pick, true); sfx.good(); sfx.run(1.2, 1.6);
       later(() => { $("world").classList.add("whiteout"); flash("gold"); }, 800);
       later(() => passStage(pick), 1200);
     } else {
-      $("hole" + pick).setAttribute("class", "hole dead"); $("bar" + pick).setAttribute("class", "bar on"); stage("reveal", pick, false);
+      $("hole" + pick).setAttribute("class", "hole dead"); $("bar" + pick).setAttribute("class", "bar on"); stage("reveal", pick, false); sfx.smash();
       flash("red"); $("host-game").classList.add("shake");
       later(() => crash(`${H.luck ? "運まかせの" : ""}${LR[pick]}「${H.current.c[pick]}」は行き止まり`), 900);
     }

@@ -43,6 +43,8 @@ const CSS = `
 .r-seats div { display: flex; gap: 10px; align-items: center; font-size: 16px; }
 .r-seats b { flex: none; width: 2.2em; height: 2.2em; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--bg); }
 .r-seats .off { color: var(--muted); }
+/* スマホ画面は中身が長いとき上下が切れて「次へ」が押せなかった（12/05 Ryotaさん）。スクロールでき、長いときは上から並べる */
+.p-screen { overflow-y: auto !important; justify-content: center; justify-content: safe center !important; padding-bottom: calc(4vh + env(safe-area-inset-bottom)) !important; }
 .r-acts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; }
 .r-auto { font-size: 15px; color: var(--muted); text-align: center; line-height: 1.5; }
 .r-dlg { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; padding: 20px; }
