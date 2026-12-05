@@ -78,14 +78,10 @@
   .game h3 { white-space: nowrap; }
   /* 近日公開：灰色で押せない（2026-12-06 Ryotaさんの依頼） */
   .game.soon { --c1: #8a91a6; --c2: #4c5266; cursor: default; }
-  .game.soon .icon, .game.soon h3, .game.soon p, .game.soon .tags { opacity: .72; filter: grayscale(1); }
+  .game.soon .icon, .game.soon h3, .game.soon p, .game.soon .tags span:not(.go) { opacity: .72; filter: grayscale(1); }
   .game.soon::before { animation: none; }
   .game.soon:active { transform: none; }
-  @media (max-width: 699px) { .game.soon .ribbon { top: 7px; right: -42px; width: 120px; font-size: 10px; padding: 2px 0; } .game.soon h3 { margin-top: 8px; } }
   .game.soon .icon { opacity: .75; }
-  .game.soon .tags .go { background: linear-gradient(#eef1f8, #c3c9d8); color: #3a4052; box-shadow: 0 3px 0 #2a2f3e; }
-  .game.soon .ribbon { position: absolute; top: 14px; right: -34px; transform: rotate(35deg); width: 130px; text-align: center; padding: 3px 0;
-    font-family: "Dela Gothic One", sans-serif; font-size: 12px; letter-spacing: .08em; color: #0a1440; background: linear-gradient(#fff6b8, #ffd23f); box-shadow: 0 2px 6px rgba(0,0,0,.4); }
   .top { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 26px; }
 
   /* タブレット・パソコン：ゲームは3つ横に並べ、2段（6個）まで縦にスクロールせず収める（2026-12-06 Ryotaさんの依頼） */
@@ -93,7 +89,7 @@
     .list { max-width: 1120px; grid-template-columns: repeat(3, 1fr); gap: 16px; }
     .game { grid-template-columns: 62px 1fr; gap: 2px 12px; padding: 14px 14px 12px; align-items: start; }
     .game .icon { grid-row: span 2; width: 62px; height: 62px; font-size: 34px; }
-    .game h3 { font-size: clamp(16px, 2.2vw, 24px); align-self: end; }
+    .game h3 { font-size: clamp(14px, 1.9vw, 24px); align-self: end; }
     .game p { font-size: 13px; line-height: 1.45; }
     .game .tags { grid-column: 1 / -1; margin-top: 8px; }
   }
@@ -165,18 +161,16 @@
       <div class="tags"><span>1〜5人</span><span>多数決</span><span class="go">あそぶ ▶</span></div>
     </a>
     <div class="game soon" aria-disabled="true">
-      <span class="ribbon">近日公開</span>
       <span class="icon">✍️</span>
-      <h3>手書き漢字クイズ</h3>
+      <h3>漢字手書きクイズ</h3>
       <p><span class="w">お題の漢字を</span><span class="w">スマホに手書きして</span><span class="w">送ろう！</span></p>
-      <div class="tags"><span>手書き</span><span>漢字</span><span class="go">準備中</span></div>
+      <div class="tags"><span>手書き</span><span>漢字</span><span class="go">近日公開</span></div>
     </div>
     <div class="game soon" aria-disabled="true">
-      <span class="ribbon">近日公開</span>
       <span class="icon">📖</span>
-      <h3>漢字の読みクイズ</h3>
+      <h3>漢字振り仮名クイズ</h3>
       <p><span class="w">その漢字、</span><span class="w">なんて読む？</span><span class="w">ふりがなを当てよう！</span></p>
-      <div class="tags"><span>ふりがな</span><span>漢字</span><span class="go">準備中</span></div>
+      <div class="tags"><span>ふりがな</span><span>漢字</span><span class="go">近日公開</span></div>
     </div>
   </nav>
 
