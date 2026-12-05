@@ -475,7 +475,7 @@ void main(){
     });
     let U = {};
 
-    const HOME = { x: 0, y: 1.55, z: 1.2, yaw: 0, pitch: -0.06, roll: 0 };
+    const HOME = { x: 0, y: 1.55, z: -5.0, yaw: 0, pitch: -0.03, roll: 0 };
     const cam = Object.assign({}, HOME);
     const glow = [0, 0], bar = [0, 0];
     let anim = null, scale = 0.55, slowFrames = 0, last = 0;
@@ -552,10 +552,10 @@ void main(){
       // 正解でもまちがいでも同じ動きで、暗いトンネルの中まで進む
       approach(side) {
         const s = side ? 1 : -1, d = side ? DR : DL, yaw = Math.atan2(d[0], d[1]);
-        return path([at({}), at({ x: s * 0.35, yaw: s * 0.2, roll: s * 0.05 }),
+        return path([at({}), at({ z: 1.2, x: s * 0.2, yaw: s * 0.12, pitch: -0.06, roll: s * 0.03 }),
           { x: s * 0.6, y: 1.5, z: 4.6, yaw: s * 0.32, pitch: -0.03, roll: s * 0.03 },
           { ...tunnelPt(side, -1.6), yaw: yaw + s * 0.12, pitch: 0, roll: s * 0.04 },
-          { ...tunnelPt(side, 1.2), yaw, pitch: -0.02, roll: 0 }, { ...tunnelPt(side, 3.4), yaw, pitch: -0.03, roll: 0 }], 3000, ease);
+          { ...tunnelPt(side, 1.2), yaw, pitch: -0.02, roll: 0 }, { ...tunnelPt(side, 3.4), yaw, pitch: -0.03, roll: 0 }], 3800, (t) => t < 0.5 ? 2 * t * t : t);
       },
       // ここで初めて結果を見せる
       reveal(side, ok) {
@@ -564,7 +564,7 @@ void main(){
         bar[side] = 1;
         return path([at({}), { ...tunnelPt(side, 3.15), yaw, pitch: -0.09, roll: s * 0.08 }], 250, ease);
       },
-      center() { return path([at({}), at({ x: 0, z: 7.6, yaw: 0, pitch: 0.02, roll: 0 })], 900, easeIn); },
+      center() { return path([at({}), at({ z: 1.2 }), at({ x: 0, z: 7.6, yaw: 0, pitch: 0.02, roll: 0 })], 1700, (t) => t * t); },
       // 試験用：今のカメラ
       _cam: cam,
     };
