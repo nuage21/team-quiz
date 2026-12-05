@@ -58,7 +58,6 @@
 
   /* ゲームのパネル */
   .list { width: 100%; max-width: 640px; display: grid; gap: 18px; }
-  @media (min-width: 760px) { .list { max-width: 980px; grid-template-columns: 1fr 1fr; } .how { max-width: 980px; } }
   .game { --c1: #ff5a5a; --c2: #b3121f; position: relative; display: grid; grid-template-columns: 86px 1fr; gap: 4px 14px; align-items: center;
     padding: 18px 18px 16px; border-radius: 22px; color: #fff; text-decoration: none; overflow: hidden;
     background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: inset 0 3px 0 rgba(255,255,255,.45), inset 0 -6px 0 rgba(0,0,0,.25), 0 0 0 4px #fff, 0 0 0 7px rgba(0,0,0,.35), 0 14px 30px rgba(0,0,0,.45);
@@ -77,6 +76,40 @@
   .g3 { --c1: #ffb43a; --c2: #d2541b; }
   .g4 { --c1: #2fbf8a; --c2: #0c6b55; }
   .game h3 { white-space: nowrap; }
+  /* 近日公開：灰色で押せない（2026-12-06 Ryotaさんの依頼） */
+  .game.soon { --c1: #8a91a6; --c2: #4c5266; cursor: default; }
+  .game.soon .icon, .game.soon h3, .game.soon p, .game.soon .tags { opacity: .72; filter: grayscale(1); }
+  .game.soon::before { animation: none; }
+  .game.soon:active { transform: none; }
+  @media (max-width: 699px) { .game.soon .ribbon { top: 7px; right: -42px; width: 120px; font-size: 10px; padding: 2px 0; } .game.soon h3 { margin-top: 8px; } }
+  .game.soon .icon { opacity: .75; }
+  .game.soon .tags .go { background: linear-gradient(#eef1f8, #c3c9d8); color: #3a4052; box-shadow: 0 3px 0 #2a2f3e; }
+  .game.soon .ribbon { position: absolute; top: 14px; right: -34px; transform: rotate(35deg); width: 130px; text-align: center; padding: 3px 0;
+    font-family: "Dela Gothic One", sans-serif; font-size: 12px; letter-spacing: .08em; color: #0a1440; background: linear-gradient(#fff6b8, #ffd23f); box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  .top { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 26px; }
+
+  /* タブレット・パソコン：ゲームは3つ横に並べ、2段（6個）まで縦にスクロールせず収める（2026-12-06 Ryotaさんの依頼） */
+  @media (min-width: 700px) {
+    .list { max-width: 1120px; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .game { grid-template-columns: 62px 1fr; gap: 2px 12px; padding: 14px 14px 12px; align-items: start; }
+    .game .icon { grid-row: span 2; width: 62px; height: 62px; font-size: 34px; }
+    .game h3 { font-size: clamp(16px, 2.2vw, 24px); align-self: end; }
+    .game p { font-size: 13px; line-height: 1.45; }
+    .game .tags { grid-column: 1 / -1; margin-top: 8px; }
+  }
+  /* 横向き：看板と遊び方を横に並べて、縦を詰める */
+  @media (min-width: 960px) and (orientation: landscape) {
+    body { gap: 16px; padding-top: calc(18px + env(safe-area-inset-top)); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+    .top { max-width: 1120px; flex-direction: row; align-items: stretch; gap: 22px; }
+    .sign { flex: 1.15; max-width: none; padding: 14px 20px 14px; }
+    .kicker { font-size: 13px; padding: 3px 14px; }
+    h1 { font-size: clamp(40px, 4.6vw, 60px); margin: 6px 0 2px; }
+    .tagline { font-size: 16px; margin-top: 8px; }
+    .how { flex: 1; max-width: none; }
+    .step { display: flex; flex-direction: column; justify-content: center; padding: 10px 6px; }
+    h2 { font-size: 21px; margin: 0 0 -6px; }
+    footer { margin-top: 0; }
+  }
 
   footer { font-size: 12px; color: #8f9cc8; text-align: center; line-height: 1.7; margin-top: 6px; }
 
@@ -90,6 +123,7 @@
 <body>
   <div class="bg"><div class="stars" id="stars"></div></div>
 
+  <div class="top">
   <header class="sign">
     <div class="bulbs"></div>
     <span class="kicker">スマホで参加</span>
@@ -102,6 +136,7 @@
     <div class="step"><span class="n">2</span><span class="ic">📷</span><span class="w">みんなは</span><span class="w">QRを読む</span><small><span class="w">カメラを</span><span class="w">向けるだけ</span></small></div>
     <div class="step"><span class="n">3</span><span class="ic">📺</span><span class="w">テレビに</span><span class="w">映す</span><small><span class="w">無くても</span><span class="w">遊べる</span></small></div>
   </section>
+  </div>
 
   <h2>ゲームを選ぶ</h2>
   <nav class="list">
@@ -129,6 +164,20 @@
       <p><span class="w">2択を多数決で。</span><span class="w">まちがえたら</span><span class="w">真っ逆さま！</span></p>
       <div class="tags"><span>1〜5人</span><span>多数決</span><span class="go">あそぶ ▶</span></div>
     </a>
+    <div class="game soon" aria-disabled="true">
+      <span class="ribbon">近日公開</span>
+      <span class="icon">✍️</span>
+      <h3>手書き漢字クイズ</h3>
+      <p><span class="w">お題の漢字を</span><span class="w">スマホに手書きして</span><span class="w">送ろう！</span></p>
+      <div class="tags"><span>手書き</span><span>漢字</span><span class="go">準備中</span></div>
+    </div>
+    <div class="game soon" aria-disabled="true">
+      <span class="ribbon">近日公開</span>
+      <span class="icon">📖</span>
+      <h3>漢字の読みクイズ</h3>
+      <p><span class="w">その漢字、</span><span class="w">なんて読む？</span><span class="w">ふりがなを当てよう！</span></p>
+      <div class="tags"><span>ふりがな</span><span>漢字</span><span class="go">準備中</span></div>
+    </div>
   </nav>
 
   <footer><span class="w">アプリを入れたり、登録したりは不要。</span><span class="w">ブラウザで開くだけで遊べます。</span></footer>

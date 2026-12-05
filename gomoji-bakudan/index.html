@@ -272,7 +272,6 @@
   body.mini-scene:has(#p-play.active) #host-game .timerow { width: 92vw; gap: 2vw; margin-top: 1vw; }
   body.mini-scene:has(#p-play.active) #host-game .count { font-size: 7vw; min-width: 14vw; }
   body.mini-scene:has(#p-play.active) #host-game .boxes { gap: 1vw; padding-top: 3vw; position: absolute; left: 0; right: 0; top: 54vh; }
-  @media (max-height: 720px) { body.mini-scene .p-screen .pcs input.pc { font-size: 11vw !important; width: 20vw !important; height: 20vw; } body.mini-scene .p-screen .pcs.n2 input.pc { font-size: 10vw !important; width: 19vw !important; height: 19vw; } body.mini-scene #pBody { gap: 2vw !important; padding: 3vw; } }
   body.mini-scene:has(#p-play.active) #host-game .box { width: 18.8vw; padding: 1.4vw .5vw 1vw; gap: 1vw; }
   body.mini-scene:has(#p-play.active) #host-game .box::after { height: 3vw; }
   body.mini-scene:has(#p-play.active) #host-game .card { width: 16.4vw; height: 16.4vw; padding: .8vw; }
@@ -293,6 +292,12 @@
   body.mini-scene .p-screen .pcs input.pc { font-size: 15vw !important; width: 28vw !important; height: 28vw; }
   body.mini-scene .p-screen .pcs.n2 input.pc { font-size: 12vw !important; width: 24vw !important; height: 24vw; }
   body.mini-scene .presult { font-size: 10vw; }
+  /* 1人で3文字以上を受け持つとき（1人や2人で遊ぶとき）は、欄を1列に小さく並べる。大きいままだとお題の板が隠れる（2026-12-06 Ryotaさんの指摘） */
+  body.mini-scene .p-screen .pcs.many { flex-wrap: nowrap; gap: 1.6vw; }
+  body.mini-scene .p-screen .pcs.many label { font-size: 2.8vw; white-space: nowrap; }
+  body.mini-scene .p-screen .pcs.many input.pc { font-size: 9vw !important; width: 15vw !important; height: 15vw; }
+  /* 縦が短い画面（後ろに書かないと上の大きさで上書きされる） */
+  @media (max-height: 720px) { body.mini-scene .p-screen .pcs:not(.many) input.pc { font-size: 11vw !important; width: 20vw !important; height: 20vw; } body.mini-scene .p-screen .pcs.n2 input.pc { font-size: 10vw !important; width: 19vw !important; height: 19vw; } body.mini-scene #pBody { gap: 2vw !important; padding: 3vw; } }
 </style>
 </head>
 <body>

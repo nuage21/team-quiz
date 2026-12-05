@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="クイズ合戦">
 <title>クイズ合戦</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #0b1026; --panel: rgba(255,255,255,.07); --line: rgba(255,255,255,.14);
@@ -195,43 +198,171 @@
   #admin .grade { gap: 6px; }
   #admin .gr { padding: 6px 10px; gap: 8px; border-radius: 10px; border-left-width: 6px; }
   .phead { flex-wrap: wrap; }
+
+  /* ===== 2026-12-06 見た目の作り直し：クイズ番組のスタジオ風（トップページ・ほかの3本と同じ紺と金）=====
+     番組のロゴ・セットは写さない。答えのボタンは4色（赤・青・緑・黄）。
+     文の途中で折り返さないよう、言葉のまとまりを .w で包む（iPhone の Safari は auto-phrase に対応していない） */
+  .w { display: inline-block; }
+  :root { --gold: #ffd23f; --muted: #b9c6f2; --panel: rgba(8,18,66,.84); --line: rgba(255,255,255,.16); }
+  html, body { font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background:
+      radial-gradient(circle at 12% 6%, rgba(255,215,90,.3), transparent 26%), radial-gradient(circle at 88% 4%, rgba(120,200,255,.3), transparent 24%),
+      repeating-conic-gradient(from 0deg at 50% 12%, rgba(255,255,255,.06) 0deg 7deg, transparent 7deg 18deg),
+      radial-gradient(ellipse 90% 60% at 50% 12%, #2448c8 0%, #12257a 45%, #0a1440 85%) fixed;
+    background-color: #0a1440; background-attachment: fixed; }
+  h1, .dela { font-family: "Dela Gothic One", "Hiragino Sans", sans-serif; font-weight: 400; letter-spacing: .02em; }
+  h1 { background: linear-gradient(180deg, #fff6b8 0%, #ffd23f 48%, #ff9f1a 52%, #c98a00 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    -webkit-text-stroke: 1px #5a3300; filter: drop-shadow(0 .4vmin 0 #5a3300) drop-shadow(0 0 2vmin rgba(255,200,60,.5)); text-shadow: none; }
+  /* 看板 */
+  .sign { position: relative; width: 100%; text-align: center; padding: 16px 14px 14px; border-radius: 22px; margin-top: 4px;
+    background: linear-gradient(#1b2f9e, #0d1a63); box-shadow: 0 0 0 4px #ffd23f, 0 0 0 7px #8a5a00, 0 0 0 9px #ffe58a, 0 14px 30px rgba(0,0,0,.5), 0 0 40px rgba(255,210,63,.3); }
+  .sign::before { content: ""; position: absolute; inset: -5px; border-radius: 26px; pointer-events: none; padding: 6px;
+    background: radial-gradient(circle, #fffbe0 0 2.5px, #ffd23f 3px 4px, transparent 4.5px) 0 0 / 18px 18px;
+    -webkit-mask: linear-gradient(#000, #000) content-box exclude, linear-gradient(#000, #000); mask: linear-gradient(#000, #000) content-box exclude, linear-gradient(#000, #000); animation: q-bulbs 1.2s steps(2) infinite; }
+  .sign .emo { font-size: 40px; line-height: 1; display: block; filter: drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
+  .phone .sign h1 { font-size: clamp(30px, 10vw, 46px); white-space: nowrap; margin: 4px 0 2px; }
+  .phone .sign .sub { color: #fff; font-weight: 800; font-size: 15px; }
+  .phone { padding-top: calc(24px + env(safe-area-inset-top)); }
+  /* カード */
+  .phone .card2 { background: var(--panel); border: 2px solid var(--line); border-radius: 20px; box-shadow: 0 10px 24px rgba(0,0,0,.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .phone .card2 > b, .phone .card2 h3, .abox h3 { font-family: "Dela Gothic One", "Hiragino Sans", sans-serif; font-weight: 400; color: #fff; letter-spacing: .04em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .phone .card2 > b { font-size: 20px; }
+  .phone .card2 h3 { font-size: 17px; }
+  .phone .card2 > b::before, .phone .card2 h3::before { content: ""; width: 8px; height: 1.1em; border-radius: 4px; background: linear-gradient(#fff6b8, #ffd23f 50%, #c98a00); box-shadow: 0 0 8px rgba(255,210,63,.7); flex: none; }
+  .hs { font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif; font-size: 12px; font-weight: 800; color: #2a1d00; background: #ffd23f; border-radius: 99px; padding: 1px 10px; white-space: nowrap; letter-spacing: 0; }
+  .note { color: var(--muted); }
+  /* ボタン：金色のふっくらしたボタン */
+  button { font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif; font-weight: 800; border-radius: 99px;
+    background: linear-gradient(#fff6b8, #ffd23f 45%, #f0a500); color: #2a1d00; text-shadow: 0 1px 0 rgba(255,255,255,.6);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.8), 0 .6vmin 0 #8a5a00, 0 1.2vmin 2vmin rgba(0,0,0,.35); }
+  .phone button { border-radius: 99px; box-shadow: inset 0 2px 0 rgba(255,255,255,.8), 0 4px 0 #8a5a00, 0 8px 16px rgba(0,0,0,.35); }
+  button:active, .phone button:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255,255,255,.8), 0 1px 0 #8a5a00; }
+  button.ghost, .phone button.ghost { background: rgba(255,255,255,.08); color: #fff; border: 2px solid rgba(255,255,255,.55); box-shadow: none; text-shadow: none; }
+  button.red, .phone button.red { background: linear-gradient(#ff9a9a, #e5484d); color: #fff; box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 4px 0 #8e1a1f; text-shadow: 0 1px 0 rgba(0,0,0,.3); }
+  #btnStart { font-family: "Dela Gothic One", sans-serif; font-weight: 400; font-size: 26px; padding: 16px; letter-spacing: .2em; animation: q-pulse 1.6s ease-in-out infinite; }
+  /* 役目をえらぶ2つのパネル */
+  .phone .rolebtn { border-radius: 18px; padding: 14px 16px 14px 64px; position: relative; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.3); font-family: "Dela Gothic One", sans-serif; font-weight: 400; font-size: 21px; }
+  .phone .rolebtn::before { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 22px;
+    background: radial-gradient(circle at 35% 30%, #fff, #dfe5f5); box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+  .phone #btnRoleMc { background: linear-gradient(135deg, #ff6b4a, #c2182b); box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 4px 0 #6e0d18, 0 8px 16px rgba(0,0,0,.35); }
+  .phone #btnRoleMc::before { content: "🎤"; }
+  .phone #btnRolePlayer { background: linear-gradient(135deg, #4f8bff, #1636a8); box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 4px 0 #0b1f66, 0 8px 16px rgba(0,0,0,.35); }
+  .phone #btnRolePlayer::before { content: "🙋"; }
+  .phone .rolebtn small { font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif; font-weight: 800; font-size: 13px; color: rgba(255,255,255,.92); }
+  /* 入力欄 */
+  .phone input[type=text], .phone select, .phone .field select, .phone .field input { border: 3px solid #ffd23f; border-radius: 14px; background: #fff; color: #1b2238; font-weight: 800; box-shadow: inset 0 2px 4px rgba(0,0,0,.15); }
+  /* 部屋番号とQR */
+  .bigcode, .roomcode b { font-family: "Dela Gothic One", sans-serif; font-weight: 400; color: #ffe066; text-shadow: 0 0 14px rgba(255,220,80,.8); }
+  .bigcode { background: #070d26; border-radius: 14px; padding: 6px 0; align-self: center; width: 70%; box-shadow: inset 0 0 0 3px #4a5f9f, 0 0 0 4px #c9d1e0; }
+  .qrbox, .joinbox .qr { box-shadow: 0 0 0 4px #ffd23f, 0 0 0 7px #8a5a00, 0 10px 20px rgba(0,0,0,.4); }
+  .teambadge { font-family: "Dela Gothic One", sans-serif; font-weight: 400; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+  .back { align-self: center; color: #c9d4f0; font-weight: 800; font-size: 14px; text-decoration: none; padding: 6px 14px; border-radius: 99px; border: 2px solid rgba(255,255,255,.3); }
+  /* 確認の窓 */
+  .dlgbox { background: linear-gradient(#1b2f9e, #0d1a63); border: none; border-radius: 20px; box-shadow: 0 0 0 4px #ffd23f, 0 0 0 7px #8a5a00, 0 20px 50px rgba(0,0,0,.6); font-weight: 800; }
+  .dlg { background: rgba(5,10,40,.82); }
+
+  /* ----- 答えるスマホ ----- */
+  .phead { color: #c9d4f0; font-weight: 800; }
+  .pq { background: linear-gradient(#fffdf3, #fff1c4); color: #1b2238; border-radius: 18px; padding: 16px 16px 18px; font-weight: 800; text-align: center;
+    box-shadow: 0 0 0 4px #ffd23f, 0 0 0 7px #8a5a00, 0 12px 24px rgba(0,0,0,.45); }
+  .pq .qn { display: inline-block; font-family: "Dela Gothic One", sans-serif; font-weight: 400; font-size: 14px; color: #fff; background: linear-gradient(#ff6b4a, #c2182b); border-radius: 99px; padding: 2px 14px; margin-bottom: 8px; letter-spacing: .06em; }
+  .pq [style*="var(--gold)"] { color: #c2182b !important; font-family: "Dela Gothic One", sans-serif; }
+  .pcount { font-family: "Dela Gothic One", sans-serif; font-weight: 400; color: #ffe066; background: #070d26; min-width: 110px; text-align: center; border-radius: 14px; padding: 2px 16px;
+    box-shadow: inset 0 0 0 3px #4a5f9f, 0 0 0 4px #c9d1e0; text-shadow: 0 0 14px rgba(255,220,80,.8); }
+  .pcount.hurry { color: #ff6a6a; text-shadow: 0 0 14px rgba(255,80,80,.9); animation: q-blink .5s steps(2) infinite; }
+  .pchoices { gap: 12px; }
+  .pchoices button { --cc1: #ff6b4a; --cc2: #c2182b; --cc3: #6e0d18; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.3); border: 3px solid rgba(255,255,255,.0); border-radius: 18px; padding: 14px 16px;
+    background: linear-gradient(135deg, var(--cc1), var(--cc2)); box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 5px 0 var(--cc3), 0 10px 18px rgba(0,0,0,.35); }
+  .pchoices button:nth-child(2) { --cc1: #4f8bff; --cc2: #1636a8; --cc3: #0b1f66; }
+  .pchoices button:nth-child(3) { --cc1: #2fbf8a; --cc2: #0c6b55; --cc3: #053a2d; }
+  .pchoices button:nth-child(4) { --cc1: #ffc43a; --cc2: #d27a12; --cc3: #6d3c00; }
+  .pchoices button .k { background: #fff; color: #1b2238; font-family: "Dela Gothic One", sans-serif; font-weight: 400; text-shadow: none; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .pchoices button.sel { border-color: #fff; background: linear-gradient(135deg, var(--cc1), var(--cc2)); box-shadow: 0 0 0 4px #ffd23f, 0 0 22px rgba(255,210,63,.9), 0 5px 0 var(--cc3); transform: scale(1.02); }
+  .pchoices.picked button:not(.sel) { opacity: .55; }
+  .sent { color: #7dffb5; }
+  .presult { color: #ffd23f; font-family: "Dela Gothic One", sans-serif; font-weight: 400; -webkit-text-stroke: 1.5px rgba(0,0,0,.35); filter: drop-shadow(0 4px 0 rgba(0,0,0,.4)); animation: q-pop .5s cubic-bezier(.2,1.6,.4,1) both; }
+  .phone .msg { font-weight: 800; }
+  .prank div { background: var(--panel); border: 2px solid var(--line); border-left: 8px solid var(--tc); border-radius: 14px; }
+  .prank div.me { background: rgba(255,210,63,.25); border-color: #ffd23f; }
+
+  /* ----- 会場の大きな画面 ----- */
+  .lobbyhead h1 { font-size: 8vmin; }
+  .roomcode { color: #c9d4f0; font-weight: 800; }
+  .roomcode b { background: #070d26; padding: .4vmin 2vmin; border-radius: 1.4vmin; box-shadow: inset 0 0 0 .4vmin #4a5f9f, 0 0 0 .5vmin #c9d1e0; }
+  .joinbox, .tcard, .ts { background: var(--panel); border-color: var(--line); box-shadow: 0 1vmin 2.4vmin rgba(0,0,0,.35); }
+  .joinbox .sub { color: #fff; font-weight: 800; }
+  .tcard .tn, .ts .tn { font-family: "Dela Gothic One", sans-serif; font-weight: 400; }
+  .ghead { color: #c9d4f0; font-weight: 800; }
+  .ghead b { font-family: "Dela Gothic One", sans-serif; font-weight: 400; color: #fff; background: linear-gradient(#ff6b4a, #c2182b); padding: .4vmin 3vmin; border-radius: 99px; box-shadow: 0 .5vmin 0 #6e0d18; }
+  .qbox { background: linear-gradient(#fffdf3, #fff1c4); color: #1b2238; border: none; border-radius: 2.4vmin;
+    box-shadow: 0 0 0 .7vmin #ffd23f, 0 0 0 1.2vmin #8a5a00, 0 0 0 1.5vmin #ffe58a, 0 2vmin 4vmin rgba(0,0,0,.5), 0 0 6vmin rgba(255,210,63,.35); }
+  .choices { gap: 2vmin; }
+  .choice { --cc1: #ff6b4a; --cc2: #c2182b; --cc3: #6e0d18; color: #fff; border: none; border-radius: 2vmin; text-shadow: 0 .4vmin 0 rgba(0,0,0,.3);
+    background: linear-gradient(135deg, var(--cc1), var(--cc2)); box-shadow: inset 0 .4vmin 0 rgba(255,255,255,.45), 0 .8vmin 0 var(--cc3), 0 1.4vmin 2.4vmin rgba(0,0,0,.35); transition: opacity .4s, transform .4s; }
+  .choice:nth-child(2) { --cc1: #4f8bff; --cc2: #1636a8; --cc3: #0b1f66; }
+  .choice:nth-child(3) { --cc1: #2fbf8a; --cc2: #0c6b55; --cc3: #053a2d; }
+  .choice:nth-child(4) { --cc1: #ffc43a; --cc2: #d27a12; --cc3: #6d3c00; }
+  .choice .k { background: #fff; color: #1b2238; font-family: "Dela Gothic One", sans-serif; text-shadow: none; }
+  .choice.right { background: linear-gradient(135deg, var(--cc1), var(--cc2)); box-shadow: 0 0 0 .7vmin #ffd23f, 0 0 4vmin rgba(255,210,63,.9), 0 .8vmin 0 var(--cc3); transform: scale(1.04); }
+  .choice.right::after { content: "正解！"; margin-left: auto; font-family: "Dela Gothic One", sans-serif; color: #2a1d00; background: linear-gradient(#fff6b8, #ffd23f); padding: .4vmin 2vmin; border-radius: 99px; font-size: 3vmin; text-shadow: none; }
+  .choice.wrong { opacity: .3; filter: grayscale(.6); }
+  .count { font-family: "Dela Gothic One", sans-serif; font-weight: 400; color: #ffe066; background: #070d26; padding: 0 4vmin; border-radius: 2vmin; min-width: 24vmin; text-align: center;
+    box-shadow: inset 0 0 0 .5vmin #4a5f9f, 0 0 0 .6vmin #c9d1e0; text-shadow: 0 0 2vmin rgba(255,220,80,.8); }
+  .count.hurry { color: #ff6a6a; text-shadow: 0 0 2vmin rgba(255,80,80,.9); animation: q-blink .5s steps(2) infinite; }
+  .answerbig { font-family: "Dela Gothic One", sans-serif; font-weight: 400; color: #2a1d00; background: linear-gradient(#fff6b8, #ffd23f 45%, #f0a500); padding: 1vmin 5vmin; border-radius: 99px;
+    box-shadow: inset 0 .4vmin 0 rgba(255,255,255,.8), 0 .8vmin 0 #8a5a00, 0 0 4vmin rgba(255,210,63,.6); animation: q-pop .5s cubic-bezier(.2,1.6,.4,1) both; }
+  .ts .pt { font-weight: 800; }
+  .rk { background: linear-gradient(90deg, rgba(8,18,66,.92), rgba(18,37,122,.85)); border: .3vmin solid var(--line); border-left: 1.4vmin solid var(--tc); box-shadow: 0 1vmin 2vmin rgba(0,0,0,.35); }
+  .rk .no { font-family: "Dela Gothic One", sans-serif; font-weight: 400; width: auto; min-width: 11vmin; white-space: nowrap; }
+  .rk .nm { font-family: "Dela Gothic One", sans-serif; font-weight: 400; }
+  .rk.top { background: linear-gradient(90deg, #8a5a00, #c98a00 40%, #ffd23f); border-color: #fff6b8; color: #2a1d00; box-shadow: 0 0 0 .4vmin #fff6b8, 0 0 5vmin rgba(255,210,63,.7); }
+  .rk.top .no, .rk.top .sc small { color: #2a1d00; }
+  .rk.top .nm { color: #2a1d00; }
+  .hud .msg { color: #c9d4f0; font-weight: 800; }
+
+  @keyframes q-bulbs { 50% { background-position: 9px 0; } }
+  @keyframes q-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes q-blink { 50% { opacity: .55; } }
+  @keyframes q-pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .sign::before, #btnStart, .count.hurry, .pcount.hurry { animation: none; } }
 </style>
 </head>
 <body>
 
 <!-- はじめの画面（どの端末でも同じ） -->
 <section class="screen phone active" id="home">
-  <h1>クイズ合戦</h1>
-  <p class="sub">チーム対抗のクイズです。<br>参加する人は、自分のスマホで答えます。</p>
+  <header class="sign"><span class="emo">🏆</span><h1>クイズ合戦</h1>
+  <p class="sub"><span class="w">チーム対抗のクイズです。</span><span class="w">参加する人は、</span><span class="w">自分のスマホで答えます。</span></p></header>
   <div class="card2">
     <b>部屋を作る</b>
-    <p class="note">部屋を作る人が1人だけ押します。</p>
-    <button class="rolebtn" id="btnRoleMc">自分が司会をする<small>あなたは答えません。問題を進めたり、採点を直したりします。</small></button>
-    <button class="rolebtn" id="btnRolePlayer">自分も一緒に答える<small>司会はいません。問題は自動で進み、誰でも「次へ」を押せます。</small></button>
+    <p class="note"><span class="w">部屋を作る人が</span><span class="w">1人だけ押します。</span></p>
+    <button class="rolebtn" id="btnRoleMc">自分が司会をする<small><span class="w">あなたは答えません。</span><span class="w">問題を進めたり、</span><span class="w">採点を直したりします。</span></small></button>
+    <button class="rolebtn" id="btnRolePlayer">自分も一緒に答える<small><span class="w">司会はいません。</span><span class="w">問題は自動で進み、</span><span class="w">誰でも「次へ」を</span><span class="w">押せます。</span></small></button>
   </div>
   <div class="card2">
     <b>部屋に参加する</b>
-    <p class="note">ふつうはQRコードをカメラで読むだけです。読めないときは、部屋番号（4けた）を入れます。</p>
+    <p class="note"><span class="w">ふつうはQRコードを</span><span class="w">カメラで読むだけです。</span><span class="w">読めないときは、</span><span class="w">部屋番号（4けた）を</span><span class="w">入れます。</span></p>
     <div class="homerow"><input type="text" id="homeRoom" inputmode="numeric" maxlength="4" placeholder="部屋番号"><button id="btnJoinRoom">参加</button></div>
   </div>
   <div class="card2">
-    <b>会場の大きな画面に映す</b>
-    <p class="note">テレビやパソコン、タブレットで開きます。部屋番号を入れると映るだけで、操作はいりません。無くても遊べます。</p>
+    <b>大きな画面に映す<small class="hs">無くてもOK</small></b>
+    <p class="note"><span class="w">テレビやパソコン、</span><span class="w">タブレットで開きます。</span><span class="w">部屋番号を入れると</span><span class="w">映るだけで、</span><span class="w">操作はいりません。</span></p>
     <div class="homerow"><input type="text" id="viewRoom" inputmode="numeric" maxlength="4" placeholder="部屋番号"><button class="ghost" id="btnViewRoom">映す</button></div>
   </div>
   <div class="err" id="homeMsg"></div>
+  <a class="back" href="../">◀ ゲームの一覧へ</a>
 </section>
 
 
 <!-- 部屋の親のスマホ：ロビー -->
 <section class="screen phone" id="h-lobby">
-  <h1 style="font-size:28px">クイズ合戦</h1>
+  <header class="sign"><h1>クイズ合戦</h1></header>
   <div class="card2">
     <div class="sub">部屋番号</div>
     <div class="bigcode" id="hCode">----</div>
     <div class="qrbox" id="hQr"></div>
-    <p class="note" style="text-align:center">参加する人は、このQRコードを<br>スマホのカメラで読みます。</p>
-    <button class="ghost small" id="btnCopyJoin" style="align-self:center">参加用のリンクをコピー（LINEなどで送る）</button>
+    <p class="note" style="text-align:center"><span class="w">参加する人は、</span><span class="w">このQRコードを</span><span class="w">スマホのカメラで</span><span class="w">読みます。</span></p>
+    <button class="ghost small" id="btnCopyJoin" style="align-self:center"><span class="w">参加用のリンクをコピー</span><span class="w">（LINEなどで送る）</span></button>
   </div>
   <div class="card2" id="hMeBox">
     <h3>あなたのなまえとチーム</h3>
@@ -261,11 +392,11 @@
   <div class="err" id="hMsg"></div>
   <button id="btnStart" class="wide">スタート</button>
   <div class="card2">
-    <h3>会場の大きな画面（無くても遊べます）</h3>
-    <p class="note">映したいテレビやパソコンでこのページを開き、「会場の大きな画面に映す」に部屋番号 <b id="hCode2"></b> を入れます。映すだけなので、その画面は操作しません。</p>
+    <h3>大きな画面に映す<small class="hs">無くてもOK</small></h3>
+    <p class="note"><span class="w">映したいテレビや</span><span class="w">パソコンで</span><span class="w">このページを開き、</span><span class="w">「大きな画面に映す」に</span><span class="w">部屋番号 <b id="hCode2"></b> を</span><span class="w">入れます。</span><span class="w">映すだけなので、</span><span class="w">その画面は</span><span class="w">操作しません。</span></p>
     <p class="note" id="hViews"></p>
   </div>
-  <p class="note">このスマホが部屋の親です。ゲームが終わるまで、この画面を開いたままにしてください。</p>
+  <p class="note"><span class="w">このスマホが部屋の親です。</span><span class="w">ゲームが終わるまで、</span><span class="w">この画面を</span><span class="w">開いたままにしてください。</span></p>
   <button class="ghost small" id="btnReset">最初からやり直す</button>
 </section>
 
@@ -273,7 +404,7 @@
 <section class="screen" id="host-lobby">
   <div class="lobbyhead"><h1>クイズ合戦</h1><div class="roomcode">部屋番号 <b id="roomCode">----</b></div></div>
   <div class="lobbymain">
-    <div class="joinbox"><div class="qr" id="joinQr"></div><div class="sub">スマホのカメラで読み、<br>チームを選んで名前を入れてください</div></div>
+    <div class="joinbox"><div class="qr" id="joinQr"></div><div class="sub"><span class="w">スマホのカメラで読み、</span><span class="w">チームを選んで</span><span class="w">名前を入れてください</span></div></div>
     <div class="teams" id="lobbyTeams"></div>
   </div>
   <div class="lobbyinfo" id="lobbyInfo"></div>
@@ -302,7 +433,7 @@
 
 <!-- スマホ：参加 -->
 <section class="screen phone" id="p-join">
-  <h1>クイズ合戦</h1>
+  <header class="sign"><span class="emo">🏆</span><h1>クイズ合戦</h1></header>
   <div id="pTeamShow"></div>
   <select id="pTeamSel"></select>
   <input type="text" id="pName" maxlength="10" placeholder="なまえ（10文字まで）" autocomplete="off">
@@ -1081,11 +1212,12 @@ function renderPlay() {
   if (s.phase === "lobby") {
     body.innerHTML = `<div class="msg">参加できました！</div><div class="sub">スタートを待ってください。<br>問題はこのスマホに出ます。</div>`;
   } else if (s.phase === "question") {
-    const qh = `<div class="pq">第${s.qi + 1}問 / 全${s.total}問<br>${esc(s.q)}${s.img ? `<img src="${esc(s.img)}" alt="">` : ""}</div><div class="pcount" id="pCount"></div><div class="autoline" id="pAnsN"></div>`;
+    const qh = `<div class="pq"><span class="qn">第${s.qi + 1}問 / 全${s.total}問</span><br>${esc(s.q)}${s.img ? `<img src="${esc(s.img)}" alt="">` : ""}</div><div class="pcount" id="pCount"></div><div class="autoline" id="pAnsN"></div>`;
     if (s.c) {
-      body.innerHTML = qh + `<div class="pchoices">${s.c.map((c, k) => `<button data-k="${k}" class="${s.my === k ? "sel" : ""}"><span class="k">${KANA[k]}</span><span>${esc(c)}</span></button>`).join("")}</div><div id="pSent"></div>`;
+      body.innerHTML = qh + `<div class="pchoices ${s.my === null || s.my === undefined ? "" : "picked"}">${s.c.map((c, k) => `<button data-k="${k}" class="${s.my === k ? "sel" : ""}"><span class="k">${KANA[k]}</span><span>${esc(c)}</span></button>`).join("")}</div><div id="pSent"></div>`;
       body.querySelectorAll(".pchoices button").forEach((b) => b.addEventListener("click", () => {
         sendAnswer(Number(b.dataset.k));
+        body.querySelector(".pchoices").classList.add("picked");
         body.querySelectorAll(".pchoices button").forEach((x) => x.classList.toggle("sel", x === b));
         $("pSent").innerHTML = `<div class="sub">送信中…</div>`;
       }));
