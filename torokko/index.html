@@ -238,8 +238,14 @@
   .pchoices button.sel .l { color: #2a1a0c; }
   .presult { font-size: 11vw; font-weight: 900; text-align: center; }
   /* 国旗の問題（2026/12/06）。絵は flag-icons（MIT）。flags/LICENSE を参照 */
+  .face.flagface { flex-direction: column; gap: 1vmin; }
+  .face.flagface img.flag { flex: 0 1 auto; min-height: 0; }
+  .face .fname { word-break: keep-all; overflow-wrap: anywhere; }
+  .face.flagface .fname { margin-top: 0; min-height: 2.4em; display: flex; align-items: center; justify-content: center; }
   .face img.flag { display: block; width: 100%; height: auto; max-height: 100%; object-fit: contain; box-shadow: 0 0 0 .3vmin #888; }
   .face .fname { margin-top: 1vmin; font-size: 3.4vmin; }
+  .pchoices button.fl { justify-content: flex-start; }
+  .pchoices button.fl > span:not(.l) { min-height: 2.5em; display: flex; align-items: center; justify-content: center; word-break: keep-all; overflow-wrap: anywhere; }
   .pchoices img.pflag { display: block; width: 100%; height: auto; box-shadow: 0 0 0 .6vw #888; }
   body.mini-scene .r-auto { color: #fff; text-shadow: 0 0 2vw #000, 0 .5vw 0 #000; }
 
@@ -670,10 +676,12 @@ const LR = ["左", "右"];
 function flagImg(code, cls) { return /^[a-z]{2}$/.test(code || "") ? `<img class="${cls}" src="flags/${code}.svg" alt="">` : ""; }
 function setFace(k, named) {
   const el = $("face" + k), f = H.current.f;
+  el.classList.toggle("flagface", !!f);
   if (f) { el.innerHTML = flagImg(f[k], "flag") + (named || !H.current.h ? `<div class="fname">${esc(H.current.c[k])}</div>` : ""); el.style.fontSize = "3.4vmin"; }
   else fitFace(el, H.current.c[k]);
 }
 function fitFace(el, text) {
+  el.classList.remove("flagface");
   const n = Array.from(String(text)).length;
   el.textContent = text;
   el.style.fontSize = (text === "？" ? 16 : n <= 3 ? 9 : n <= 5 ? 7 : n <= 8 ? 5.2 : n <= 12 ? 4.2 : 3.4) + "vmin";
@@ -698,26 +706,30 @@ function initCave() {
   if (!CAVE) { $("cave").remove(); return; }
   $("cave").style.visibility = "hidden";
   CAVE.ready.then((ok) => {
-    if (ok) { $("cave").style.visibility = ""; $("scene").style.display = "none"; }
+    if (ok) {
+      $("cave").style.visibility = ""; $("scene").style.display = "none";
+      // 準備が問題の始まりに間に合わなかったとき（スマホに多い）は、ここから坑道を走り出す
+      if (H.phase === "ready" || H.phase === "answering") { CAVE.reset(); CAVE.run(); }
+    }
     else { CAVE = false; $("cave").remove(); }
   });
 }
 function stage(act, k, ok) {
   if (CAVE && CAVE.ok) {
     if (act === "reset") CAVE.reset();
+    else if (act === "run") CAVE.run();
     else if (act === "approach") CAVE.approach(k);
     else if (act === "reveal") CAVE.reveal(k, ok);
-    else if (act === "center") CAVE.center();
     return;
   }
   const w = $("world");
   if (act === "reset") w.className = "";
-  else if (act === "approach") { w.className = k ? "leanR" : "leanL"; setTimeout(() => { if (H.phase === "moving") w.className = k ? "goR" : "goL"; }, 1500); }
-  else if (act === "center") w.className = "goC";
+  else if (act === "approach") { w.className = k ? "leanR" : "leanL"; setTimeout(() => { if (H.phase === "moving") w.className = k ? "goR" : "goL"; }, 2400); }
 }
 
-function resetScene() {
-  $("world").className = ""; stage("reset"); $("host-game").classList.remove("shake", "treasure");
+// keepCam：正解のあと、3Dのトロッコはトンネルの先へ走り続けたままにする
+function resetScene(keepCam) {
+  $("world").className = ""; if (!keepCam) stage("reset"); $("host-game").classList.remove("shake", "treasure");
   [0, 1].forEach((k) => { $("hole" + k).setAttribute("class", "hole"); $("bar" + k).setAttribute("class", "bar"); $("choice" + k).className = "choice"; });
 }
 
@@ -763,7 +775,7 @@ function setupQuestion() {
   H.current = H.order[H.qi];
   H.votes = new Array(SEATS).fill(null);
   H.phase = "ready"; H.outcome = null; H.resultText = "";
-  resetScene(); renderProgress();
+  resetScene(); stage("run"); renderProgress();
   $("clue").textContent = `第${H.qi + 1}の分かれ道`;
   [0, 1].forEach((k) => { fitFace($("face" + k), "？"); $("votes" + k).innerHTML = ""; });
   setCount(H.timeLimit);
@@ -805,19 +817,12 @@ function decide() {
   drawVotes();
   const counts = H.current.c.map((_, k) => H.votes.filter((v) => v === k).length);
   const max = Math.max(...counts), top = counts.map((c, k) => (c === max ? k : -1)).filter((k) => k >= 0);
-  H.luck = max > 0 && top.length > 1;
+  // 同じ数に分かれた・だれも選ばなかった → 運まかせ
+  H.luck = top.length > 1;
   broadcast();
-  if (max === 0) {
-    // だれも選ばなかった → 真ん中の壁にぶつかって落ちる
-    $("msg").textContent = "だれも選ばなかった…";
-    sfx.run(1.7, 1.3); later(() => sfx.brake(), 800);
-    stage("center");
-    later(() => crash("だれも選ばなかった"), 1700);
-    return;
-  }
   if (H.luck) {
-    // 同じ数に分かれた → 運まかせ。左右の札を交互に光らせてから、部屋の親が決めておいた側へ進む
-    $("msg").textContent = "同じ数に分かれた！ 運まかせで道が決まります…";
+    // 左右の札を交互に光らせてから、部屋の親が決めておいた側へ進む
+    $("msg").textContent = max === 0 ? "だれも選ばなかった！ 運まかせで道が決まります…" : "同じ数に分かれた！ 運まかせで道が決まります…";
     let n = 0;
     const spin = setInterval(() => { [0, 1].forEach((k) => $("choice" + k).classList.toggle("pick", k === n % 2)); sfx.vote(); n++; }, 160);
     later(() => { clearInterval(spin); $("choice" + (1 - H.coin)).classList.remove("pick"); go(H.coin); }, 1800);
@@ -832,20 +837,23 @@ function go(pick) {
   $("msg").textContent = `${H.luck ? "運まかせで " : ""}${LR[pick]}「${H.current.c[pick]}」へ進みます…`;
   $("choice" + pick).classList.add("pick"); $("choice" + (1 - pick)).classList.add("hide");
   // 進んでいる間は正解でもまちがいでも同じ見た目・同じ音。トンネルの中で初めて結果がわかる
-  // 走り出し→ガタンゴトン→分かれ道でカーブを曲がる音（3Dのカメラが曲がる 0.3〜1.6秒ごろに合わせる）
-  sfx.depart(); sfx.run(4.0, 1.2); sfx.squeal(1.2, 1.4);
+  // 速さはずっと同じ。ガタンゴトン→2.4秒で分かれ道に入り「キーッ」と曲がる→4.8秒でトンネルの奥の光に突っ込む（cave3d.js の LIGHT_MS・CURVE_MS）
+  sfx.run(6.2, 1.4); sfx.squeal(2.35, 1.3);
   stage("approach", pick);
   later(() => {
+    // 光の中へ。ここまでは正解でもまちがいでも同じ
+    flash("white"); $("world").classList.add("whiteout"); later(() => $("world").classList.remove("whiteout"), 300);
     if (ok) {
-      $("hole" + pick).setAttribute("class", "hole open"); stage("reveal", pick, true); sfx.run(1.2, 1.6);
-      later(() => { $("world").classList.add("whiteout"); flash("gold"); }, 800);
-      later(() => passStage(pick), 1200);
+      // 正解：光をぬけると道が続いている
+      $("hole" + pick).setAttribute("class", "hole open"); stage("reveal", pick, true);
+      later(() => flash("gold"), 900);
+      later(() => passStage(pick), 1300);
     } else {
-      $("hole" + pick).setAttribute("class", "hole dead"); $("bar" + pick).setAttribute("class", "bar on"); stage("reveal", pick, false); sfx.smash();
-      flash("red"); $("host-game").classList.add("shake");
-      later(() => crash(`${H.luck ? "運まかせの" : ""}${LR[pick]}「${H.current.c[pick]}」は行き止まり`), 900);
+      // まちがい：光をぬけると道が崖で切れていて、溶岩へ落ちる（1.25秒後に崖のふち、そこから1.1秒で溶岩）
+      $("hole" + pick).setAttribute("class", "hole dead"); stage("reveal", pick, false);
+      later(() => crash(`${H.luck ? "運まかせの" : ""}${LR[pick]}「${H.current.c[pick]}」の先は崖だった`), 1250);
     }
-  }, 3900);
+  }, 4800);
 }
 
 function flash(color) { const f = $("flash"); f.className = color; void f.offsetWidth; f.className = color + " on"; }
@@ -864,7 +872,7 @@ function passStage(pick) {
     renderProgress(); broadcast(); openTemple();
   } else {
     H.outcome = "pass"; H.resultText = `正解は「${H.current.c[H.current.a]}」`;
-    resetScene(); renderProgress(); showAnswer();
+    resetScene(true); renderProgress(); showAnswer();
     $("choice" + (1 - H.current.a)).classList.add("hide");
     overlay("pass", "正解！", H.luck ? "運よく正解！ 次の分かれ道へ" : "次の分かれ道へ"); broadcast();
     later(() => { hideOverlay(); afterQuestion(); }, 1500);
@@ -896,7 +904,8 @@ function openTemple() {
 
 function crash(why) {
   sfx.fall();
-  $("world").className = "drop";
+  // 3Dでは溶岩へ落ちる場面をカメラで見せるので、平面の絵の「落ちる」動きは使わない
+  if (!(CAVE && CAVE.ok)) $("world").className = "drop";
   later(() => {
     H.fell = true; H.phase = "done"; H.outcome = "fall";
     H.resultText = `${why}。正解は「${H.current.c[H.current.a]}」`;
@@ -1063,7 +1072,7 @@ function renderPlay() {
       <div class="pclue">${esc(s.clue)}</div>
       <div class="pcount" id="pCount"></div>
       <div class="ptime" id="pTime"><i id="pTimeBar"></i></div>
-      <div class="pchoices">${s.choices.map((c, k) => `<button data-k="${k}" class="${s.myVote === k ? "sel" : ""}"><span class="l">${["◀ 左", "右 ▶"][k]}</span>${s.flags ? flagImg(s.flags[k], "pflag") + (s.flagNames ? `<span>${esc(c)}</span>` : "") : `<span>${esc(c)}</span>`}</button>`).join("")}</div>
+      <div class="pchoices">${s.choices.map((c, k) => `<button data-k="${k}" class="${s.myVote === k ? "sel" : ""}${s.flags ? " fl" : ""}"><span class="l">${["◀ 左", "右 ▶"][k]}</span>${s.flags ? flagImg(s.flags[k], "pflag") + (s.flagNames ? `<span style="font-size:${Math.min(5.6, 34 / Array.from(c).length).toFixed(1)}vw">${esc(c)}</span>` : "") : `<span>${esc(c)}</span>`}</button>`).join("")}</div>
       <div class="sub">${s.myVote === null ? "左か右を選んでください" : "選びました。時間までは変えられます"}</div>`;
     body.querySelectorAll(".pchoices button").forEach((b) => b.addEventListener("click", () => {
       P.conn.send({ t: "vote", idx: Number(b.dataset.k) });
