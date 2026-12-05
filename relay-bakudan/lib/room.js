@@ -115,9 +115,9 @@ R.init = function (app) {
   <h1 class="r-title">${esc(app.title)}</h1>
   <p class="r-sub">${app.desc}</p>
   <div class="r-card"><b>部屋を作る</b>
-    <p class="r-note">1人だけが、どちらかを押します。押したスマホが部屋の親になります。</p>
-    <button class="r-role" id="rRoleMc">司会ありで作る<small>司会は答えず、問題を出したり次へ進めたりします。</small></button>
-    <button class="r-role" id="rRolePlayer">司会なしで作る<small>自分も答えます。問題は自動で進みます。誰でも「次へ」で先に進めます。</small></button></div>
+    <p class="r-note">部屋を作る人が1人だけ押します。</p>
+    <button class="r-role" id="rRoleMc">自分が司会をする<small>あなたは答えません。問題を出して、進めます。</small></button>
+    <button class="r-role" id="rRolePlayer">自分も一緒に答える<small>司会はいません。問題は自動で進み、誰でも「次へ」を押せます。</small></button></div>
   <div class="r-card"><b>部屋に参加する</b>
     <p class="r-note">ふつうはQRコードをカメラで読むだけです。読めないときは、部屋番号（4けた）を入れます。</p>
     <div class="r-line"><input type="text" id="rJoinNo" inputmode="numeric" maxlength="4" placeholder="部屋番号"><button id="rJoin">参加</button></div></div>
