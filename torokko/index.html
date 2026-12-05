@@ -177,6 +177,7 @@
   @keyframes rise { from { opacity: 0; transform: translateY(3vmin); } to { opacity: 1; transform: none; } }
 
   .score { font-size: 12vmin; font-weight: 900; color: var(--accent); text-align: center; }
+  .nowrap { white-space: nowrap; }
   .history { font-size: 2.6vmin; color: var(--muted); max-height: 32vh; overflow-y: auto; text-align: left; line-height: 1.7; }
 
   /* スマホ（回答者） */
@@ -432,14 +433,29 @@ const USED_KEY = ID_PREFIX + "used";
 function usedSet() { try { return new Set(JSON.parse(localStorage.getItem(USED_KEY) || "[]")); } catch (e) { return new Set(); } }
 function markUsed(key) { const u = usedSet(); u.add(key); localStorage.setItem(USED_KEY, JSON.stringify([...u])); }
 function freshCount(pool, keyOf) { const u = usedSet(); return pool.filter((q) => !u.has(keyOf(q))).length; }
-function pickFresh(pool, n, keyOf) {
-  const used = usedSet();
-  let list = shuffle(pool.filter((q) => !used.has(keyOf(q))));
-  if (list.length < n) { // 足りなくなったら記録を消して、ひと回り目に戻る
-    localStorage.removeItem(USED_KEY);
-    list = list.concat(shuffle(pool.filter((q) => used.has(keyOf(q)))));
+// 1回の問題の難しさの並び（2026/12/06）。前半にやさしい問題、後半ほど難しく、半分以上は難しい問題（d: 3）
+// 例：5問なら 1・2・3・3・3、10問なら 1・1・2・2・2・3・3・3・3・3
+function levelPlan(n) {
+  const hard = Math.ceil(n / 2), easy = n >= 8 ? 2 : 1;
+  return [...Array(easy).fill(1), ...Array(Math.max(0, n - hard - easy)).fill(2), ...Array(hard).fill(3)];
+}
+// 問題の見分け方。「面積が広いのは？」のように同じ文の問題があるので、正解もつなげる
+const qKey = (q) => q.q + "|" + q.c[q.a];
+// 難しさの並びどおりに、まだ出ていない問題から選ぶ。ある難しさを出し切ったら、その難しさの記録だけ消す
+function pickRising(pool, n) {
+  let used = usedSet();
+  const out = [], texts = new Set(), lv = (q) => q.d || 2;
+  for (const L of levelPlan(n)) {
+    const cand = () => shuffle(pool.filter((q) => lv(q) === L && !out.includes(q) && !texts.has(q.q) && !used.has(qKey(q))));
+    let list = cand();
+    if (!list.length) {
+      const keep = [...used].filter((k) => !pool.some((q) => lv(q) === L && qKey(q) === k));
+      localStorage.setItem(USED_KEY, JSON.stringify(keep)); used = new Set(keep); list = cand();
+    }
+    if (!list.length) list = shuffle(pool.filter((q) => !out.includes(q)));
+    out.push(list[0]); texts.add(list[0].q);
   }
-  return list.slice(0, n);
+  return out;
 }
 function renderPool(pool, keyOf) {
   $("poolInfo").textContent = `まだ出ていない問題：${freshCount(pool, keyOf)} / ${pool.length} 問`;
@@ -720,7 +736,7 @@ async function start(again) {
   if (!again && joined < SEATS && !(await uiConfirm(`参加は ${joined} 人です。このまま出発しますか？`, "出発する"))) return;
   const n = Number($("optCount").value);
   // 2択にする：正解と、最初のまちがいの選択肢を左右にふり分ける
-  const order = pickFresh(QUESTIONS, n, (q) => q.q).map((q) => {
+  const order = pickRising(QUESTIONS, n).map((q) => {
     const wi = q.c.findIndex((_, i) => i !== q.a), right = q.c[q.a], wrong = q.c[wi];
     const leftIsRight = Math.random() < 0.5;
     const o = { q: q.q, c: leftIsRight ? [right, wrong] : [wrong, right], a: leftIsRight ? 0 : 1 };
@@ -760,7 +776,7 @@ function beginAnswering() {
   if (H.phase !== "ready") return;
   H.phase = "answering";
   H.luck = false;
-  if (!Room.view) { markUsed(H.current.q); H.coin = Math.random() < 0.5 ? 0 : 1; } // 同じ数に分かれたときの行き先。会場の画面には snapshot で届く
+  if (!Room.view) { markUsed(qKey(H.current)); H.coin = Math.random() < 0.5 ? 0 : 1; } // 同じ数に分かれたときの行き先。会場の画面には snapshot で届く
   $("clue").textContent = H.current.q;
   [0, 1].forEach((k) => setFace(k));
   drawVotes();
@@ -908,7 +924,8 @@ function finish() {
   H.gen++;
   clearInterval(H.timer);
   H.phase = "result";
-  $("finalScore").textContent = H.score >= H.order.length ? `🏆 CLEARED！ 全${H.order.length}問正解` : `${H.score}問目まで正解（${H.score} / ${H.order.length}）`;
+  // 「全5問正解」などが途中で折り返さないよう、まとまりごとに改行する（2026/12/06）
+  $("finalScore").innerHTML = H.score >= H.order.length ? `🏆 CLEARED！<br><span class="nowrap">全${H.order.length}問正解</span>` : `<span class="nowrap">${H.score}問目まで正解</span><br><span class="nowrap">（${H.score} / ${H.order.length}）</span>`;
   $("history").innerHTML = H.log.map(([r, q, a]) => `${r}　${esc(q)} → ${esc(a)}`).join("<br>");
   Room.showGame("host-result");
   controls([["もう一度遊ぶ", "", "again", [], { any: true }], ["ロビーへ戻る", "ghost", "lobby", [], { any: true }]]);
@@ -1099,7 +1116,7 @@ Room.init({
   onConnOpen(conn) { conn.send({ t: "lobby", seats: seatList() }); },
   seatHint: () => "左か右を選ぶ",
   seatState: (i) => (H.current && H.votes[i] !== null && H.votes[i] !== undefined ? (H.phase === "answering" ? "選んだ" : LR[H.votes[i]]) : ""),
-  lobbyExtra() { renderPool(QUESTIONS, (q) => q.q); },
+  lobbyExtra() { renderPool(QUESTIONS, qKey); },
   phaseText() {
     if (H.phase === "result") return H.score >= H.order.length ? `結果：全${H.order.length}問正解！` : `結果：${H.score}問目まで正解`;
     const lb = { ready: "問題を出す前", answering: "選んでいます", moving: "トロッコが走っています", done: { pass: "正解！", goal: "ゴール！", fall: "GAME OVER" }[H.outcome] || "" }[H.phase] || "";
