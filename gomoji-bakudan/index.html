@@ -207,9 +207,96 @@
   .pboxes span.me.ok, .pboxes span.me.ng { box-shadow: inset 0 0 0 .8vw #ffd54a; }
   .pnames { display: flex; gap: 2vw; font-size: 3vw; color: var(--muted); }
   .pnames span { width: 12vw; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ===== スタジオの見た目（2026-12-06 作り直し）。クイズ番組らしい明るいスタジオ。番組のセット・ロゴは写さない =====
+     背景は studio.js が描く（青いガラスの壁・銀の柱・つやのある床・スポットライト）。5人の回答台は赤、画面にパネル */
+  #studio { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: none; }
+  body.studio-on::before { display: none; }
+  body.studio-on { background: #0d1a3d; }
+  body.studio-on :is(#host-lobby, #host-result) { background: radial-gradient(ellipse 70% 70% at 50% 50%, rgba(6,12,36,.82), rgba(6,12,36,.45) 70%, transparent); }
+  /* 上の帯 */
+  body.studio-on .topbar > div:last-child { background: rgba(6,12,36,.78); padding: .6vmin 2vmin; border-radius: 99px; color: #c9d4f0; }
+  body.studio-on .rule .tag { background: linear-gradient(#fff3a6, #ffd54a 50%, #e0a81c); color: #3a2400; box-shadow: 0 .5vmin 0 #9b7417, 0 .8vmin 1.6vmin rgba(0,0,0,.4); }
+  body.studio-on .prog { background: rgba(6,12,36,.78); padding: .5vmin 1vmin; border-radius: 99px; }
+  /* 問題の板：クリーム色の面に金の縁 */
+  body.studio-on .clue { width: 94%; background: linear-gradient(#fffef6, #f4ecd2); color: #1d1a14; border: none; border-radius: 1.4vmin; font-size: 5.6vmin; text-shadow: none;
+    box-shadow: 0 0 0 .7vmin #f2d16b, 0 0 0 1.2vmin #a37a16, 0 0 0 1.7vmin #f8e39a, 0 0 0 2vmin #6e500c, 0 2vmin 3.6vmin rgba(0,0,0,.5); }
+  /* 残り時間：光る目盛りのバー */
+  body.studio-on .timebar { height: 3vmin; background: #070d26; border-radius: 1.5vmin; padding: .45vmin; box-shadow: inset 0 0 0 .3vmin #4a5f9f, 0 .8vmin 2vmin rgba(0,0,0,.45); }
+  body.studio-on .time-left { background: linear-gradient(#fff6b0, #ffd23f 50%, #f0a500); border-radius: .8vmin;
+    -webkit-mask: repeating-linear-gradient(90deg, #000 0 2.2vmin, transparent 2.2vmin 2.7vmin); mask: repeating-linear-gradient(90deg, #000 0 2.2vmin, transparent 2.2vmin 2.7vmin); filter: drop-shadow(0 0 .8vmin rgba(255,210,60,.9)); }
+  body.studio-on #host-game.hurry .time-left { background: linear-gradient(#ffb0a6, #ff3b3b 50%, #b3121f); filter: drop-shadow(0 0 1vmin rgba(255,60,60,.95)); }
+  body.studio-on .count { background: #070d26; color: #ffe066; border-radius: 1.4vmin; padding: .4vmin 1.4vmin; width: auto; min-width: 12vmin; text-align: center; box-shadow: inset 0 0 0 .3vmin #4a5f9f; text-shadow: 0 0 1.6vmin rgba(255,220,80,.8); }
+  body.studio-on #host-game.hurry .count { color: #ff5050; text-shadow: 0 0 1.6vmin rgba(255,60,60,.9); }
+  body.studio-on :is(.answerline, #host-game > .msg):not(:empty) { background: rgba(6,12,36,.8); padding: .6vmin 2.6vmin; border-radius: 99px; }
+  /* 5人の回答台（赤）と、その画面のパネル */
+  body.studio-on .boxes { background: none; box-shadow: none; padding: 1.4vmin 0 0; gap: 1.3vmin; align-items: flex-end; }
+  body.studio-on .box { position: relative; width: 22vmin; padding: 1.5vmin 1.3vmin 1.2vmin; gap: .8vmin; border-radius: 1.6vmin 1.6vmin .6vmin .6vmin;
+    background: linear-gradient(#ff6a5c, #e0262b 22%, #b3161d 70%, #7d0d13);
+    box-shadow: inset 0 .4vmin 0 rgba(255,255,255,.5), inset 0 -1.2vmin 2vmin rgba(0,0,0,.35), 0 1.6vmin 3vmin rgba(0,0,0,.5); }
+  body.studio-on .box::before { content: ""; position: absolute; left: -.7vmin; right: -.7vmin; top: -1.2vmin; height: 1.5vmin; border-radius: .9vmin;
+    background: linear-gradient(#fbfcff, #b9c2d3 55%, #7a8498); box-shadow: 0 .4vmin .8vmin rgba(0,0,0,.35); }
+  body.studio-on .box::after { content: ""; display: block; width: 100%; height: 3.2vmin; border-radius: .6vmin;
+    background: repeating-linear-gradient(90deg, rgba(0,0,0,.4) 0 .7vmin, transparent .7vmin 1.5vmin), linear-gradient(#9a1118, #5a070c); box-shadow: inset 0 .3vmin .6vmin rgba(0,0,0,.5); }
+  body.studio-on .card { width: 19.4vmin; height: 19.4vmin; padding: .7vmin; background: #0b0f1a; border-radius: 1.1vmin; box-shadow: inset 0 0 0 .3vmin #3b4458, 0 0 0 .3vmin #e9edf5; }
+  body.studio-on .face { border: none; border-radius: .7vmin; overflow: hidden; }
+  body.studio-on .front { background: radial-gradient(130% 100% at 30% 12%, #7fb0ff 0%, #2a5fe0 32%, #0c2272 72%, #06113f); font-size: 11vmin;
+    box-shadow: inset 0 0 0 .4vmin rgba(255,255,255,.25), inset 0 1.6vmin 2.4vmin rgba(255,255,255,.22), inset 0 -2vmin 3vmin rgba(0,0,0,.45);
+    text-shadow: 0 .5vmin 0 #071653, 0 1vmin 0 #050f3a, 0 0 2.4vmin rgba(150,190,255,.9); }
+  body.studio-on .front::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 .3vmin, transparent .3vmin .7vmin), linear-gradient(115deg, transparent 35%, rgba(255,255,255,.28) 47%, transparent 58%); background-size: auto, 260% 100%; animation: sheen 4.5s linear infinite; }
+  body.studio-on .front small { color: #fff; background: rgba(0,0,0,.35); border-radius: .5vmin; padding: 0 .8vmin; left: .8vmin; top: .8vmin; }
+  body.studio-on .back { background: linear-gradient(#ffffff, #e3e9f5); color: #0b1f66; font-size: 12.5vmin; box-shadow: inset 0 0 0 .4vmin #c9d2e6, inset 0 -1.6vmin 2vmin rgba(0,0,0,.08); }
+  body.studio-on .card.good .back { background: radial-gradient(120% 100% at 30% 12%, #8fc0ff, #2f6bff 40%, #1238a8); color: #fff; text-shadow: 0 .5vmin 0 #061040, 0 0 2vmin rgba(160,200,255,.9); }
+  body.studio-on .card.bad .back { background: radial-gradient(120% 100% at 30% 12%, #ffb0a6, #ff3b3b 40%, #a81414); color: #fff; text-shadow: 0 .5vmin 0 #4a0000; }
+  body.studio-on .card.glow { animation: podiumGlow 1s ease-in-out infinite alternate; }
+  body.studio-on .box .num { width: 100%; background: linear-gradient(#ffffff, #dfe4ee); color: #1b2238; border-radius: .6vmin; padding: .3vmin 1vmin; text-align: center; box-shadow: inset 0 -.3vmin 0 #b9c1d1; max-width: none; }
+  .box .num .cut { font-size: .85em; color: #b3261e; }
+  body.mini-scene #host-game .box .num .cut { display: block; }
+  body.studio-on .box .state { color: #fff; text-shadow: 0 .3vmin 0 rgba(0,0,0,.4); }
+  body.studio-on .box .state.done { color: #c8ffd9; }
+  body.studio-on .controls { min-height: 0; }
+  body.studio-on .clue { min-height: 13vh; padding: 2vmin 4vmin; }
+  body.studio-on .slots { margin-top: 1.2vmin; }
+  body.studio-on .box { width: 20vmin; padding: 1.3vmin 1.2vmin 1vmin; gap: .6vmin; }
+  body.studio-on .card { width: 17.6vmin; height: 17.6vmin; }
+  body.studio-on .box::after { height: 2.4vmin; }
+  body.studio-on .box .state { min-height: 2.4vmin; }
+  @keyframes sheen { from { background-position: 0 0, 130% 0; } to { background-position: 0 0, -130% 0; } }
+  @keyframes podiumGlow { from { box-shadow: inset 0 0 0 .3vmin #3b4458, 0 0 0 .3vmin #e9edf5; } to { box-shadow: inset 0 0 0 .3vmin #fff3b0, 0 0 0 .5vmin #ffe27a, 0 0 4vmin rgba(255,230,120,.95); } }
+
+  /* ===== 答える人のスマホ（と自分も答える部屋の親）：会場と同じ場面を全画面に出し、下に入力欄を重ねる ===== */
+  body.mini-scene:has(#p-play.active) #host-game { display: flex; z-index: 0; justify-content: flex-start; padding: 14vw 3vw 0; gap: 3.4vw; }
+  body.mini-scene:has(#p-play.active) #host-game :is(.topbar, .slots, .answerline, .msg, .controls) { display: none; }
+  body.mini-scene:has(#p-play.active) #host-game .clue { width: 90vw; min-height: 22vw; padding: 3vw 4vw; font-size: 6vw; margin-top: 2vw;
+    box-shadow: 0 0 0 1.2vw #f2d16b, 0 0 0 2vw #a37a16, 0 0 0 2.7vw #f8e39a, 0 0 0 3.1vw #6e500c, 0 3vw 5vw rgba(0,0,0,.5); }
+  body.mini-scene:has(#p-play.active) #host-game .timerow { width: 92vw; gap: 2vw; margin-top: 1vw; }
+  body.mini-scene:has(#p-play.active) #host-game .count { font-size: 7vw; min-width: 14vw; }
+  body.mini-scene:has(#p-play.active) #host-game .boxes { gap: 1vw; padding-top: 3vw; position: absolute; left: 0; right: 0; top: 54vh; }
+  @media (max-height: 720px) { body.mini-scene .p-screen .pcs input.pc { font-size: 11vw !important; width: 20vw !important; height: 20vw; } body.mini-scene .p-screen .pcs.n2 input.pc { font-size: 10vw !important; width: 19vw !important; height: 19vw; } body.mini-scene #pBody { gap: 2vw !important; padding: 3vw; } }
+  body.mini-scene:has(#p-play.active) #host-game .box { width: 18.8vw; padding: 1.4vw .5vw 1vw; gap: 1vw; }
+  body.mini-scene:has(#p-play.active) #host-game .box::after { height: 3vw; }
+  body.mini-scene:has(#p-play.active) #host-game .card { width: 16.4vw; height: 16.4vw; padding: .8vw; }
+  body.mini-scene:has(#p-play.active) #host-game .front { font-size: 9vw; }
+  body.mini-scene:has(#p-play.active) #host-game .front small { font-size: 2.6vw; }
+  body.mini-scene:has(#p-play.active) #host-game .back { font-size: 10vw; }
+  body.mini-scene:has(#p-play.active) #host-game .box .num { font-size: 3vw; line-height: 1.25; padding: .6vw .3vw; white-space: normal; overflow: hidden; overflow-wrap: anywhere; word-break: normal; text-wrap: wrap; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-height: calc(2 * 1.25em + 1.2vw); align-content: center; }
+  body.mini-scene:has(#p-play.active) #host-game .box .state { font-size: 2.4vw; min-height: 3vw; }
+  body.mini-scene:has(#p-play.active) :is(#overlay.show) { display: flex !important; }
+  body.mini-scene:has(#p-play.active) .confetti { display: block !important; }
+  body.mini-scene #host-game .box.mine { box-shadow: 0 0 0 .8vw #ffe27a, 0 0 4vw rgba(255,226,122,.9), inset 0 .4vmin 0 rgba(255,255,255,.5); }
+  body.mini-scene #p-play { z-index: 1; background: transparent; justify-content: flex-end !important; padding: 0 4vw calc(4vw + env(safe-area-inset-bottom)) !important; gap: 2vw; }
+  body.mini-scene #p-play :is(.pboxes, .pnames, .pclue, .pcount) { display: none; }
+  body.mini-scene .myseat { position: fixed; top: 2.4vw; left: 3vw; font-size: 3.6vw; color: #fff; background: rgba(6,12,36,.8); border-radius: 99px; padding: .8vw 3.4vw; }
+  body.mini-scene .myseat b { font-size: 5vw; }
+  body.mini-scene #pBody { background: rgba(6,12,36,.86); border-radius: 5vw; padding: 4vw; gap: 3vw !important; box-shadow: 0 -1vw 5vw rgba(0,0,0,.45), inset 0 0 0 .5vw rgba(255,213,74,.5); }
+  body.mini-scene #pBody .msg { font-size: 4.4vw; }
+  body.mini-scene .p-screen .pcs input.pc { font-size: 15vw !important; width: 28vw !important; height: 28vw; }
+  body.mini-scene .p-screen .pcs.n2 input.pc { font-size: 12vw !important; width: 24vw !important; height: 24vw; }
+  body.mini-scene .presult { font-size: 10vw; }
 </style>
 </head>
 <body>
+<canvas id="studio"></canvas>
 
 <!-- ===== 会場の画面：ロビー（映すだけ） ===== -->
 <section id="host-lobby" class="screen">
@@ -285,6 +372,7 @@
 <script src="lib/qrcode.js"></script>
 <script src="lib/room.js"></script>
 <script src="questions.js"></script>
+<script src="studio.js"></script>
 <script>
 // =====================================================================
 // 最初から入っているお題（答えは5文字・1つに決まるもの）
@@ -298,14 +386,28 @@ const USED_KEY = ID_PREFIX + "used";
 function usedSet() { try { return new Set(JSON.parse(localStorage.getItem(USED_KEY) || "[]")); } catch (e) { return new Set(); } }
 function markUsed(key) { const u = usedSet(); u.add(key); localStorage.setItem(USED_KEY, JSON.stringify([...u])); }
 function freshCount(pool, keyOf) { const u = usedSet(); return pool.filter((q) => !u.has(keyOf(q))).length; }
-function pickFresh(pool, n, keyOf) {
-  const used = usedSet();
-  let list = shuffle(pool.filter((q) => !used.has(keyOf(q))));
-  if (list.length < n) { // 足りなくなったら記録を消して、ひと回り目に戻る
-    localStorage.removeItem(USED_KEY);
-    list = list.concat(shuffle(pool.filter((q) => used.has(keyOf(q)))));
+// 1回の問題の難しさの並び（2026/12/06、トロッコと同じ）。前半にやさしい問題、後半ほど難しく、半分以上は難しい問題（3）
+// 例：5問なら 1・2・3・3・3、10問なら 1・1・2・2・2・3・3・3・3・3
+function levelPlan(n) {
+  const hard = Math.ceil(n / 2), easy = n >= 8 ? 2 : 1;
+  return [...Array(easy).fill(1), ...Array(Math.max(0, n - hard - easy)).fill(2), ...Array(hard).fill(3)];
+}
+// 難しさの並びどおりに、まだ出ていない問題から選ぶ。ある難しさを出し切ったら、その難しさの記録だけ消す
+// 1問は [お題, こたえ, 難しさ]。難しさが書いていない問題（自分で足したお題など）は 2 として扱う
+function pickRising(pool, n) {
+  let used = usedSet();
+  const out = [], lv = (q) => q[2] || 2, key = (q) => q[0];
+  for (const L of levelPlan(n)) {
+    const cand = () => shuffle(pool.filter((q) => lv(q) === L && !out.includes(q) && !used.has(key(q))));
+    let list = cand();
+    if (!list.length) {
+      const keep = [...used].filter((k) => !pool.some((q) => lv(q) === L && key(q) === k));
+      localStorage.setItem(USED_KEY, JSON.stringify(keep)); used = new Set(keep); list = cand();
+    }
+    if (!list.length) list = shuffle(pool.filter((q) => !out.includes(q)));
+    out.push(list[0]);
   }
-  return list.slice(0, n);
+  return out.filter(Boolean);
 }
 function renderPool(pool, keyOf) {
   $("poolInfo").textContent = `まだ出ていない問題：${freshCount(pool, keyOf)} / ${pool.length} 問`;
@@ -336,6 +438,17 @@ function peerOptions() {
 function serverQuery() {
   return ["ph", "pp", "ps", "pt"].filter((k) => params.get(k)).map((k) => `&${k}=${encodeURIComponent(params.get(k))}`).join("");
 }
+
+// スタジオの背景。会場の画面と、答える人のスマホで場面を出しているときだけ描く
+let STUDIO = null;
+function initStudio() {
+  if (STUDIO !== null) return;
+  STUDIO = (window.Studio && Studio.init($("studio"), {
+    visible: () => !!document.querySelector("#host-lobby.active, #host-game.active, #host-result.active") || (document.body.classList.contains("mini-scene") && $("p-play").classList.contains("active")),
+  })) || false;
+  if (STUDIO) document.body.classList.add("studio-on");
+}
+function stage(m) { if (STUDIO) STUDIO.set(m); }
 
 // 重ね表示と紙吹雪
 function overlay(kind, big, small) { $("overlay").className = "show " + kind; $("ovBig").textContent = big; $("ovSmall").textContent = small || ""; }
@@ -400,7 +513,7 @@ const H = {
 for (let i = 0; i < SEATS; i++) H.seats.push({ name: "", cid: "", conn: null });
 
 function loadQuestions() {
-  try { const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); if (Array.isArray(s) && s.length) return s; } catch (e) {}
+  try { const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); if (Array.isArray(s) && s.length) return s.map((x) => (x[2] ? x : ((d) => (d ? [x[0], x[1], d[2]] : x))(DEFAULT_QUESTIONS.find((y) => y[0] === x[0] && y[1] === x[1])))); } catch (e) {}
   return DEFAULT_QUESTIONS.slice();
 }
 
@@ -498,7 +611,7 @@ async function start(again) {
   if (!again && joined < SEATS && !(await uiConfirm(`参加は ${joined} 人です。空いている番号は、参加している人が代わりに答えます。始めますか？`, "始める"))) return;
   const qs = loadQuestions();
   const n = Number($("optCount").value);
-  Room.run("begin", { order: pickFresh(qs, n, (q) => q[0]), timeLimit: Number($("optTime").value), openMode: $("optOpen").value });
+  Room.run("begin", { order: pickRising(qs, n), timeLimit: Number($("optTime").value), openMode: $("optOpen").value });
 }
 function begin(o) {
   H.order = o.order; H.timeLimit = o.timeLimit; H.openMode = o.openMode;
@@ -534,7 +647,7 @@ function setupQuestion() {
   renderSeatsInGame();
   setTime(1);
   $("count").textContent = H.timeLimit;
-  $("host-game").classList.remove("hurry");
+  $("host-game").classList.remove("hurry"); stage(0);
   controls([["お題を出す", "", "startAnswering", [], { auto: 3000, any: true }]]);
   broadcast();
 }
@@ -545,7 +658,7 @@ function renderSeatsInGame() {
     const s = H.seats[H.owner[i]] || {};
     const nm = $("seatName" + i), st = $("seatState" + i);
     if (!nm) return;
-    nm.textContent = s.name ? s.name + (s.conn ? "" : "（切断）") : `${i + 1}番（空き）`;
+    nm.innerHTML = s.name ? esc(s.name) + (s.conn ? "" : `<span class="cut">（切断）</span>`) : `${i + 1}番<span class="cut">（空き）</span>`;
     if (H.phase === "answering") { st.textContent = H.answers[i] ? "✔ 送信済み" : "考え中…"; st.className = "state" + (H.answers[i] ? " done" : ""); }
     else { st.textContent = ""; st.className = "state"; }
   });
@@ -580,7 +693,7 @@ function startAnswering() {
     setTime(remain / H.timeLimit);
     const sec = Math.ceil(remain);
     $("count").textContent = sec;
-    $("host-game").classList.toggle("hurry", sec <= 5);
+    $("host-game").classList.toggle("hurry", sec <= 5); stage(sec <= 5 && remain > 0 ? 1 : 0);
     if (sec !== last) { last = sec; if (sec > 0) sfx.tick(sec <= 5); }
     // 締め切りは部屋の親が決める（会場の画面は、届いた締め切りを待つ）
     if (remain <= 0 && !Room.view) Room.run("closeAnswers", "時間切れ！");
@@ -592,7 +705,7 @@ function closeAnswers(text) {
   clearInterval(H.timer);
   H.phase = "reveal";
   renderSeatsInGame();
-  $("host-game").classList.remove("hurry");
+  $("host-game").classList.remove("hurry"); stage(0);
   if (H.openMode === "all") {
     $("msg").textContent = text + "　5枚いっせいにオープン！";
     controls([["一斉オープン", "", "openAll", [], { auto: 1500, any: true }]]);
@@ -660,7 +773,7 @@ function openCard() {
 
 function explode(reason) {
   H.phase = "done"; H.outcome = "boom"; H.reason = reason;
-  sfx.buzzer(); flashQuake();
+  sfx.buzzer(); flashQuake(); stage(3);
   H.log.push(["×", H.current[0], H.current[1], reason]);
   overlay("boom", /時間切れ/.test(reason) ? "TIME UP" : "MISS…", reason);
   broadcast();
@@ -682,7 +795,7 @@ function clearQuestion() {
   H.phase = "done"; H.outcome = "clear";
   H.score++;
   $("scoreNow").textContent = H.score;
-  sfx.clear();
+  sfx.clear(); stage(2);
   document.querySelectorAll(".card").forEach((c) => c.classList.add("glow"));
   setTimeout(() => speak(H.current[1]), 500);
   H.log.push(["○", H.current[0], H.current[1], ""]);
@@ -717,11 +830,12 @@ function backToLobby() { clearInterval(H.timer); hideOverlay(); H.phase = "lobby
 // お題の編集（部屋の親のスマホのブラウザに保存）
 function openEdit() { $("editArea").value = loadQuestions().map(([q, a]) => `${q},${a}`).join("\n"); $("editMsg").textContent = ""; show("host-edit"); }
 function saveEdit() {
-  const list = [], bad = [];
+  const list = [], bad = [], prev = loadQuestions().concat(DEFAULT_QUESTIONS);
   $("editArea").value.split("\n").map((l) => l.trim()).filter(Boolean).forEach((l, i) => {
     const k = Math.max(l.lastIndexOf(","), l.lastIndexOf("、"), l.lastIndexOf("，"));
     const q = k > 0 ? l.slice(0, k).trim() : "", a = k > 0 ? l.slice(k + 1).trim() : "";
-    if (!q || Array.from(a).length !== SEATS) bad.push(i + 1); else list.push([q, a]);
+    const old = prev.find((x) => x[0] === q && x[1] === a);
+    if (!q || Array.from(a).length !== SEATS) bad.push(i + 1); else list.push(old && old[2] ? [q, a, old[2]] : [q, a]);
   });
   if (!list.length) { $("editMsg").textContent = "保存できるお題がありません"; return; }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
@@ -794,6 +908,7 @@ function connectToHost() {
   conn.on("open", () => {
     $("pJoinMsg").textContent = "つながりました！";
     if (P.seat >= 0) sendJoin(P.seat); // 入り直しのときは同じ番号で戻る
+    Room.miniStart(P.peer, P.room);
   });
   conn.on("data", playerReceive);
   conn.on("close", () => {
@@ -839,6 +954,14 @@ function playerReceive(m) {
   if (m.t === "state") { P.state = m; P.seat = m.seat; renderPlay(); }
 }
 
+// スマホの場面：5つの回答台は画面の真ん中ちょい下（上から54%）。下の入力欄と重なるときは、入力欄のすぐ上まで上げる（残り時間の棒よりは下）
+function placeMiniBoxes() {
+  if (!document.body.classList.contains("mini-scene")) return;
+  const bx = $("boxes"), row = document.querySelector("#host-game .timerow"), pb = $("pBody");
+  if (!bx || !row || !pb) return;
+  const top = Math.max(row.getBoundingClientRect().bottom + 6, Math.min(innerHeight * 0.54, pb.getBoundingClientRect().top - bx.offsetHeight - 8));
+  bx.style.top = Math.round(top) + "px";
+}
 function renderPlay() {
   const s = P.state;
   // 入力中の文字は、ほかの人が送って画面を描き直しても消さない
@@ -846,6 +969,12 @@ function renderPlay() {
   document.querySelectorAll("#pBody input.pc").forEach((el) => { typed[el.dataset.k] = el.value; });
   const focusK = act && act.classList && act.classList.contains("pc") ? act.dataset.k : null;
   show("p-play");
+  // 自分も答える部屋の親：裏で動いている会場の画面と同じ場面を出す
+  if (Room.local && !document.body.classList.contains("mini-scene")) { document.body.classList.add("mini-scene"); initStudio(); }
+  if (!P.ro && window.ResizeObserver) { P.ro = new ResizeObserver(placeMiniBoxes); P.ro.observe($("pBody")); P.ro.observe($("clue")); addEventListener("resize", placeMiniBoxes); }
+  placeMiniBoxes();
+  // 場面の中で、自分が受け持つ回答台を光らせる
+  document.querySelectorAll("#boxes .box").forEach((b, i) => b.classList.toggle("mine", (s.owner || [])[i] === s.seat));
   $("pSeatNo").textContent = s.seat + 1;
   $("pNameShow").textContent = s.name;
   // 5つのマス：開けたパネルは文字と正誤、答えている間は送ったかどうか
@@ -949,6 +1078,8 @@ Room.init({
     $("qr").innerHTML = Room.qrImg(url, 8);
   },
   viewMsg(t) { $("lobbyMsg").textContent = t; },
+  miniScene: true,
+  miniPrepare(room) { H.code = room; document.body.classList.add("mini-scene"); initStudio(); },
 });
 $("btnEdit").addEventListener("click", openEdit);
 $("btnBack").addEventListener("click", () => Room.showLobby());
@@ -956,6 +1087,8 @@ $("btnResetUsed").addEventListener("click", async () => { if (await uiConfirm("�
 $("btnSave").addEventListener("click", saveEdit);
 $("btnReset").addEventListener("click", () => { localStorage.removeItem(STORAGE_KEY); openEdit(); $("editMsg").textContent = "最初のお題に戻しました"; });
 Room.boot(playerStart);
+// 会場の画面（映す側）は、最初からスタジオの背景を描く
+if (params.get("view") || !params.get("room")) initStudio();
 </script>
 </body>
 </html>
