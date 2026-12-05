@@ -86,10 +86,10 @@
     -webkit-text-stroke: .35vmin #111; paint-order: stroke fill; text-shadow: 0 .5vmin 0 rgba(0,0,0,.6); }
 
   /* 中央：左右の2択パネルとカウントダウン */
-  .choice { position: absolute; top: 31vh; width: 34vmin; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 1vmin; transition: transform .4s, opacity .4s; }
-  #choice0 { left: 9vw; } #choice1 { right: 9vw; }
+  .choice { position: absolute; top: 31vh; width: min(34vw, 60vmin); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 1vmin; transition: transform .4s, opacity .4s; }
+  #choice0 { left: 3vw; } #choice1 { right: 3vw; }
   .choice .tag { font-size: 3.4vmin; font-weight: 900; color: #ffd54a; text-shadow: 0 0 1vmin #000, 0 .3vmin 0 #000; }
-  .panel { width: 34vmin; height: 34vmin; padding: 1.6vmin; border-radius: 1vmin;
+  .panel { width: 100%; height: 30vmin; padding: 1.6vmin; border-radius: 1vmin;
     background: radial-gradient(circle at 1.6vmin 1.6vmin, #eee .5vmin, #555 .8vmin, transparent 1vmin), radial-gradient(circle at calc(100% - 1.6vmin) 1.6vmin, #eee .5vmin, #555 .8vmin, transparent 1vmin),
       radial-gradient(circle at 1.6vmin calc(100% - 1.6vmin), #eee .5vmin, #555 .8vmin, transparent 1vmin), radial-gradient(circle at calc(100% - 1.6vmin) calc(100% - 1.6vmin), #eee .5vmin, #555 .8vmin, transparent 1vmin),
       linear-gradient(135deg, #c9ccd1, #7b8089 45%, #a9adb4 60%, #5d626b);
@@ -106,6 +106,8 @@
     font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif; color: #ffd54a; -webkit-text-stroke: 1.1vmin #1d4fa8; paint-order: stroke fill;
     text-shadow: 0 1.2vmin 0 #0d2a63, 0 0 4vmin rgba(255,213,74,.6); }
   #count.off { opacity: 0; transition: opacity .3s; }
+  /* 縦長の会場の画面（iPad の縦向きなど）：札を広げ、残り秒数は札の下に出す（真ん中だと札に重なるため） */
+  @media (orientation: portrait) { .choice { width: 45vw; } #choice0 { left: 2.5vw; } #choice1 { right: 2.5vw; } #count { top: calc(31vh + 44vmin); font-size: 18vmin; } }
   #count.hurry { color: #ff6b5a; animation: beat .5s infinite; }
   #count.tick { animation: tickPop .35s; }
 
@@ -241,6 +243,8 @@
   .face.flagface { flex-direction: column; gap: 1vmin; }
   .face.flagface img.flag { flex: 0 1 auto; min-height: 0; }
   .face .fname { word-break: keep-all; overflow-wrap: anywhere; }
+  .face .w { display: inline-block; white-space: nowrap; flex: none; }
+  .face:not(.flagface) { flex-wrap: wrap; align-content: center; }
   .face.flagface .fname { margin-top: 0; min-height: 2.4em; display: flex; align-items: center; justify-content: center; }
   .face img.flag { display: block; width: 100%; height: auto; max-height: 100%; object-fit: contain; box-shadow: 0 0 0 .3vmin #888; }
   .face .fname { margin-top: 1vmin; font-size: 3.4vmin; }
@@ -680,12 +684,41 @@ function setFace(k, named) {
   if (f) { el.innerHTML = flagImg(f[k], "flag") + (named || !H.current.h ? `<div class="fname">${esc(H.current.c[k])}</div>` : ""); el.style.fontSize = "3.4vmin"; }
   else fitFace(el, H.current.c[k]);
 }
+// 文を言葉のまとまりに分ける（そのまとまりの途中では折り返さない）。助詞（が・の・を など）・句読点の後と、かっこの前で区切る
+const PARTICLES = new Set(["が", "の", "を", "に", "へ", "と", "で", "や", "は", "も", "から", "まで", "より", "か", "ね", "よ", "な"]);
+function phrases(text) {
+  const S = window.Intl && Intl.Segmenter ? new Intl.Segmenter("ja", { granularity: "word" }) : null;
+  if (!S) return [text];
+  const out = []; let cur = "";
+  for (const { segment } of S.segment(text)) {
+    if (/^[（(「『【]/.test(segment) && cur) { out.push(cur); cur = ""; }
+    cur += segment;
+    if (/^[、。・）)」』】！？!?\s]+$/.test(segment) || (PARTICLES.has(segment) && cur.length > segment.length)) { out.push(cur); cur = ""; }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+// 札の文字：札の中に収まるいちばん大きい文字にする（1行に入れば1行、だめなら言葉のまとまりで折り返す）
 function fitFace(el, text) {
   el.classList.remove("flagface");
-  const n = Array.from(String(text)).length;
-  el.textContent = text;
-  el.style.fontSize = (text === "？" ? 16 : n <= 3 ? 9 : n <= 5 ? 7 : n <= 8 ? 5.2 : n <= 12 ? 4.2 : 3.4) + "vmin";
+  text = String(text);
+  el.dataset.t = text;
+  const n = Array.from(text).length;
+  el.innerHTML = phrases(text).map((p) => `<span class="w">${esc(p)}</span>`).join("");
+  if (text === "？") { el.style.fontSize = "16vmin"; return; }
+  const max = n <= 3 ? 10 : 9;
+  // 札が見えていない（スマホの画面など）ときは、文字数で決める
+  if (!el.clientWidth) { el.style.fontSize = (n <= 3 ? 9 : n <= 5 ? 7 : n <= 8 ? 5.2 : n <= 12 ? 4.2 : 3.4) + "vmin"; return; }
+  const fits = () => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1 && [...el.children].every((c) => c.offsetWidth <= el.clientWidth);
+  let lo = 2.6, hi = max;
+  el.style.fontSize = hi + "vmin";
+  if (!fits()) {
+    for (let i = 0; i < 8; i++) { const mid = (lo + hi) / 2; el.style.fontSize = mid + "vmin"; if (fits()) lo = mid; else hi = mid; }
+    el.style.fontSize = lo.toFixed(2) + "vmin";
+  }
 }
+// 画面の大きさが変わったら（iPad を回したときなど）札の文字を合わせ直す
+addEventListener("resize", () => [0, 1].forEach((k) => { const el = $("face" + k); if (el && el.dataset.t && !el.classList.contains("flagface")) fitFace(el, el.dataset.t); }));
 
 function voteNames(k) { return H.seats.map((s, i) => (H.votes[i] === k ? s.name : null)).filter(Boolean); }
 function drawVotes() {
@@ -837,8 +870,8 @@ function go(pick) {
   $("msg").textContent = `${H.luck ? "運まかせで " : ""}${LR[pick]}「${H.current.c[pick]}」へ進みます…`;
   $("choice" + pick).classList.add("pick"); $("choice" + (1 - pick)).classList.add("hide");
   // 進んでいる間は正解でもまちがいでも同じ見た目・同じ音。トンネルの中で初めて結果がわかる
-  // 速さはずっと同じ。ガタンゴトン→2.4秒で分かれ道に入り「キーッ」と曲がる→4.8秒でトンネルの奥の光に突っ込む（cave3d.js の LIGHT_MS・CURVE_MS）
-  sfx.run(6.2, 1.4); sfx.squeal(2.35, 1.3);
+  // 速さはずっと同じ。ガタンゴトン→2.1秒（分かれ道の入口の手前）から「キーッ」と曲がる→4.8秒でトンネルの奥の光に突っ込む（cave3d.js の LIGHT_MS・CURVE_MS）
+  sfx.run(6.2, 1.4); sfx.squeal(2.2, 1.4);
   stage("approach", pick);
   later(() => {
     // 光の中へ。ここまでは正解でもまちがいでも同じ

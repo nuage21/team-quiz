@@ -44,6 +44,11 @@ vec2 track(vec3 p, vec2 a, vec2 b, float inner, float tc){
   return rail<sl ? vec2(rail,3.0) : vec2(sl,4.0);
 }
 
+// 溶岩の表面の高さ：ゆっくりうねる大きな起伏と、ぷくっとふくらむ泡
+float lavaH(vec3 w){
+  float b=noise(vec3(w.x*0.9,uT*0.35,w.z*0.9));
+  return (fbm3(vec3(w.x*0.32,uT*0.12,w.z*0.32))-0.5)*2.4+0.7*smoothstep(0.55,0.85,b);
+}
 vec2 map(vec3 p){
   // w=本当の位置（岩の模様に使う）。p=分かれ道を基準にした位置
   vec3 w=p; p.z-=uFz;
@@ -52,7 +57,7 @@ vec2 map(vec3 p){
   m=max(m,-16.0-w.z);
   float cav=smin(m,min(tunnel(p,SL,DL),tunnel(p,SR,DR)),0.5);
   // まちがいの側：トンネルの 21 先で床が切れて崖になり、下に溶岩の大きな空洞がある
-  float cliff=-1e5, lava=1e5, tEnd0=60.0, tEnd1=60.0;
+  float cliff=-1e5, lava=1e5, tEnd0=1e4, tEnd1=1e4;
   for(int i=0;i<2;i++){
     float on=i==0?uBar.x:uBar.y;
     if(on>0.5){
@@ -60,7 +65,7 @@ vec2 map(vec3 p){
       if(abs(pe)<14.0) cav=max(cav,al-23.0);
       cav=min(cav,(length(vec3(pe/13.0,(p.y+2.0)/9.0,(al-34.0)/13.0))-1.0)*9.0);
       if(abs(pe)<13.0) cliff=al-21.0;
-      lava=p.y+6.0+(noise(vec3(w.x*0.9,uT*0.3,w.z*0.9))-0.5)*0.35;
+      lava=(p.y+6.0-lavaH(w))*0.55;
       if(i==0) tEnd0=21.0; else tEnd1=21.0;
     }
   }
@@ -238,6 +243,8 @@ void main(){
       float f=fbm3(vec3(p.x*0.5,p.z*0.5,uT*0.2)); float n1=noise(vec3(p.x*0.9+uT*0.15,uT*0.2,p.z*0.9));
       float vein=smoothstep(0.09,0.0,abs(n1-0.5));
       col=mix(vec3(0.28,0.025,0.0),vec3(0.9,0.16,0.0),smoothstep(0.35,0.75,f))+vec3(1.0,0.5,0.06)*vein*1.6;
+      // 起伏が見えるように、上からの光で陰をつけ、低いところ（谷）ほど明るく光らせる
+      float lh=lavaH(p); col*=(0.35+0.85*max(dot(n,normalize(vec3(0.25,1.0,-0.35))),0.0))*(1.25-0.3*smoothstep(-0.8,1.2,lh));
     }
     col=mix(col,vec3(0.006,0.004,0.003),1.0-exp(-0.012*t*t*0.12));
   }
@@ -260,7 +267,9 @@ void main(){
   for(int i=0;i<14;i++){
     vec3 f;
     if(i<6){ float k=kc+float(i)-1.0; float side=mod(k,2.0)<0.5?1.0:-1.0; f=vec3(side*2.2,2.75,0.3+k*5.2-0.2); if(f.z-uFz>8.0) continue; f-=FZ; }
-    else { int j=i-6; vec2 s=j<4?SL:SR; vec2 d=j<4?DL:DR; float k=float(j<4?j:j-4); float side=mod(k,2.0)<0.5?1.0:-1.0;
+    else { int j=i-6; vec2 s=j<4?SL:SR; vec2 d=j<4?DL:DR; float alC=dot(ro.xz-FZ.xz-s,d);
+      float k=max(0.0,floor((alC-1.7)/4.4))+float(j<4?j:j-4); float side=mod(k,2.0)<0.5?1.0:-1.0;
+      if((j<4?uBar.x:uBar.y)>0.5 && 1.7+k*4.4>20.0) continue;
       vec2 xz=s+d*(1.7+k*4.4-0.2)+vec2(d.y,-d.x)*side*0.78; f=vec3(xz.x,2.2,xz.y); }
     f+=FZ;
     float t0=dot(f-ro,rd); float fv=smoothstep(34.0,20.0,length(f-ro));
@@ -575,7 +584,7 @@ void main(){
       ok: false, ready,
       treasureOk: false,
       // 決めてから光に突っ込むまでの時間（ミリ秒）。曲がり始めは CURVE ミリ秒後。index.html の音と進行もこれに合わせる
-      LIGHT_MS: 4807, CURVE_MS: 2400, EDGE_MS: Math.round(((EDGE - LIGHT) / V) * 1000), FALL_MS: FALL * 1000,
+      LIGHT_MS: 4808, CURVE_MS: 2125, EDGE_MS: Math.round(((EDGE - LIGHT) / V) * 1000), FALL_MS: FALL * 1000,
       reset() { anim = null; cruise = false; fz = FAR; Object.assign(cam, HOME); fading[0]++; fading[1]++; glow[0] = glow[1] = 0; bar[0] = bar[1] = 0; door = 0; cur = caveP; gl.useProgram(cur.pr); },
       // 全問正解：神殿の扉が開き、金貨の山の上へ進む
       treasure() {
@@ -604,7 +613,7 @@ void main(){
       },
       points(side) {
         const s = side ? 1 : -1, yaw = yawOf(side);
-        return [at({}), { x: s * 0.2, y: HOME.y, z: fz + 1.2, yaw: s * 0.12, pitch: -0.04, roll: s * 0.03 },
+        return [at({}), { x: 0, y: HOME.y, z: fz - 1.0, yaw: 0, pitch: HOME.pitch, roll: 0 }, { x: s * 0.2, y: HOME.y, z: fz + 1.2, yaw: s * 0.12, pitch: -0.04, roll: s * 0.03 },
           { x: s * 0.6, y: 1.5, z: fz + 4.6, yaw: s * 0.32, pitch: -0.03, roll: s * 0.06 },
           { ...tunnelPt(side, -1.6), yaw: yaw + s * 0.12, pitch: 0, roll: s * 0.06 },
           { ...tunnelPt(side, 1.2), yaw, pitch: -0.02, roll: 0 }, { ...tunnelPt(side, LIGHT), yaw, pitch: 0, roll: 0 }];
@@ -619,13 +628,14 @@ void main(){
           const pts = [];
           for (let k = 0; k <= 10; k++) {
             const t = (k / 10) * FALL;
-            pts.push({ ...tunnelPt(side, EDGE + V * t, 1.35 - 0.5 * 9.6 * t * t), yaw, pitch: -0.16 - 0.7 * (t / FALL), roll: s * 0.12 * (t / FALL) });
+            pts.push({ ...tunnelPt(side, EDGE + V * t, 1.35 - 0.5 * 8.2 * t * t), yaw, pitch: -0.16 - 0.7 * (t / FALL), roll: s * 0.12 * (t / FALL) });
           }
           return path(pts, FALL * 1000);
         });
       },
       // 試験用：今のカメラ
       _cam: cam,
+      get _fz() { return fz; },
     };
     return api;
   }

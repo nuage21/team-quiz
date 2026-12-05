@@ -261,6 +261,17 @@
   body.studio-on .card { width: 17.6vmin; height: 17.6vmin; }
   body.studio-on .box::after { height: 2.4vmin; }
   body.studio-on .box .state { min-height: 2.4vmin; }
+  /* iPad の縦向きなど横が狭い画面：上の札が2行に折れると、黒い枠だけ横に余って文字とずれて見えた。折り返さずに1行で出す。下の5つの台も画面の端で切れていたので縮める（2026-12-06 Ryotaさんの指摘） */
+  body.studio-on .topbar { gap: 1.6vmin; }
+  body.studio-on .topbar > div:last-child, body.studio-on .rule .tag { white-space: nowrap; }
+  @media (orientation: portrait) {
+    body.studio-on .topbar { font-size: 2.2vmin; }
+    body.studio-on .prog i { width: 3.4vmin; height: 3.4vmin; font-size: 1.9vmin; }
+    body.studio-on .box { width: 18.4vmin; padding: 1.2vmin 1vmin .9vmin; }
+    body.studio-on .card { width: 16.4vmin; height: 16.4vmin; }
+    body.studio-on .front { font-size: 10vmin; }
+    body.studio-on .back { font-size: 11.5vmin; }
+  }
   @keyframes sheen { from { background-position: 0 0, 130% 0; } to { background-position: 0 0, -130% 0; } }
   @keyframes podiumGlow { from { box-shadow: inset 0 0 0 .3vmin #3b4458, 0 0 0 .3vmin #e9edf5; } to { box-shadow: inset 0 0 0 .3vmin #fff3b0, 0 0 0 .5vmin #ffe27a, 0 0 4vmin rgba(255,230,120,.95); } }
 
@@ -967,6 +978,13 @@ function placeMiniBoxes() {
   const top = Math.max(row.getBoundingClientRect().bottom + 6, Math.min(innerHeight * 0.54, pb.getBoundingClientRect().top - bx.offsetHeight - 8));
   bx.style.top = Math.round(top) + "px";
 }
+// キーボードが閉じたあと、iPhone で画面が上にずれたまま残るのを元に戻す
+function resetScroll() {
+  const go = () => { const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; window.scrollTo(0, 0); if (document.scrollingElement) document.scrollingElement.scrollTop = 0; const pp = document.getElementById("p-play"); if (pp) pp.scrollTop = 0; };
+  go(); setTimeout(go, 150); setTimeout(go, 450);
+}
+document.addEventListener("focusout", () => setTimeout(resetScroll, 50));
+if (window.visualViewport) visualViewport.addEventListener("resize", resetScroll);
 function renderPlay() {
   const s = P.state;
   // 入力中の文字は、ほかの人が送って画面を描き直しても消さない
@@ -1011,6 +1029,9 @@ function renderPlay() {
       const send = list.filter(([, v]) => v.length === 1).map(([k, v]) => [k, v[0]]);
       if (!send.length) { $("pSent").textContent = "文字を入れてください"; return; }
       P.conn.send({ t: "answer", list: send });
+      // キーボードを開いたまま送ると、画面が上にずれたまま残り、入力の窓が見切れた（2026-12-06 Ryotaさんの指摘）。送ったらキーボードを閉じる
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      resetScroll();
       $("pSent").textContent = send.length < list.length ? "送りました。空いている欄も、締め切りまでに入れてください" : "送っています…";
     });
     body.querySelectorAll("input.pc").forEach((el) => { if (typed[el.dataset.k] !== undefined) el.value = typed[el.dataset.k]; if (el.dataset.k === focusK) el.focus(); });
