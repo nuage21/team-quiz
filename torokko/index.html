@@ -403,7 +403,7 @@
   <h1>⛏️ トロッコ分かれ道</h1>
   <div class="msg" id="pJoinMsg">部屋につないでいます…</div>
   <input type="text" id="pName" maxlength="10" placeholder="なまえ（ニックネーム）">
-  <div class="sub">空いている番号をえらんでください</div>
+  <div class="sub"><span class="w">空いている番号を</span><span class="w">えらんでください</span></div>
   <div class="pseats" id="pSeats"></div>
 </section>
 
@@ -1102,7 +1102,7 @@ function renderPlay() {
 const COUNT_OPTS = [5, 6, 7, 8, 9, 10].map((n) => `<option value="${n}" ${n === 5 ? "selected" : ""}>${n}問</option>`).join("");
 Room.init({
   prefix: ID_PREFIX, title: "⛏️ トロッコ分かれ道",
-  desc: "分かれ道ごとに、左か右かの2択クイズ。<br>みんながスマホで選び、多数決で進みます。<br>1問でもまちがえたら落ちて終わり。全問正解で宝の神殿へ！",
+  desc: '<span class="w">分かれ道ごとに、</span><span class="w">左か右かの2択クイズ。</span><span class="w">みんながスマホで選び、</span><span class="w">多数決で進みます。</span><span class="w">1問でもまちがえたら</span><span class="w">落ちて終わり。</span><span class="w">全問正解で</span><span class="w">宝の神殿へ！</span>',
   settingsHtml: `
     <div class="r-field"><span>問題の数</span><select id="optCount">${COUNT_OPTS}</select></div>
     <div class="r-field"><span>1問の時間</span><select id="optTime"><option value="10">10秒</option><option value="15">15秒</option><option value="20" selected>20秒</option><option value="30">30秒</option></select></div>

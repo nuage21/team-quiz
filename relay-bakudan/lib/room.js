@@ -59,6 +59,83 @@ body:not(:has(#host-game.active)) #overlay, body:not(:has(#host-game.active)) .c
 .r-fab.show { display: flex; }
 .r-fab button { background: var(--panel); }
 body { word-break: auto-phrase; text-wrap: balance; }
+
+/* ===== 入口・ロビー・司会・席えらびの見た目（2026-12-06 作り直し。3本共通）=====
+   クイズ番組のオープニングのような紺と金。番組のロゴ・セットは写さない。
+   文の途中で折り返さないよう、言葉のまとまりを .w で包む（iPhone の Safari は word-break: auto-phrase に対応していない） */
+.w { display: inline-block; }
+body .r-screen, body #p-join.screen {
+  --panel: rgba(8,18,66,.84); --text: #fff; --muted: #b9c6f2; --accent: #ffd23f; --bg: #0a1440; --ng: #ff7a7a;
+  color: #fff; font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  background:
+    radial-gradient(circle at 12% 6%, rgba(255,215,90,.3), transparent 26%), radial-gradient(circle at 88% 4%, rgba(120,200,255,.3), transparent 24%),
+    repeating-conic-gradient(from 0deg at 50% 12%, rgba(255,255,255,.06) 0deg 7deg, transparent 7deg 18deg),
+    radial-gradient(ellipse 90% 60% at 50% 12%, #2448c8 0%, #12257a 45%, #0a1440 85%);
+  background-color: #0a1440; z-index: 20 !important;
+}
+/* 看板（ゲームの名前） */
+.r-sign { position: relative; text-align: center; padding: 18px 16px 16px; border-radius: 22px; margin-top: 6px;
+  background: linear-gradient(#1b2f9e, #0d1a63); box-shadow: 0 0 0 4px #ffd23f, 0 0 0 7px #8a5a00, 0 0 0 9px #ffe58a, 0 14px 30px rgba(0,0,0,.5), 0 0 40px rgba(255,210,63,.3); }
+.r-sign::before { content: ""; position: absolute; inset: -5px; border-radius: 26px; pointer-events: none; padding: 6px;
+  background: radial-gradient(circle, #fffbe0 0 2.5px, #ffd23f 3px 4px, transparent 4.5px) 0 0 / 18px 18px;
+  -webkit-mask: linear-gradient(#000, #000) content-box exclude, linear-gradient(#000, #000); mask: linear-gradient(#000, #000) content-box exclude, linear-gradient(#000, #000); animation: r-bulbs 1.2s steps(2) infinite; }
+.r-emo { font-size: 44px; line-height: 1; filter: drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
+body .r-screen h1.r-title, body #p-join h1 { font-family: "Dela Gothic One", "Hiragino Sans", sans-serif !important; font-weight: 400 !important; letter-spacing: .02em; line-height: 1.2;
+  font-size: clamp(28px, 8.6vw, 44px) !important; white-space: nowrap; margin: 6px 0 4px;
+  background: linear-gradient(180deg, #fff6b8 0%, #ffd23f 48%, #ff9f1a 52%, #c98a00 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-stroke: 1px #5a3300; filter: drop-shadow(0 3px 0 #5a3300) drop-shadow(0 0 14px rgba(255,200,60,.5)); }
+.r-sign .r-sub { color: #fff !important; font-weight: 800; font-size: 15px !important; line-height: 1.6 !important; margin-top: 6px !important; }
+/* カード */
+body .r-card { background: var(--panel); border: 2px solid rgba(255,255,255,.16); border-radius: 20px; padding: 16px; box-shadow: 0 10px 24px rgba(0,0,0,.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+body .r-card > b, body .r-card h3 { font-family: "Dela Gothic One", "Hiragino Sans", sans-serif; font-weight: 400; font-size: 20px; color: #fff; letter-spacing: .04em; display: flex; align-items: center; gap: 8px; }
+body .r-card > b::before, body .r-card h3::before { content: ""; width: 8px; height: 1.1em; border-radius: 4px; background: linear-gradient(#fff6b8, #ffd23f 50%, #c98a00); box-shadow: 0 0 8px rgba(255,210,63,.7); }
+body .r-card h3 { font-size: 17px; flex-wrap: wrap; }
+.r-h3s { font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif; font-size: 12px; font-weight: 800; color: #2a1d00; background: #ffd23f; border-radius: 99px; padding: 1px 10px; white-space: nowrap; }
+body .r-note { color: var(--muted); }
+/* ボタン：金色のふっくらしたボタン */
+body .r-screen button, body .r-dlgbox button, body .r-acts button { font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif; font-weight: 800;
+  background: linear-gradient(#fff6b8, #ffd23f 45%, #f0a500) !important; color: #2a1d00 !important; border-radius: 99px !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.8), 0 4px 0 #8a5a00, 0 8px 16px rgba(0,0,0,.35) !important; text-shadow: 0 1px 0 rgba(255,255,255,.6); }
+body .r-screen button:active, body .r-dlgbox button:active, body .r-acts button:active { transform: translateY(3px) !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.8), 0 1px 0 #8a5a00 !important; }
+body .r-screen button.ghost, body .r-dlgbox button.ghost, body .r-acts button.ghost { background: rgba(255,255,255,.08) !important; color: #fff !important; border: 2px solid rgba(255,255,255,.55) !important; box-shadow: none !important; text-shadow: none; }
+body .r-acts button.ok { background: linear-gradient(#7fe0a8, #27ae60) !important; color: #fff !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 4px 0 #136b39 !important; text-shadow: 0 1px 0 rgba(0,0,0,.3); }
+body .r-acts button.ng { background: linear-gradient(#ff9a9a, #e5484d) !important; color: #fff !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 4px 0 #8e1a1f !important; text-shadow: 0 1px 0 rgba(0,0,0,.3); }
+body .r-screen button#rStart { font-family: "Dela Gothic One", sans-serif !important; font-weight: 400; font-size: 26px !important; padding: 16px !important; letter-spacing: .2em; animation: r-pulse 1.6s ease-in-out infinite; }
+/* 役目をえらぶ2つの大きなパネル */
+body .r-screen button.r-role { border-radius: 18px !important; padding: 14px 16px 14px 64px !important; position: relative; text-align: left; color: #fff !important; text-shadow: 0 2px 0 rgba(0,0,0,.3);
+  font-family: "Dela Gothic One", sans-serif; font-weight: 400; font-size: 21px !important; }
+body .r-screen button.r-role::before { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 22px;
+  background: radial-gradient(circle at 35% 30%, #fff, #dfe5f5); box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+body .r-screen button#rRoleMc { background: linear-gradient(135deg, #ff6b4a, #c2182b) !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 4px 0 #6e0d18, 0 8px 16px rgba(0,0,0,.35) !important; }
+body .r-screen button#rRoleMc::before { content: "🎤"; }
+body .r-screen button#rRolePlayer { background: linear-gradient(135deg, #4f8bff, #1636a8) !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 4px 0 #0b1f66, 0 8px 16px rgba(0,0,0,.35) !important; }
+body .r-screen button#rRolePlayer::before { content: "🙋"; }
+body .r-screen .r-role small { font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif; font-weight: 800; font-size: 13px !important; color: rgba(255,255,255,.92); }
+/* 入力欄 */
+body .r-screen input[type=text], body .r-screen select, body #p-join input[type=text] { border: 3px solid #ffd23f !important; border-radius: 14px !important; background: #fff !important; color: #1b2238 !important; font-weight: 800; box-shadow: inset 0 2px 4px rgba(0,0,0,.15); }
+/* 部屋番号とQR */
+body .r-code { font-family: "Dela Gothic One", sans-serif; font-weight: 400; color: #ffe066; background: #070d26; border-radius: 14px; padding: 6px 0; align-self: center; width: 70%;
+  box-shadow: inset 0 0 0 3px #4a5f9f, 0 0 0 4px #c9d1e0; text-shadow: 0 0 14px rgba(255,220,80,.8); }
+body .r-qr { box-shadow: 0 0 0 4px #ffd23f, 0 0 0 7px #8a5a00, 0 10px 20px rgba(0,0,0,.4); }
+body .r-seats b { background: linear-gradient(#fff6b8, #ffd23f 50%, #f0a500); color: #2a1d00; box-shadow: 0 2px 0 #8a5a00; font-family: "Dela Gothic One", sans-serif; font-weight: 400; }
+body .r-seats .off b { background: rgba(255,255,255,.15); color: #b9c6f2; box-shadow: none; }
+/* 確認の窓 */
+body .r-dlgbox { background: linear-gradient(#1b2f9e, #0d1a63); color: #fff; border-radius: 20px; box-shadow: 0 0 0 4px #ffd23f, 0 0 0 7px #8a5a00, 0 20px 50px rgba(0,0,0,.6); font-weight: 800; }
+body .r-dlgbox .r-note { color: #c9d4f0; }
+/* 右上の QR・メニュー */
+body .r-fab button { background: rgba(6,12,36,.85) !important; color: #fff !important; border: 2px solid rgba(255,210,63,.8) !important; border-radius: 99px !important; font-weight: 800; }
+/* 席えらび（参加する人のスマホ） */
+body #p-join.screen { padding: calc(28px + env(safe-area-inset-top)) 18px 30px !important; gap: 16px !important; }
+body #p-join .msg { color: #fff; font-weight: 800; }
+body #p-join .sub { color: #c9d4f0; font-weight: 800; }
+body #p-join .pseats button { font-family: "Dela Gothic One", sans-serif; font-weight: 400; color: #2a1d00; border: none; border-radius: 16px;
+  background: linear-gradient(#fff6b8, #ffd23f 45%, #f0a500); box-shadow: inset 0 2px 0 rgba(255,255,255,.8), 0 4px 0 #8a5a00, 0 8px 14px rgba(0,0,0,.35); }
+body #p-join .pseats button small { font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif; font-weight: 800; color: #5a3300; }
+body #p-join .pseats button:disabled { opacity: 1; background: rgba(255,255,255,.12); color: rgba(255,255,255,.45); box-shadow: none; }
+body #p-join .pseats button:disabled small { color: rgba(255,255,255,.6); }
+.r-back { align-self: center; width: auto !important; color: #c9d4f0; font-weight: 800; font-size: 14px; text-decoration: none; padding: 6px 14px; border-radius: 99px; border: 2px solid rgba(255,255,255,.3); }
+@keyframes r-bulbs { 50% { background-position: 9px 0; } }
+@keyframes r-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
 `;
 
 // ---------------------------------------------------------------------
@@ -116,30 +193,38 @@ R.mute = () => R.mini || (R.hub && R.venueCount() > 0);
 R.init = function (app) {
   R.app = app;
   const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
+  if (!document.querySelector("link[data-r-font]")) {
+    const lk = document.createElement("link"); lk.rel = "stylesheet"; lk.dataset.rFont = "1";
+    lk.href = "https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap";
+    document.head.appendChild(lk);
+  }
+  // ゲームの名前の先頭の絵文字は、金色の文字とは分けて出す
+  const m = String(app.title).match(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u);
+  const emo = m ? m[1] : "", name = m ? app.title.slice(m[0].length) : app.title;
   const wrap = document.createElement("div");
   wrap.innerHTML = `
 <section class="screen r-screen" id="r-home">
-  <h1 class="r-title">${esc(app.title)}</h1>
-  <p class="r-sub">${app.desc}</p>
+  <div class="r-sign">${emo ? `<div class="r-emo">${emo}</div>` : ""}<h1 class="r-title">${esc(name)}</h1><p class="r-sub">${app.desc}</p></div>
   <div class="r-card"><b>部屋を作る</b>
-    <p class="r-note">部屋を作る人が1人だけ押します。</p>
-    <button class="r-role" id="rRoleMc">自分が司会をする<small>あなたは答えません。問題を出して、進めます。</small></button>
-    <button class="r-role" id="rRolePlayer">自分も一緒に答える<small>司会はいません。問題は自動で進み、誰でも「次へ」を押せます。</small></button></div>
+    <p class="r-note"><span class="w">部屋を作る人が</span><span class="w">1人だけ押します。</span></p>
+    <button class="r-role" id="rRoleMc">自分が司会をする<small><span class="w">あなたは答えません。</span><span class="w">問題を出して、</span><span class="w">進めます。</span></small></button>
+    <button class="r-role" id="rRolePlayer">自分も一緒に答える<small><span class="w">司会なし。</span><span class="w">問題は自動で進み、</span><span class="w">誰でも「次へ」を</span><span class="w">押せます。</span></small></button></div>
   <div class="r-card"><b>部屋に参加する</b>
-    <p class="r-note">ふつうはQRコードをカメラで読むだけです。読めないときは、部屋番号（4けた）を入れます。</p>
+    <p class="r-note"><span class="w">ふつうはQRコードを</span><span class="w">カメラで読むだけ。</span><span class="w">読めないときは、</span><span class="w">部屋番号（4けた）を</span><span class="w">入れます。</span></p>
     <div class="r-line"><input type="text" id="rJoinNo" inputmode="numeric" maxlength="4" placeholder="部屋番号"><button id="rJoin">参加</button></div></div>
-  <div class="r-card"><b>会場の大きな画面に映す</b>
-    <p class="r-note">テレビやパソコン、タブレットで開きます。部屋番号を入れると映るだけで、操作はいりません。無くても遊べます。</p>
+  <div class="r-card"><b>大きな画面に映す</b>
+    <p class="r-note"><span class="w">テレビやパソコン、</span><span class="w">タブレットで開きます。</span><span class="w">部屋番号を入れると</span><span class="w">映るだけで、</span><span class="w">操作はいりません。</span><span class="w">無くても遊べます。</span></p>
     <div class="r-line"><input type="text" id="rViewNo" inputmode="numeric" maxlength="4" placeholder="部屋番号"><button class="ghost" id="rView">映す</button></div></div>
   <div class="r-err" id="rHomeMsg"></div>
+  <a class="r-back" href="../">◀ ゲームの一覧へ</a>
 </section>
 <section class="screen r-screen" id="r-lobby">
-  <h1 class="r-title">${esc(app.title)}</h1>
+  <div class="r-sign">${emo ? `<div class="r-emo">${emo}</div>` : ""}<h1 class="r-title">${esc(name)}</h1></div>
   <div class="r-card">
     <div class="r-sub">部屋番号</div><div class="r-code" id="rCode">----</div>
     <div class="r-qr" id="rQr"></div>
-    <p class="r-note" style="text-align:center">参加する人は、このQRコードを<br>スマホのカメラで読みます。</p>
-    <button class="ghost small" id="rCopy" style="align-self:center">参加用のリンクをコピー（LINEなどで送る）</button>
+    <p class="r-note" style="text-align:center"><span class="w">参加する人は、</span><span class="w">このQRコードを</span><span class="w">スマホのカメラで</span><span class="w">読みます。</span></p>
+    <button class="ghost small" id="rCopy" style="align-self:center"><span class="w">参加用のリンクをコピー</span><span class="w">（LINEなどで送る）</span></button>
   </div>
   <div class="r-card" id="rMeBox">
     <h3>あなたの番号となまえ</h3>
@@ -152,10 +237,10 @@ R.init = function (app) {
   <div class="r-card"><h3 id="rSeatsTitle">回答者</h3><div class="r-seats" id="rSeats"></div></div>
   <div class="r-err" id="rMsg"></div>
   <button class="wide" id="rStart">スタート</button>
-  <div class="r-card"><h3>会場の大きな画面（無くても遊べます）</h3>
-    <p class="r-note">映したいテレビやパソコンでこのページを開き、「会場の大きな画面に映す」に部屋番号 <b id="rCode2"></b> を入れます。映すだけなので、その画面は操作しません。</p>
+  <div class="r-card"><h3>大きな画面に映す<small class="r-h3s">無くてもOK</small></h3>
+    <p class="r-note"><span class="w">映したいテレビやパソコンで</span><span class="w">このページを開き、</span><span class="w">「大きな画面に映す」に</span><span class="w">部屋番号 <b id="rCode2"></b> を</span><span class="w">入れます。</span><span class="w">映すだけなので、</span><span class="w">その画面は操作しません。</span></p>
     <p class="r-note" id="rViews"></p></div>
-  <p class="r-note">このスマホが部屋の親です。遊び終わるまで、この画面を開いたままにしてください。</p>
+  <p class="r-note"><span class="w">このスマホが部屋の親です。</span><span class="w">遊び終わるまで、</span><span class="w">この画面を</span><span class="w">開いたままにしてください。</span></p>
   <button class="ghost small" id="rClose">部屋を閉じる</button>
 </section>
 <section class="screen r-screen" id="r-mc">
@@ -164,7 +249,7 @@ R.init = function (app) {
   <div class="r-card" id="rMcInfo"></div>
   <div class="r-card"><h3>回答者</h3><div class="r-seats" id="rMcSeats"></div></div>
   <button class="ghost small" id="rMcLobby">ロビーへ戻る（中断）</button>
-  <p class="r-note">このスマホが部屋の親です。遊び終わるまで、この画面を開いたままにしてください。</p>
+  <p class="r-note"><span class="w">このスマホが部屋の親です。</span><span class="w">遊び終わるまで、</span><span class="w">この画面を</span><span class="w">開いたままにしてください。</span></p>
 </section>
 <div class="r-dlg" id="rDlg"><div class="r-dlgbox"><div id="rDlgBody"></div><div class="r-btns" id="rDlgBtns"></div></div></div>
 <div class="r-fab" id="rFab"><button id="rFabQr">QR</button><button id="rFabMenu">メニュー</button></div>`;

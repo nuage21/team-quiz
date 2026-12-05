@@ -353,7 +353,7 @@
   <h1>5文字完成クイズ</h1>
   <div class="msg" id="pJoinMsg">部屋につないでいます…</div>
   <input type="text" id="pName" maxlength="10" placeholder="なまえ（ニックネーム）">
-  <div class="sub">自分の番号をえらんでください（1番＝1文字目）</div>
+  <div class="sub"><span class="w">自分の番号を</span><span class="w">えらんでください</span><span class="w">（1番＝1文字目）</span></div>
   <div class="pseats" id="pSeats"></div>
 </section>
 
@@ -1036,7 +1036,7 @@ function renderPlay() {
 const COUNT_OPTS = [5, 6, 7, 8, 9, 10].map((n) => `<option value="${n}" ${n === 10 ? "selected" : ""}>${n}問</option>`).join("");
 Room.init({
   prefix: ID_PREFIX, title: "5文字完成クイズ",
-  desc: "5人がスマホで1文字ずつ答えを送り、<br>5文字の答えを完成させよう。<br>1文字でも違ったら不正解！",
+  desc: '<span class="w">5人がスマホで</span><span class="w">1文字ずつ答えを送り、</span><span class="w">5文字の答えを</span><span class="w">完成させよう。</span><span class="w">1文字でも違ったら</span><span class="w">不正解！</span>',
   settingsHtml: `
     <div class="r-field"><span>問題の数</span><select id="optCount">${COUNT_OPTS}</select></div>
     <div class="r-field"><span>制限時間</span><select id="optTime"><option value="20">1問 20秒</option><option value="30" selected>1問 30秒</option><option value="45">1問 45秒</option><option value="60">1問 60秒</option></select></div>

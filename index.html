@@ -2,26 +2,146 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1440">
 <title>みんなでチームクイズ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <style>
-  body { margin: 0; min-height: 100vh; background: #14213d; color: #f8f9fa; font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 24px; box-sizing: border-box; }
-  h1 { margin: 0; font-size: clamp(28px, 6vw, 56px); }
-  p { margin: 0; color: #a9b4d0; text-align: center; line-height: 1.6; }
-  .list { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
-  a { display: block; width: 260px; padding: 24px; border-radius: 18px; color: #14213d; text-decoration: none; background: #fff; }
-  a b { display: block; font-size: 26px; margin-bottom: 8px; }
-  a span { font-size: 15px; line-height: 1.5; }
+  /* 2026-12-06 作り直し。クイズ番組のオープニングのような入口。番組のロゴ・セットは写さない
+     ・文の途中で折り返さないよう、言葉のまとまりを <span class="w"> で包む（iPhone の Safari は auto-phrase に対応していないため） */
+  :root { --navy: #0a1440; --gold1: #fff6b8; --gold2: #ffd23f; --gold3: #c98a00; }
+  * { box-sizing: border-box; }
+  html { background: var(--navy); }
+  body {
+    margin: 0; min-height: 100vh; color: #fff; overflow-x: hidden;
+    font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    padding: calc(28px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; gap: 26px;
+  }
+  .w { display: inline-block; }
+  /* 背景：回る光の帯とスポットライト */
+  .bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: radial-gradient(ellipse 80% 60% at 50% 18%, #2448c8 0%, #12257a 45%, #0a1440 80%); }
+  .bg::before { content: ""; position: absolute; left: 50%; top: 18%; width: 260vmax; height: 260vmax; margin: -130vmax 0 0 -130vmax;
+    background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.07) 0deg 7deg, transparent 7deg 18deg); animation: spin 60s linear infinite; }
+  .bg::after { content: ""; position: absolute; inset: 0;
+    background: radial-gradient(circle at 12% 8%, rgba(255,215,90,.35), transparent 28%), radial-gradient(circle at 88% 6%, rgba(120,200,255,.35), transparent 26%), radial-gradient(ellipse 120% 50% at 50% 110%, rgba(0,0,0,.6), transparent 70%); }
+  .stars { position: absolute; inset: 0; }
+  .stars i { position: absolute; width: 6px; height: 6px; background: #fff; border-radius: 50%; box-shadow: 0 0 10px 2px rgba(255,240,180,.9); animation: twinkle 2.4s ease-in-out infinite; }
+
+  /* タイトル：電球のふちどりの看板 */
+  .sign { position: relative; padding: 22px 26px 20px; border-radius: 26px; text-align: center; max-width: 640px; width: 100%;
+    background: linear-gradient(#1b2f9e, #0d1a63); box-shadow: 0 0 0 5px #ffd23f, 0 0 0 9px #8a5a00, 0 0 0 12px #ffe58a, 0 18px 40px rgba(0,0,0,.55), 0 0 60px rgba(255,210,63,.35); }
+  .sign .bulbs { position: absolute; inset: -6px; border-radius: 30px; pointer-events: none;
+    background: radial-gradient(circle, #fffbe0 0 3px, #ffd23f 3.5px 5px, transparent 5.5px) 0 0 / 22px 22px;
+    -webkit-mask: linear-gradient(#000, #000) content-box exclude, linear-gradient(#000, #000); mask: linear-gradient(#000, #000) content-box exclude, linear-gradient(#000, #000);
+    padding: 7px; animation: bulbs 1.2s steps(2) infinite; }
+  .kicker { display: inline-block; font-weight: 800; font-size: 15px; letter-spacing: .12em; color: #0a1440; background: linear-gradient(#fff6b8, #ffd23f); padding: 4px 16px; border-radius: 99px; box-shadow: 0 3px 0 #8a5a00; }
+  h1 { margin: 12px 0 6px; font-family: "Dela Gothic One", "Hiragino Sans", sans-serif; font-weight: 400; line-height: 1.12; letter-spacing: .02em;
+    font-size: clamp(38px, 11vw, 78px); transform: rotate(-3deg);
+    background: linear-gradient(180deg, var(--gold1) 0%, var(--gold2) 48%, #ff9f1a 52%, var(--gold3) 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    -webkit-text-stroke: 1.5px #5a3300; filter: drop-shadow(0 4px 0 #5a3300) drop-shadow(0 8px 0 rgba(0,0,0,.35)) drop-shadow(0 0 18px rgba(255,200,60,.55)); }
+  h1 .small { font-size: .62em; display: block; }
+  .tagline { margin: 14px 0 0; font-weight: 800; font-size: clamp(16px, 4.4vw, 21px); line-height: 1.55; }
+  .tagline b { color: #ffe066; }
+
+  /* 遊び方の3ステップ */
+  .how { width: 100%; max-width: 640px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .step { background: rgba(6,12,46,.72); border: 2px solid rgba(255,255,255,.18); border-radius: 18px; padding: 14px 8px 12px; text-align: center; font-weight: 800; font-size: 14px; line-height: 1.45; backdrop-filter: blur(4px); }
+  .step .n { display: grid; place-items: center; width: 34px; height: 34px; margin: 0 auto 6px; border-radius: 50%; font-family: "Dela Gothic One", sans-serif; font-size: 18px; color: #0a1440; background: linear-gradient(#fff6b8, #ffd23f); box-shadow: 0 3px 0 #8a5a00; }
+  .step .ic { font-size: 30px; display: block; margin-bottom: 4px; }
+  .step small { display: block; font-weight: 500; font-size: 12px; color: #b9c6f2; margin-top: 3px; }
+
+  h2 { margin: 6px 0 -8px; font-family: "Dela Gothic One", sans-serif; font-weight: 400; font-size: 24px; letter-spacing: .08em; color: #fff; text-shadow: 0 3px 0 #000a; }
+  h2::before, h2::after { content: "★"; color: #ffd23f; margin: 0 10px; font-size: .8em; }
+
+  /* ゲームのパネル */
+  .list { width: 100%; max-width: 640px; display: grid; gap: 18px; }
+  @media (min-width: 760px) { .list { max-width: 980px; grid-template-columns: 1fr 1fr; } .how { max-width: 980px; } }
+  .game { --c1: #ff5a5a; --c2: #b3121f; position: relative; display: grid; grid-template-columns: 86px 1fr; gap: 4px 14px; align-items: center;
+    padding: 18px 18px 16px; border-radius: 22px; color: #fff; text-decoration: none; overflow: hidden;
+    background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: inset 0 3px 0 rgba(255,255,255,.45), inset 0 -6px 0 rgba(0,0,0,.25), 0 0 0 4px #fff, 0 0 0 7px rgba(0,0,0,.35), 0 14px 30px rgba(0,0,0,.45);
+    transition: transform .15s; -webkit-tap-highlight-color: transparent; }
+  .game::before { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.28) 45%, transparent 60%); background-size: 260% 100%; animation: sheen 5s linear infinite; pointer-events: none; }
+  .game:active { transform: scale(.97) rotate(-.5deg); }
+  .game .icon { grid-row: span 3; width: 86px; height: 86px; border-radius: 50%; display: grid; place-items: center; font-size: 48px;
+    background: radial-gradient(circle at 35% 30%, #fff, #e8ecf8 60%, #b9c2d8); box-shadow: 0 0 0 4px rgba(255,255,255,.6), 0 6px 0 rgba(0,0,0,.25); }
+  .game h3 { margin: 0; font-family: "Dela Gothic One", sans-serif; font-weight: 400; font-size: clamp(19px, 5.8vw, 30px); line-height: 1.2; text-shadow: 0 3px 0 rgba(0,0,0,.35); }
+  .game p { margin: 0; font-weight: 800; font-size: 15px; line-height: 1.5; }
+  .game .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .game .tags span { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 99px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.35); white-space: nowrap; }
+  .game .tags .go { border: none; order: 9; margin-left: auto; font-family: "Dela Gothic One", sans-serif; font-size: 13px; color: #0a1440; background: linear-gradient(#fff6b8, #ffd23f); padding: 4px 12px; border-radius: 99px; box-shadow: 0 3px 0 #8a5a00; }
+  .g1 { --c1: #ff6b4a; --c2: #c2182b; }
+  .g2 { --c1: #4f8bff; --c2: #1636a8; }
+  .g3 { --c1: #ffb43a; --c2: #d2541b; }
+  .g4 { --c1: #2fbf8a; --c2: #0c6b55; }
+  .game h3 { white-space: nowrap; }
+
+  footer { font-size: 12px; color: #8f9cc8; text-align: center; line-height: 1.7; margin-top: 6px; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes twinkle { 0%,100% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.2); } }
+  @keyframes bulbs { 50% { background-position: 11px 0; } }
+  @keyframes sheen { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+  @media (prefers-reduced-motion: reduce) { .bg::before, .stars i, .sign .bulbs, .game::before { animation: none; } }
 </style>
 </head>
 <body>
-  <h1>みんなでチームクイズ</h1>
-  <p>遊びたいゲームを選んでください。スマホだけで遊べます。<br>1人が「部屋を作る」を押し、ほかの人はそのスマホに出るQRコードを読んで参加します。<br>テレビやパソコンに映したいときは、その画面でもゲームを開いて「映す」を押します。</p>
-  <div class="list">
-    <a href="quiz-gassen/" style="border-top:10px solid #e0533d"><b>🏆 クイズ合戦</b><span>チーム対抗（2〜8チーム）。全員が自分のスマホで答え、チームの正解率で競う</span></a>
-    <a href="gomoji-bakudan/" style="border-top:10px solid #ffb703"><b>🔤 5文字完成クイズ</b><span>5人が1文字ずつ送って、5文字の答えを完成させる</span></a>
-    <a href="relay-bakudan/" style="border-top:10px solid #ffd166"><b>💣 リレーバクダン</b><span>答えがたくさんあるお題に、1番から順番に1つずつ答える</span></a>
-    <a href="torokko/" style="border-top:10px solid #e0a63a"><b>⛏️ トロッコ分かれ道</b><span>遺跡で左か右かの2択を5〜10問。多数決で進み、まちがえたら落下</span></a>
-  </div>
+  <div class="bg"><div class="stars" id="stars"></div></div>
+
+  <header class="sign">
+    <div class="bulbs"></div>
+    <span class="kicker">スマホで参加</span>
+    <h1><span class="small">みんなで</span>チームクイズ</h1>
+    <p class="tagline"><span class="w">自分のスマホが</span><span class="w"><b>回答ボタン</b>に。</span><span class="w">集まったみんなで</span><span class="w">挑戦しよう！</span></p>
+  </header>
+
+  <section class="how" aria-label="遊び方">
+    <div class="step"><span class="n">1</span><span class="ic">📱</span><span class="w">1人が</span><span class="w">部屋を作る</span><small><span class="w">ボタンを</span><span class="w">押すだけ</span></small></div>
+    <div class="step"><span class="n">2</span><span class="ic">📷</span><span class="w">みんなは</span><span class="w">QRを読む</span><small><span class="w">カメラを</span><span class="w">向けるだけ</span></small></div>
+    <div class="step"><span class="n">3</span><span class="ic">📺</span><span class="w">テレビに</span><span class="w">映す</span><small><span class="w">無くても</span><span class="w">遊べる</span></small></div>
+  </section>
+
+  <h2>ゲームを選ぶ</h2>
+  <nav class="list">
+    <a class="game g1" href="quiz-gassen/">
+      <span class="icon">🏆</span>
+      <h3>クイズ合戦</h3>
+      <p><span class="w">チームで答えて、</span><span class="w">正解率で勝負！</span></p>
+      <div class="tags"><span>2〜8チーム</span><span>全員が回答</span><span class="go">あそぶ ▶</span></div>
+    </a>
+    <a class="game g2" href="gomoji-bakudan/">
+      <span class="icon">🔤</span>
+      <h3>5文字完成クイズ</h3>
+      <p><span class="w">5人で1文字ずつ。</span><span class="w">そろえば正解！</span></p>
+      <div class="tags"><span>1〜5人</span><span>チームワーク</span><span class="go">あそぶ ▶</span></div>
+    </a>
+    <a class="game g3" href="relay-bakudan/">
+      <span class="icon">💣</span>
+      <h3>リレーバクダン</h3>
+      <p><span class="w">1番から順に答えを</span><span class="w">つないで、</span><span class="w">爆発する前に5人目へ！</span></p>
+      <div class="tags"><span>1〜5人</span><span>時間との勝負</span><span class="go">あそぶ ▶</span></div>
+    </a>
+    <a class="game g4" href="torokko/">
+      <span class="icon">⛏️</span>
+      <h3>トロッコ分かれ道</h3>
+      <p><span class="w">2択を多数決で。</span><span class="w">まちがえたら</span><span class="w">真っ逆さま！</span></p>
+      <div class="tags"><span>1〜5人</span><span>多数決</span><span class="go">あそぶ ▶</span></div>
+    </a>
+  </nav>
+
+  <footer><span class="w">アプリを入れたり、登録したりは不要。</span><span class="w">ブラウザで開くだけで遊べます。</span></footer>
+
+<script>
+  // 背景の星（きらきら）
+  const st = document.getElementById("stars");
+  for (let i = 0; i < 26; i++) {
+    const s = document.createElement("i");
+    s.style.left = Math.random() * 100 + "%"; s.style.top = Math.random() * 70 + "%";
+    s.style.animationDelay = (Math.random() * 2.4).toFixed(2) + "s"; s.style.transform = `scale(${0.4 + Math.random()})`;
+    st.appendChild(s);
+  }
+</script>
 </body>
 </html>

@@ -319,7 +319,7 @@
   <h1>💣 リレーバクダン</h1>
   <div class="msg" id="pJoinMsg">部屋につないでいます…</div>
   <input type="text" id="pName" maxlength="10" placeholder="なまえ（ニックネーム）">
-  <div class="sub">自分の番号をえらんでください（1番から順に答えます）</div>
+  <div class="sub"><span class="w">自分の番号を</span><span class="w">えらんでください</span><span class="w">（1番から順に答えます）</span></div>
   <div class="pseats" id="pSeats"></div>
 </section>
 
@@ -1008,7 +1008,7 @@ function renderPlay() {
 const COUNT_OPTS = [5, 6, 7, 8, 9, 10].map((n) => `<option value="${n}" ${n === 8 ? "selected" : ""}>${n}問</option>`).join("");
 Room.init({
   prefix: ID_PREFIX, title: "💣 リレーバクダン",
-  desc: "答えがたくさんあるお題に、1番から5番まで<br>順番に1つずつ答えます。<br>まちがえてもブブー！で何度でもやり直せます。<br>時間切れで…ドカン！",
+  desc: '<span class="w">答えがたくさんあるお題に、</span><span class="w">1番から5番まで</span><span class="w">順番に1つずつ答えます。</span><span class="w">まちがえても</span><span class="w">ブブー！で</span><span class="w">何度でもやり直し。</span><span class="w">時間切れで…ドカン！</span>',
   settingsHtml: `
     <div class="r-field"><span>問題の数</span><select id="optCount">${COUNT_OPTS}</select></div>
     <div class="r-field"><span>制限時間</span><select id="optTime"><option value="20">5人で合計 20秒</option><option value="30" selected>5人で合計 30秒</option><option value="45">5人で合計 45秒</option><option value="60">5人で合計 60秒</option></select></div>
