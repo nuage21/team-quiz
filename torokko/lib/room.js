@@ -58,7 +58,7 @@ body:not(:has(#host-game.active)) #overlay, body:not(:has(#host-game.active)) .c
 .r-fab { position: fixed; top: 8px; right: 8px; z-index: 40; display: none; gap: 6px; }
 .r-fab.show { display: flex; }
 .r-fab button { background: var(--panel); }
-body { word-break: auto-phrase; }
+body { word-break: auto-phrase; text-wrap: balance; }
 `;
 
 // ---------------------------------------------------------------------

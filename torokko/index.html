@@ -235,7 +235,7 @@
   .pchoices button .l { font-size: 6.4vw; font-weight: 900; color: #8a5a14; }
   .pchoices button.sel { background: #ffd54a; border-color: #e0a63a; box-shadow: 0 1.4vw 0 #8a5a14; }
   .pchoices button.sel .l { color: #2a1a0c; }
-  .presult { font-size: 13vw; font-weight: 900; text-align: center; }
+  .presult { font-size: 11vw; font-weight: 900; text-align: center; }
   /* 国旗の問題（2026/12/06）。絵は flag-icons（MIT）。flags/LICENSE を参照 */
   .face img.flag { display: block; width: 100%; height: auto; max-height: 100%; object-fit: contain; box-shadow: 0 0 0 .3vmin #888; }
   .face .fname { margin-top: 1vmin; font-size: 3.4vmin; }
@@ -628,7 +628,7 @@ function sendState(i) {
   s.conn.send({
     t: "state", phase: H.phase, seat: i, name: s.name,
     stage: H.qi + 1, stages: H.order.length, score: H.score,
-    clue: showQ ? H.current.q : "", choices: showQ ? H.current.c : [], flags: showQ ? H.current.f || null : null,
+    clue: showQ ? H.current.q : "", choices: showQ ? H.current.c : [], flags: showQ ? H.current.f || null : null, flagNames: showQ && !H.current.h,
     myVote: H.votes[i] ?? null, luck: H.luck,
     remainMs: H.phase === "answering" ? Math.max(0, H.deadline - Date.now()) : 0, limitMs: H.timeLimit * 1000,
     outcome: H.phase === "done" ? H.outcome : null, resultText: H.phase === "done" ? H.resultText : "",
@@ -654,7 +654,7 @@ const LR = ["左", "右"];
 function flagImg(code, cls) { return /^[a-z]{2}$/.test(code || "") ? `<img class="${cls}" src="flags/${code}.svg" alt="">` : ""; }
 function setFace(k, named) {
   const el = $("face" + k), f = H.current.f;
-  if (f) { el.innerHTML = flagImg(f[k], "flag") + (named ? `<div class="fname">${esc(H.current.c[k])}</div>` : ""); el.style.fontSize = "3.4vmin"; }
+  if (f) { el.innerHTML = flagImg(f[k], "flag") + (named || !H.current.h ? `<div class="fname">${esc(H.current.c[k])}</div>` : ""); el.style.fontSize = "3.4vmin"; }
   else fitFace(el, H.current.c[k]);
 }
 function fitFace(el, text) {
@@ -724,7 +724,7 @@ async function start(again) {
     const wi = q.c.findIndex((_, i) => i !== q.a), right = q.c[q.a], wrong = q.c[wi];
     const leftIsRight = Math.random() < 0.5;
     const o = { q: q.q, c: leftIsRight ? [right, wrong] : [wrong, right], a: leftIsRight ? 0 : 1 };
-    if (q.f) o.f = leftIsRight ? [q.f[q.a], q.f[wi]] : [q.f[wi], q.f[q.a]];
+    if (q.f) { o.f = leftIsRight ? [q.f[q.a], q.f[wi]] : [q.f[wi], q.f[q.a]]; if (q.h) o.h = 1; }
     return o;
   });
   Room.run("begin", { order, timeLimit: Number($("optTime").value) });
@@ -1046,7 +1046,7 @@ function renderPlay() {
       <div class="pclue">${esc(s.clue)}</div>
       <div class="pcount" id="pCount"></div>
       <div class="ptime" id="pTime"><i id="pTimeBar"></i></div>
-      <div class="pchoices">${s.choices.map((c, k) => `<button data-k="${k}" class="${s.myVote === k ? "sel" : ""}"><span class="l">${["◀ 左", "右 ▶"][k]}</span>${s.flags ? flagImg(s.flags[k], "pflag") : `<span>${esc(c)}</span>`}</button>`).join("")}</div>
+      <div class="pchoices">${s.choices.map((c, k) => `<button data-k="${k}" class="${s.myVote === k ? "sel" : ""}"><span class="l">${["◀ 左", "右 ▶"][k]}</span>${s.flags ? flagImg(s.flags[k], "pflag") + (s.flagNames ? `<span>${esc(c)}</span>` : "") : `<span>${esc(c)}</span>`}</button>`).join("")}</div>
       <div class="sub">${s.myVote === null ? "左か右を選んでください" : "選びました。時間までは変えられます"}</div>`;
     body.querySelectorAll(".pchoices button").forEach((b) => b.addEventListener("click", () => {
       P.conn.send({ t: "vote", idx: Number(b.dataset.k) });
