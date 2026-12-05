@@ -45,6 +45,9 @@ const CSS = `
 .r-seats .off { color: var(--muted); }
 /* スマホ画面は中身が長いとき上下が切れて「次へ」が押せなかった（12/05 Ryotaさん）。スクロールでき、長いときは上から並べる */
 .p-screen { overflow-y: auto !important; justify-content: center; justify-content: safe center !important; padding-bottom: calc(4vh + env(safe-area-inset-bottom)) !important; }
+/* 部屋の親のスマホは裏で会場の画面の進行も動かしている。会場の画面（#host-game）を表示していないときは、
+   会場用の大きな文字（GAME OVER・正解！）と紙吹雪を出さない。スマホの文字と重なっていた（12/06 Ryotaさん） */
+body:not(:has(#host-game.active)) #overlay, body:not(:has(#host-game.active)) .confetti { display: none !important; }
 .r-acts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; width: 100%; }
 .r-auto { font-size: 15px; color: var(--muted); text-align: center; line-height: 1.5; }
 .r-dlg { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; padding: 20px; }
