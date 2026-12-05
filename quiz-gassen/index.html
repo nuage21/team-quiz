@@ -566,6 +566,17 @@ async function keepAwake() {
 }
 document.addEventListener("visibilitychange", () => { if (WL.want && document.visibilityState === "visible") keepAwake(); });
 
+// 全画面の後始末（2026-12-06）：iPad の Safari で全画面のまま「戻る」と、戻った先のページで
+// スクロールも押すこともできなくなった（Ryotaさんの報告）。ページを離れるときに全画面を必ず解き、
+// 「戻る」「進む」で残っていたページが出てきたときは、切れた接続を持たないよう読み込み直す
+function exitFullscreen() {
+  try { const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { const f = d.exitFullscreen || d.webkitExitFullscreen; if (f) { const p = f.call(d); if (p && p.catch) p.catch(() => {}); } } } catch (e) {}
+}
+addEventListener("pagehide", exitFullscreen);
+addEventListener("pageshow", (e) => { if (e.persisted) { exitFullscreen(); location.reload(); } });
+// 指で触る端末（iPad・スマホ）では、映すときに自動で全画面にしない
+function isTouchDevice() { return navigator.maxTouchPoints > 0 || "ontouchstart" in window; }
+
 function getCid() {
   const c = localStorage.getItem("qg-cid") || Math.random().toString(36).slice(2) + Date.now().toString(36);
   localStorage.setItem("qg-cid", c); return c;
@@ -607,7 +618,7 @@ function hostStart(s) {
   H.auto = H.role === "player";
   const N = QUESTIONS.length;
   if (!(Number.isInteger(H.qn) && H.qn >= 1 && H.qn <= N)) H.qn = N;
-  $("optTeams").innerHTML = TEAMS.map((_, i) => i + 1).filter((n) => n >= 2).map((n) => `<option value="${n}">${n}チーム</option>`).join("");
+  $("optTeams").innerHTML = TEAMS.map((_, i) => i + 1).map((n) => `<option value="${n}">${n}チーム</option>`).join("");
   $("optMode").value = H.mode; $("optLimit").value = String(H.limit); $("optTeams").value = String(H.teamN);
   $("optQn").max = String(N); $("optQn").value = String(H.qn);
   $("qnNote").textContent = `1〜${N}問の数字を入れます。登録してある問題は${N}問です（登録の順番で、先頭から出します）。`;
@@ -905,7 +916,7 @@ function hostActions() {
 const V = { peer: null, conn: null, room: "", key: "", ansN: 0, timer: null, last: -1, on: false };
 function viewStart(room) {
   audio(); keepAwake();
-  try { const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen; if (req) req.call(el).catch?.(() => {}); } catch (e) {}
+  if (!isTouchDevice()) try { const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen; if (req) req.call(el).catch?.(() => {}); } catch (e) {}
   V.on = true; V.room = room; H.code = room;
   show("host-lobby"); $("roomCode").textContent = room; $("roomSmall").textContent = room;
   $("joinQr").innerHTML = qrImg(joinUrl(room), 6);

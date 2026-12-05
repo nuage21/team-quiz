@@ -140,7 +140,7 @@
       <span class="icon">🏆</span>
       <h3>クイズ合戦</h3>
       <p><span class="w">チームで答えて、</span><span class="w">正解率で勝負！</span></p>
-      <div class="tags"><span>2〜8チーム</span><span>全員が回答</span><span class="go">あそぶ ▶</span></div>
+      <div class="tags"><span>1〜8チーム</span><span>全員が回答</span><span class="go">あそぶ ▶</span></div>
     </a>
     <a class="game g2" href="gomoji-bakudan/">
       <span class="icon">🔤</span>
@@ -164,11 +164,11 @@
       <span class="icon">✍️</span>
       <h3>漢字手書きクイズ</h3>
       <p><span class="w">お題の漢字を</span><span class="w">スマホに手書きして</span><span class="w">送ろう！</span></p>
-      <div class="tags"><span>手書き</span><span>漢字</span><span class="go">近日公開</span></div>
+      <div class="tags"><span>1〜5人</span><span>手書き</span><span class="go">近日公開</span></div>
     </div>
     <div class="game soon" aria-disabled="true">
       <span class="icon">📖</span>
-      <h3>漢字振り仮名クイズ</h3>
+      <h3>漢字ふりがなクイズ</h3>
       <p><span class="w">その漢字、</span><span class="w">なんて読む？</span><span class="w">ふりがなを当てよう！</span></p>
       <div class="tags"><span>ふりがな</span><span>漢字</span><span class="go">近日公開</span></div>
     </div>
@@ -177,6 +177,10 @@
   <footer><span class="w">アプリを入れたり、登録したりは不要。</span><span class="w">ブラウザで開くだけで遊べます。</span></footer>
 
 <script>
+  // ゲームの画面から全画面のまま戻ってきたときは解く（iPad の Safari で操作できなくなるのを防ぐ）
+  addEventListener("pageshow", () => {
+    try { const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { const f = d.exitFullscreen || d.webkitExitFullscreen; if (f) { const p = f.call(d); if (p && p.catch) p.catch(() => {}); } } } catch (e) {}
+  });
   // 背景の星（きらきら）
   const st = document.getElementById("stars");
   for (let i = 0; i < 26; i++) {

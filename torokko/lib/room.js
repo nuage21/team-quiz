@@ -165,6 +165,17 @@ async function keepAwake() {
 }
 document.addEventListener("visibilitychange", () => { if (WL.want && document.visibilityState === "visible") keepAwake(); });
 
+// 全画面の後始末（2026-12-06）：iPad の Safari で全画面のまま「戻る」と、戻った先のページで
+// スクロールも押すこともできなくなった（Ryotaさんの報告）。ページを離れるときに全画面を必ず解き、
+// 「戻る」「進む」で残っていたページが出てきたときは、切れた接続を持たないよう読み込み直す
+function exitFullscreen() {
+  try { const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { const f = d.exitFullscreen || d.webkitExitFullscreen; if (f) { const p = f.call(d); if (p && p.catch) p.catch(() => {}); } } } catch (e) {}
+}
+addEventListener("pagehide", exitFullscreen);
+addEventListener("pageshow", (e) => { if (e.persisted) { exitFullscreen(); location.reload(); } });
+// 指で触る端末（iPad・スマホ）では、映すときに自動で全画面にしない
+function isTouchDevice() { return navigator.maxTouchPoints > 0 || "ontouchstart" in window; }
+
 function peerOptions() {
   const o = { debug: 1 };
   if (params.get("ph")) { o.host = params.get("ph"); o.port = Number(params.get("pp") || 443); o.secure = params.get("ps") !== "0"; o.path = params.get("pt") || "/"; }
@@ -502,7 +513,7 @@ R.viewStart = function (room) {
   R.view = true; R.code = room; V.room = room;
   try { R.app.audio && R.app.audio(); } catch (e) {}
   keepAwake();
-  try { const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen; if (req) { const p = req.call(el); if (p && p.catch) p.catch(() => {}); } } catch (e) {}
+  if (!isTouchDevice()) try { const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen; if (req) { const p = req.call(el); if (p && p.catch) p.catch(() => {}); } } catch (e) {}
   R.app.viewPrepare(room);
   show("host-lobby");
   R.app.viewMsg("部屋につないでいます…");

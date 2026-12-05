@@ -1014,6 +1014,19 @@ function renderPlay() {
       $("pSent").textContent = send.length < list.length ? "送りました。空いている欄も、締め切りまでに入れてください" : "送っています…";
     });
     body.querySelectorAll("input.pc").forEach((el) => { if (typed[el.dataset.k] !== undefined) el.value = typed[el.dataset.k]; if (el.dataset.k === focusK) el.focus(); });
+    // 1人で何文字も受け持つとき：1文字入れ終えたら（変換を確定したら）次の欄へ。改行でも次の欄へ、最後の欄の改行は「送る」（2026-12-06 Ryotaさんの依頼）
+    const pcs = [...body.querySelectorAll("input.pc")];
+    pcs.forEach((el, i) => {
+      const next = () => setTimeout(() => { if (pcs[i + 1]) pcs[i + 1].focus(); }, 0);
+      const filled = () => Array.from(el.value.trim()).length === 1;
+      el.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
+        e.preventDefault();
+        if (pcs[i + 1]) pcs[i + 1].focus(); else $("pSend").click();
+      });
+      el.addEventListener("input", (e) => { if (!e.isComposing && filled()) next(); });
+      el.addEventListener("compositionend", () => { if (filled()) next(); });
+    });
     const end = Date.now() + s.remainMs;
     const tick = () => {
       const sec = Math.max(0, Math.ceil((end - Date.now()) / 1000));
