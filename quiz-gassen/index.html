@@ -205,7 +205,12 @@
   /* ===== 2026-12-06 見た目の作り直し：クイズ番組のスタジオ風（トップページ・ほかの3本と同じ紺と金）=====
      番組のロゴ・セットは写さない。答えのボタンは4色（赤・青・緑・黄）。
      文の途中で折り返さないよう、言葉のまとまりを .w で包む（iPhone の Safari は auto-phrase に対応していない） */
-  .w { display: inline-block; }
+  .w { display: inline-block; max-width: 100%; }
+  .scorehelp { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid var(--line); }
+  .scorehelp > b { font-size: 15px; color: var(--gold); }
+  .scoreex { border-collapse: collapse; font-size: 15px; width: 100%; }
+  .scoreex td { padding: 3px 6px; border-bottom: 1px solid var(--line); }
+  .scoreex td:last-child { text-align: right; font-weight: 800; color: #fff; white-space: nowrap; }
   :root { --gold: #ffd23f; --muted: #b9c6f2; --panel: rgba(8,18,66,.84); --line: rgba(255,255,255,.16); }
   html, body { font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
     background:
@@ -382,11 +387,17 @@
     <div class="field"><span>問題の数</span><span><input type="number" class="qn" id="optQn" min="1" step="1" inputmode="numeric"> 問</span></div>
     <p class="note" id="qnNote"></p>
     <div class="err" id="qnErr"></div>
-    <div class="field"><span>採点</span><select id="optMode">
-      <option value="rate">チームの正解率</option>
-      <option value="major">チームの多数派の答え</option>
-    </select></div>
-    <p class="note" id="modeNote"></p>
+    <div class="scorehelp">
+      <b>点の数え方</b>
+      <p class="note"><span class="w">1問ごとに、</span><span class="w">チームの中で</span><span class="w">正解した人の割合を、</span><span class="w">100点満点の点にします。</span></p>
+      <table class="scoreex">
+        <tr><td>4人中3人が正解</td><td>75点</td></tr>
+        <tr><td>5人全員が正解</td><td>100点</td></tr>
+        <tr><td>3人中1人が正解</td><td>33点</td></tr>
+        <tr><td>だれも正解しない</td><td>0点</td></tr>
+      </table>
+      <p class="note"><span class="w">人数ではなく割合なので、</span><span class="w">人数の多いチームが</span><span class="w">有利になりません。</span><span class="w">答えなかった人は</span><span class="w">不正解と同じに数えます。</span><span class="w">全部の問題の点を</span><span class="w">足した合計で順位を決めます。</span></p>
+    </div>
     <p class="note" id="hPlaying"></p>
   </div>
   <div class="card2">
@@ -629,7 +640,7 @@ function hostStart(s) {
   const N = poolIdx().length;
   if (!(Number.isInteger(H.qn) && H.qn >= 1 && H.qn <= N)) H.qn = defaultQn();
   $("optTeams").innerHTML = TEAMS.map((_, i) => i + 1).map((n) => `<option value="${n}">${n}チーム</option>`).join("");
-  $("optMode").value = H.mode; $("optLimit").value = String(H.limit); $("optTeams").value = String(H.teamN);
+  H.mode = "rate"; $("optLimit").value = String(H.limit); $("optTeams").value = String(H.teamN);
   showSrc();
   showModeNote(); checkQn();
   $("hCode").textContent = $("hCode2").textContent = $("aRoom").textContent = H.code;
@@ -777,8 +788,8 @@ function teamMembers(t) { return Object.entries(H.members).filter(([, x]) => x.t
 function playing() { return H.qi >= 0 && !finished(); }
 function renderHubLobby() {
   if (!H.code) return;
-  ["optMode", "optTeams", "optQn", "optSrc"].forEach((id) => { $(id).disabled = playing(); });
-  $("hPlaying").textContent = playing() ? `いま第${H.qi + 1}問まで進んでいます（全${H.order.length}問）。チーム数・出す問題・問題の数・採点は、このゲームが終わるまで変えられません。` : "";
+  ["optTeams", "optQn", "optSrc"].forEach((id) => { $(id).disabled = playing(); });
+  $("hPlaying").textContent = playing() ? `いま第${H.qi + 1}問まで進んでいます（全${H.order.length}問）。チーム数・出す問題・問題の数は、このゲームが終わるまで変えられません。` : "";
   $("btnStart").textContent = playing() ? "続きから再開" : "スタート";
   // 自分も答えるときの、なまえとチーム
   $("hMeBox").style.display = H.role === "player" ? "" : "none";
@@ -799,11 +810,45 @@ function renderHubLobby() {
   }).join("") : `<p class="note">まだ誰もいません。上のQRコードを読んでもらいましょう。</p>`;
   $("hViews").textContent = H.views.size ? `✅ 会場の画面が${H.views.size}台つながっています。` : "会場の画面は、まだつながっていません。";
 }
-function showModeNote() {
-  $("modeNote").textContent = $("optMode").value === "rate"
-    ? "1問ごとに「正解した人数 ÷ チームの人数」が点になります。人数の多いチームが有利になりません。"
-    : "チームで一番多かった答えが正解なら1点。同じ数で割れたら0点です。";
+function showModeNote() {}
+// ---- 文の途中で折り返さない（2026-12-06 Ryotaさんの指摘：「参｜加する」「QRコ｜ード」） ----
+// iPhone の Safari は word-break: auto-phrase に対応していない。.phone の中で、文字だけが入った要素を言葉のまとまり（.w）で包む。
+// あとから textContent で文を入れかえても、見張っていて包み直す
+const PARTICLES = new Set(["が", "の", "を", "に", "へ", "と", "で", "や", "は", "も", "から", "まで", "より", "か", "ね", "よ", "な"]);
+const SEG = window.Intl && Intl.Segmenter ? new Intl.Segmenter("ja", { granularity: "word" }) : null;
+function phrases(text) {
+  if (!SEG) return [text];
+  const out = []; let cur = "";
+  const segs = [...SEG.segment(text)].map((x) => x.segment);
+  segs.forEach((segment, i) => {
+    if (/^[（(「『【]/.test(segment) && cur) { out.push(cur); cur = ""; }
+    cur += segment;
+    // 助詞のあとで区切る。ただし次がひらがなで始まるとき（「読んでも｜らう」など）は区切らない
+    const next = segs[i + 1] || "";
+    if (/^[、。・）)」』】！？!?]/.test(next)) return; // 句読点や閉じかっこは前の言葉につける（行の頭に来ないように）
+    if (/^[、。・）)」』】！？!?\s]+$/.test(segment) || (PARTICLES.has(segment) && cur.length > segment.length && !/^[\u3041-\u309f]/.test(next))) { out.push(cur); cur = ""; }
+  });
+  if (cur) out.push(cur);
+  return out;
 }
+const PH_SKIP = /^(INPUT|TEXTAREA|SELECT|OPTION|SCRIPT|STYLE|BUTTON|TD|TH)$/;
+function wrapPhrases(el) {
+  if (!el || PH_SKIP.test(el.tagName) || el.classList.contains("w")) return;
+  if (el.childNodes.length !== 1 || el.firstChild.nodeType !== 3) return;
+  const t = el.firstChild.nodeValue;
+  if (t.length < 8 || !/[\u3040-\u30ff\u4e00-\u9fff]/.test(t)) return;
+  const ps = phrases(t); if (ps.length < 2) return;
+  el.innerHTML = ps.map((p) => `<span class="w">${esc(p)}</span>`).join("");
+}
+function wrapAll(root) { (root || document).querySelectorAll(".phone *").forEach(wrapPhrases); }
+new MutationObserver((ms) => {
+  for (const m of ms) {
+    const el = m.type === "characterData" ? m.target.parentElement : m.target;
+    if (!el || !el.closest || !el.closest(".phone")) continue;
+    if (m.type === "characterData") wrapPhrases(el);
+    else { wrapPhrases(el); el.querySelectorAll && el.querySelectorAll("*").forEach(wrapPhrases); }
+  }
+}).observe(document.body, { childList: true, subtree: true, characterData: true });
 // 問題の数：1〜登録してある数だけ受け付ける。ほかの数や文字は、理由を出して止める
 function qnValue() {
   const raw = String($("optQn").value).trim(), n = Number(raw), N = poolIdx().length;
@@ -834,7 +879,7 @@ async function startGame() {
   if (H.role === "player" && !(H.members[P.cid] && H.members[P.cid].team >= 0)) { hubMsg("先に、あなたのチームとなまえを入れて「参加する」を押してください"); return; }
   if (!Object.keys(H.members).length && !(await uiConfirm("まだ誰も参加していません。始めますか？", "始める"))) return;
   hubMsg("");
-  H.mode = $("optMode").value; H.limit = Number($("optLimit").value);
+  H.mode = "rate"; H.limit = Number($("optLimit").value);
   if (fresh) {
     H.qn = qnValue();
     H.order = H.src ? poolIdx().slice(0, H.qn) : pickDefault(H.qn); H.qi = -1; H.answers = []; H.manual = []; H.roster = []; H.scores = [];
@@ -903,24 +948,16 @@ function judged(i, cid) {
   return man === undefined ? autoJudge(q, a.v) : man;
 }
 
-// チームごとの得点（rate：正解率、major：多数派の答えが正解なら1点。同数で割れたら0点）
+// チームごとの得点：正解した人の割合を100点満点の整数にする（4人中3人なら75点）。答えなかった人は不正解と同じ。
+// 2026-12-06 Ryotaさんの指摘で、小数の点（0.67点など）をやめ、多数派の答えで決める方式もなくした
 function teamScores(i) {
   const q = QUESTIONS[H.order[i]];
   return TT().map((_, t) => {
     const cids = Object.entries(H.roster[i]).filter(([, tt]) => tt === t).map(([c]) => c);
     const n = cids.length, ok = cids.filter((c) => judged(i, c)).length;
     const answered = cids.filter((c) => H.answers[i][c]).length;
-    let pt = 0, note = "";
-    if (H.mode === "rate") pt = n ? ok / n : 0;
-    else {
-      const tally = new Map();
-      for (const c of cids) { const a = H.answers[i][c]; if (!a) continue; const k = isChoice(q) ? "c" + a.v : norm(a.v); const e = tally.get(k) || { n: 0, ok: judged(i, c), label: answerLabel(q, a.v) }; e.n++; tally.set(k, e); }
-      const arr = [...tally.values()].sort((a, b) => b.n - a.n);
-      if (!arr.length) note = "無回答";
-      else if (arr.length > 1 && arr[0].n === arr[1].n) note = "意見が割れた";
-      else { pt = arr[0].ok ? 1 : 0; note = arr[0].label; }
-    }
-    return { n, ok, answered, pt, note };
+    const pt = n ? Math.round((ok / n) * 100) : 0;
+    return { n, ok, answered, pt, note: "" };
   });
 }
 
@@ -1014,7 +1051,7 @@ function renderLobby() {
     return `<div class="tcard" style="${teamStyle(i)}"><span class="tn">${esc(t.name)}</span> <span class="cnt">${mem.length}人</span>
       <div class="names">${mem.map(([, x]) => `<span class="${x.online ? "" : "off"}">${esc(x.name)}</span>`).join("、")}</div></div>`;
   }).join("");
-  $("lobbyInfo").textContent = `${H.src ? H.src : "いろいろクイズ"}・全${H.qn}問・1問${H.limit}秒・採点は${H.mode === "rate" ? "チームの正解率" : "チームの多数派の答え"}。${H.auto ? "部屋を作った人のスマホ" : "司会のスマホ"}で「スタート」を押すと始まります。`;
+  $("lobbyInfo").textContent = `${H.src ? H.src : "いろいろクイズ"}・全${H.qn}問・1問${H.limit}秒・点はチームの正解率（1問100点満点）。${H.auto ? "部屋を作った人のスマホ" : "司会のスマホ"}で「スタート」を押すと始まります。`;
 }
 
 function renderGame(soft) {
@@ -1036,16 +1073,16 @@ function renderGame(soft) {
     body.innerHTML = qboxHtml(q, true) + (isChoice(q) ? "" : `<div class="answerbig">正解：${esc(correctText(q))}</div>`) +
       `<div class="tstat" style="--n:${H.teamN}">${sc.map((s, t) => `<div class="ts" style="${teamStyle(t)}"><div class="tn">${esc(TEAMS[t].name)}</div>
         <div class="v">${s.ok}<small> / ${s.n}人 正解</small></div>
-        <div class="pt">${H.mode === "rate" ? `+${fmtPt(s.pt)}点` : (s.pt ? "⭕ +1点" : `❌ ${s.note === "意見が割れた" ? "意見が割れた" : "0点"}`)}</div>
+        <div class="pt">+${fmtPt(s.pt)}点</div>
         <div class="bar"><i style="width:${s.n ? (s.ok / s.n) * 100 : 0}%"></i></div></div>`).join("")}</div>`;
-    $("msg").textContent = H.mode === "rate" ? "チームの得点 ＝ 正解した人数 ÷ チームの人数" : "チームで一番多かった答えが正解なら1点";
+    $("msg").textContent = "チームの点 ＝ 正解した人の割合（100点満点）。4人中3人なら75点";
   } else if (H.phase === "ranking" || H.phase === "final") {
     const list = ranking(), fin = H.phase === "final";
     const done = H.scores.filter(Boolean).length;
     body.innerHTML = `<h1 style="font-size:${fin ? 9 : 6}vmin">${fin ? "🏆 最終結果 🏆" : `第${H.qi + 1}問までの順位`}</h1>
       <div class="rank">${list.slice().reverse().map((x, k) => `<div class="rk ${x.rank === 1 ? "top" : ""}" style="${teamStyle(x.t)};animation-delay:${(fin ? 0.7 : 0.15) * k}s">
         <span class="no">${x.rank}位</span><span class="nm">${esc(x.name)}</span>
-        <span class="sc">${fmtPt(x.pt)}点${H.mode === "rate" ? `<small>平均正解率 ${done ? Math.round((x.pt / done) * 100) : 0}%</small>` : ""}</span></div>`).reverse().join("")}</div>`;
+        <span class="sc">${fmtPt(x.pt)}点<small>平均正解率 ${done ? Math.round(x.pt / done) : 0}%</small></span></div>`).reverse().join("")}</div>`;
     $("msg").textContent = fin ? "おつかれさまでした！" : (H.auto ? "まもなく次の問題です" : "");
   }
 }
@@ -1094,7 +1131,7 @@ function sendState(cid) {
   const st = { t: "state", n: H.teamN, phase: H.phase, name: m.name, team: m.team, qi: H.qi, total: H.order.length, key: stepKey(), auto: H.auto, autoMs: H.autoAt ? Math.max(0, H.autoAt - Date.now()) : 0, hub: !!conn.local };
   if (showQ) Object.assign(st, { q: q.q, img: q.img || "", c: isChoice(q) ? q.c : null, my: a ? a.v : null, remainMs: H.phase === "question" ? Math.max(0, H.deadline - Date.now()) : 0 });
   if (H.phase === "question") Object.assign(st, { ansN: Object.keys(H.answers[H.qi]).length, rosterN: Object.keys(H.roster[H.qi]).length });
-  if (H.phase === "reveal") { const ts = teamScores(H.qi)[m.team]; Object.assign(st, { correct: correctText(q), myOk: a ? judged(H.qi, cid) : false, answered: !!a, team: m.team, tOk: ts.ok, tN: ts.n, tPt: H.mode === "rate" ? `+${fmtPt(ts.pt)}点` : ts.pt ? "+1点" : ts.note === "意見が割れた" ? "意見が割れて0点" : "0点" }); }
+  if (H.phase === "reveal") { const ts = teamScores(H.qi)[m.team]; Object.assign(st, { correct: correctText(q), myOk: a ? judged(H.qi, cid) : false, answered: !!a, team: m.team, tOk: ts.ok, tN: ts.n, tPt: `+${fmtPt(ts.pt)}点` }); }
   if (H.phase === "ranking" || H.phase === "final") { const r = ranking().find((x) => x.t === m.team); st.rank = r.rank; st.pt = fmtPt(r.pt); st.ranks = ranking().map((x) => ({ t: x.t, name: x.name, rank: x.rank, pt: fmtPt(x.pt) })); }
   conn.send(st);
 }
@@ -1124,7 +1161,7 @@ function renderAdmin() {
     <button class="okb ${e.ok ? "on" : ""}" data-k="${esc(e.key)}" data-v="1">⭕</button><button class="ngb ${e.ok ? "" : "on"}" data-k="${esc(e.key)}" data-v="0">❌</button></div>`).join("") : `<p class="note">回答はまだありません</p>`;
   $("aGrade").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => setManual(H.qi, b.dataset.k, b.dataset.v === "1")));
   const done = H.scores.filter(Boolean).length;
-  $("aScore").innerHTML = `<table class="atable"><tr><th>順位</th><th>チーム</th><th>合計点</th></tr>${ranking().map((x) => `<tr><td>${x.rank}位</td><td style="color:${TEAMS[x.t].color};font-weight:bold">${esc(x.name)}</td><td>${fmtPt(x.pt)}点${H.mode === "rate" && done ? `（平均 ${Math.round((x.pt / done) * 100)}%）` : ""}</td></tr>`).join("")}</table>`;
+  $("aScore").innerHTML = `<table class="atable"><tr><th>順位</th><th>チーム</th><th>合計点</th></tr>${ranking().map((x) => `<tr><td>${x.rank}位</td><td style="color:${TEAMS[x.t].color};font-weight:bold">${esc(x.name)}</td><td>${fmtPt(x.pt)}点${done ? `（平均 ${Math.round(x.pt / done)}%）` : ""}</td></tr>`).join("")}</table>`;
   $("aMembers").innerHTML = TT().map((tm, t) => {
     const mem = teamMembers(t);
     return `<div style="margin-bottom:8px"><b style="color:${tm.color}">${esc(tm.name)}</b>（${mem.length}人）<table class="atable">${mem.map(([cid, x]) => {
@@ -1360,7 +1397,6 @@ $("btnJoin").addEventListener("click", sendJoin);
 $("pName").addEventListener("keydown", (e) => { if (e.key === "Enter") sendJoin(); });
 $("btnChangeTeam").addEventListener("click", () => { P.changing = true; renderJoin(); show("p-join"); });
 $("pTeamSel").addEventListener("change", () => { P.team = Number($("pTeamSel").value); renderJoin(); });
-$("optMode").addEventListener("change", () => { H.mode = $("optMode").value; showModeNote(); save(); sendViewAll(); });
 $("optTeams").addEventListener("change", () => {
   H.teamN = Number($("optTeams").value);
   // 減らしたチームにいた人は、スマホでチームを選び直してもらう
