@@ -95,7 +95,7 @@
   .tube .txt { font-size: min(calc(var(--fs, 4.4) * 1vmin), calc(92cqh / (var(--n, 1) * 1.1)));  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-height: 96%; font-weight: 900; color: var(--ink); text-align: center; line-height: 1.08; }
   .lane.good .txt { color: #fff; text-shadow: 0 .3vmin .6vmin rgba(0,0,0,.4); }
   .lane.good .txt.pop { animation: pop .4s; }
-  .lane.c3.good .txt { color: var(--ink); text-shadow: none; }
+  .lane.c3.good .txt { text-shadow: 0 .3vmin 0 rgba(110,70,0,.9), 0 0 .8vmin rgba(110,70,0,.8), 0 0 1.6vmin rgba(110,70,0,.6); } /* 黄色だけ白い文字が埋もれないよう、茶色のふちを濃くする（2026-12-06 ほかの色と同じ白にそろえた） */
   .lane.now .tube { box-shadow: 0 0 2.6vmin var(--c), inset 0 0 2vmin rgba(0,0,0,.1); }
   .lane.now .cap { box-shadow: 0 0 2.4vmin var(--c); }
   .base { width: 100%; height: 2vmin; border-radius: .5vmin; background: linear-gradient(#ff8a8a, #c0392b); box-shadow: 0 0 1.2vmin rgba(229,72,77,.6); }
@@ -131,10 +131,6 @@
   #pText { font-size: 8vw !important; }
   .presult { font-size: 11vw; font-weight: 900; text-align: center; }
   .buzz { color: var(--ng); font-weight: 900; }
-  .sendrow { display: flex; gap: 3vw; justify-content: center; align-items: center; flex-wrap: wrap; }
-  .p-screen button.mic { background: linear-gradient(#7fb4ff, #2f6fe0); color: #fff; box-shadow: 0 1vw 0 #173f8a; }
-  .p-screen button.mic.on { background: linear-gradient(#ff8a8a, #e0383d); box-shadow: 0 1vw 0 #8e1a1f; animation: micPulse 1s ease-in-out infinite; }
-  @keyframes micPulse { 50% { transform: scale(1.05); } }
   body.mini-scene #pBody .buzz { color: #ff7a7a; }
   .myturn { font-size: 8vw; font-weight: 900; animation: pulse 1s infinite; }
 
@@ -239,7 +235,7 @@
   body.studio-on #host-game .lane.bad .tube { animation: buzzShake .35s; }
   @keyframes buzzShake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-1.2vmin); } 40% { transform: translateX(1.2vmin); } 60% { transform: translateX(-.8vmin); } 80% { transform: translateX(.8vmin); } }
   body.studio-on .tube .txt { z-index: 1; color: #fff; text-shadow: 0 .3vmin 0 rgba(0,0,0,.55), 0 0 1vmin rgba(0,0,0,.4); }
-  body.studio-on .lane.c3.good .txt { color: #2a2100; text-shadow: 0 .2vmin 0 rgba(255,255,255,.6); }
+  body.studio-on .lane.c3.good .txt { text-shadow: 0 .3vmin 0 rgba(110,70,0,.9), 0 0 .8vmin rgba(110,70,0,.8), 0 0 1.6vmin rgba(110,70,0,.6); }
   body.studio-on .lane.now .tube { box-shadow: inset .5vmin 0 0 var(--c), inset -.5vmin 0 0 var(--c), inset 0 0 2.4vmin rgba(0,0,0,.25), 0 0 3vmin var(--c), 0 0 1.4vmin #fff; }
   body.studio-on .lane.now .cap { box-shadow: inset 0 .3vmin 0 rgba(255,255,255,.9), 0 0 2.8vmin var(--c), 0 .8vmin 1.6vmin rgba(0,0,0,.4); }
   body.studio-on .base { height: 3vmin; border-radius: .4vmin .4vmin 1vmin 1vmin; background: linear-gradient(#ff8f8f, #e02b2b 40%, #8e0f14); box-shadow: inset 0 .3vmin 0 rgba(255,255,255,.5), 0 0 1.8vmin rgba(255,60,60,.75), 0 1vmin 1.6vmin rgba(0,0,0,.45); }
@@ -275,9 +271,6 @@
   body.mini-scene #pBody .presult { font-size: 10vw; }
   body.mini-scene:has(#p-play.active) #host-game .tube .txt { font-size: min(calc(var(--fs, 4.4) * 1.3vw), calc(92cqh / (var(--n, 1) * 1.1))); }
   body.mini-scene #pBody button:not(.ok):not(.ng):not(.ghost) { background: linear-gradient(#ffe27a, #ffc21a); color: #2a1d00; box-shadow: 0 1vw 0 #9b7417; }
-  body.mini-scene #pBody button.mic:not(.ok):not(.ng):not(.ghost) { background: linear-gradient(#7fb4ff, #2f6fe0); color: #fff; box-shadow: 0 1vw 0 #173f8a; }
-  body.mini-scene #pBody button.mic.on:not(.ok):not(.ng):not(.ghost) { background: linear-gradient(#ff8a8a, #e0383d); box-shadow: 0 1vw 0 #8e1a1f; }
-  .sendrow button { padding-left: 5vw; padding-right: 5vw; }
 </style>
 </head>
 <body>
@@ -587,13 +580,7 @@ function hostReceive(conn, m) {
     const i = conn.seat;
     if (i === undefined || H.seats[i].conn !== conn) return;
     if (H.phase !== "answering" || H.owner[H.turn] !== i || H.pending) return;
-    let text = String(m.text || "").trim().slice(0, 20);
-    // 声で答えたときは聞き取りの候補がいくつか届く。まだ出ていない答え→出た答え→1つ目の順で選ぶ
-    if (Array.isArray(m.alts) && m.alts.length) {
-      const alts = m.alts.map((x) => String(x || "").trim().slice(0, 20)).filter(Boolean).slice(0, 5);
-      const hit = (unused) => alts.find((a) => { const k = key(a); const i = H.entries.findIndex((e) => e.keys.has(k)); return i >= 0 && (!unused || !H.used.has(i)); });
-      text = hit(true) || hit(false) || alts[0] || text;
-    }
+    const text = String(m.text || "").trim().slice(0, 20);
     if (text) Room.run("judge", text);
   }
 }
@@ -943,34 +930,6 @@ function playerReceive(m) {
   if (m.t === "state") { P.state = m; P.seat = m.seat; renderPlay(); }
 }
 
-// 声で答える（2026-12-06 Ryotaさんの依頼。手で打つと時間が足りないため）
-// ブラウザの音声認識を使う。iPhone の Safari（iOS 14.5 以降）と Android の Chrome で使える。使えない端末ではボタンを出さない
-const VOICE = window.SpeechRecognition || window.webkitSpeechRecognition || null;
-function listen(done) {
-  if (P.rec) { try { P.rec.abort(); } catch (e) {} P.rec = null; }
-  const btn = $("pMic"), msg = $("pSent");
-  const rec = new VOICE();
-  rec.lang = "ja-JP"; rec.interimResults = false; rec.maxAlternatives = 5; rec.continuous = false;
-  P.rec = rec;
-  let got = false;
-  if (btn) { btn.classList.add("on"); btn.textContent = "🎤 聞いています…"; }
-  if (msg) msg.textContent = "答えを言ってください";
-  const reset = () => { const b = $("pMic"); if (b) { b.classList.remove("on"); b.textContent = "🎤 声で答える"; } };
-  rec.onresult = (e) => {
-    got = true;
-    const r = e.results[0];
-    const alts = [...Array(r.length)].map((_, i) => r[i].transcript.replace(/[。、．，,.!！?？\s]/g, "")).filter(Boolean);
-    reset();
-    if (alts.length && $("pText")) done(alts);
-  };
-  rec.onerror = (e) => {
-    reset();
-    const m = $("pSent"); if (!m) return;
-    m.textContent = e.error === "not-allowed" || e.error === "service-not-allowed" ? "マイクが使えません。ブラウザの設定でマイクを許可してください" : e.error === "no-speech" ? "声が聞こえませんでした。もう一度押してください" : "うまく聞き取れませんでした。もう一度押すか、文字で入れてください";
-  };
-  rec.onend = () => { reset(); if (P.rec === rec) P.rec = null; if (!got) { const m = $("pSent"); if (m && m.textContent === "答えを言ってください") m.textContent = "声が聞こえませんでした。もう一度押してください"; } };
-  try { rec.start(); } catch (e) { reset(); if (msg) msg.textContent = "うまく聞き取れませんでした。もう一度押すか、文字で入れてください"; }
-}
 function renderPlay() {
   const s = P.state;
   // 入力中の文字は画面を描き直しても消さない
@@ -1004,7 +963,7 @@ function renderPlay() {
       <div class="pcount" id="pCount"></div>
       ${mine ? `<div class="myturn">あなたの番！（${s.turn + 1}番）</div>
         <input type="text" id="pText" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="答えを入力">
-        <div class="sendrow">${VOICE ? `<button id="pMic" class="mic">🎤 声で答える</button>` : ""}<button id="pSend">送る</button></div><div class="msg" id="pSent">${s.wrongMsg ? `<span class="buzz">${esc(s.wrongMsg)}</span>` : ""}</div>`
+        <button id="pSend">送る</button><div class="msg" id="pSent">${s.wrongMsg ? `<span class="buzz">${esc(s.wrongMsg)}</span>` : ""}</div>`
       : s.pending ? `<div class="msg">「${esc(s.pending)}」は答えの一覧にありません。<br>${s.auto ? "正解にしてよいか、みんなで決めてください" : "司会が判定しています…"}</div>${acts}`
       : `${s.wrongMsg ? `<div class="msg buzz">${esc(s.wrongMsg)}</div>` : ""}<div class="msg">${nextMine >= 0 ? `${who} が回答中…<br>あと ${nextMine - s.turn} 人であなたの番（${nextMine + 1}番）` : `${who} が回答中…`}</div>`}
       ${list()}`;
@@ -1021,11 +980,6 @@ function renderPlay() {
         P.conn.send({ t: "answer", text: v });
       };
       $("pSend").addEventListener("click", send);
-      if (VOICE) $("pMic").addEventListener("click", () => listen((alts) => {
-        $("pText").value = alts[0];
-        $("pSend").disabled = true; $("pSent").textContent = `「${alts[0]}」を送りました`;
-        P.conn.send({ t: "answer", text: alts[0], alts });
-      }));
       $("pText").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) send(); });
       if (P.lastKey !== key) { P.lastKey = key; if (navigator.vibrate) navigator.vibrate(200); $("pText").focus(); }
       else if (newWrong) { if (navigator.vibrate) navigator.vibrate([120, 60, 240]); $("pText").focus(); }
