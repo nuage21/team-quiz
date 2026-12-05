@@ -138,7 +138,8 @@
   #overlay.show { display: flex; }
   #overlay .big { font-size: 16vmin; font-weight: 900; text-shadow: 0 1vmin 0 rgba(0,0,0,.35); animation: pop .5s; }
   #overlay .small { font-size: 5vmin; font-weight: bold; margin-top: 2vmin; }
-  #overlay.clear { justify-content: flex-start; padding-top: 30vh; background: linear-gradient(transparent 26vh, rgba(11,20,48,.88) 30vh, rgba(11,20,48,.88) 64vh, transparent 68vh); }
+  /* 後ろの帯は文字と同じ単位（vmin）で、文字を真ん中に置く。前は帯だけ画面の高さ（vh）で決めていて、縦長の iPad で帯と文字がずれた（2026-12-06 Ryotaさんの指摘） */
+  #overlay.clear { justify-content: center; background: linear-gradient(transparent calc(50% - 24vmin), rgba(11,20,48,.88) calc(50% - 20vmin), rgba(11,20,48,.88) calc(50% + 20vmin), transparent calc(50% + 24vmin)); }
   #overlay.clear .big { letter-spacing: .12em; background: linear-gradient(#fff8d0, #ffd54a 45%, #c99a1e); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 .8vmin 0 rgba(0,0,0,.4)) drop-shadow(0 0 3vmin rgba(255,213,74,.7)); }
   #overlay.clear .small { color: #fff; letter-spacing: .3em; }
   .confetti { position: fixed; top: -5vh; width: 1.6vmin; height: 2.6vmin; border-radius: .3vmin; animation: fall linear forwards; z-index: 11; }
@@ -975,16 +976,20 @@ function placeMiniBoxes() {
   if (!document.body.classList.contains("mini-scene")) return;
   const bx = $("boxes"), row = document.querySelector("#host-game .timerow"), pb = $("pBody");
   if (!bx || !row || !pb) return;
+  // 入力中（キーボードが開いている間）は iPhone が画面ごと上にずらすので測らない。閉じたあとに resetScroll から測り直す
+  const ae = document.activeElement;
+  if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && bx.style.top) return;
   const top = Math.max(row.getBoundingClientRect().bottom + 6, Math.min(innerHeight * 0.54, pb.getBoundingClientRect().top - bx.offsetHeight - 8));
   bx.style.top = Math.round(top) + "px";
 }
-// キーボードが閉じたあと、iPhone で画面が上にずれたまま残るのを元に戻す
+// キーボードが閉じたあと、iPhone で画面が上にずれたまま残るのを元に戻す。
+// 回答台の位置もキーボードが開いていた間の高さで決まったままになり、台が画面の上に残った（2026-12-06 Ryotaさんの実機の写真）ので、閉じたあとに測り直す
 function resetScroll() {
-  const go = () => { const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; window.scrollTo(0, 0); if (document.scrollingElement) document.scrollingElement.scrollTop = 0; const pp = document.getElementById("p-play"); if (pp) pp.scrollTop = 0; };
-  go(); setTimeout(go, 150); setTimeout(go, 450);
+  const go = () => { const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; window.scrollTo(0, 0); if (document.scrollingElement) document.scrollingElement.scrollTop = 0; const pp = document.getElementById("p-play"); if (pp) pp.scrollTop = 0; placeMiniBoxes(); };
+  go(); setTimeout(go, 150); setTimeout(go, 450); setTimeout(go, 900);
 }
 document.addEventListener("focusout", () => setTimeout(resetScroll, 50));
-if (window.visualViewport) visualViewport.addEventListener("resize", resetScroll);
+if (window.visualViewport) { visualViewport.addEventListener("resize", resetScroll); visualViewport.addEventListener("resize", placeMiniBoxes); }
 function renderPlay() {
   const s = P.state;
   // 入力中の文字は、ほかの人が送って画面を描き直しても消さない
