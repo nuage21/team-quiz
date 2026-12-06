@@ -591,7 +591,16 @@ function hostDrop(conn) {
 
 function broadcastLobby() { H.seats.forEach((s) => s.conn && s.conn.open && s.conn.send({ t: "lobby", seats: seatList() })); }
 function broadcast() { for (let i = 0; i < SEATS; i++) sendState(i); Room.refresh(); }
-function judgeAt(i) { return !!H.answers[i] && kana(H.answers[i]) === kana(H.chars[i]); }
+// 1文字ずつ比べる。書き方のゆれは同じとみなす（2026-12-06 Ryotaさん：判断が分かれる問題をなくす）
+// のばし棒「ー」と母音（ボーリング＝ボウリング、シューマイ＝しゅうまい）、小さい字と大きい字（ゃ＝や）、ヴ＝ブ（ジュネーヴ＝ジュネーブ）
+const SMALL = { "ぁ": "あ", "ぃ": "い", "ぅ": "う", "ぇ": "え", "ぉ": "お", "っ": "つ", "ゃ": "や", "ゅ": "ゆ", "ょ": "よ", "ゎ": "わ", "ゔ": "ぶ" };
+function chKey(c) { const k = kana(String(c || "").normalize("NFKC")); return SMALL[k] || k; }
+function sameCh(a, b) {
+  const x = chKey(a), y = chKey(b);
+  if (x === y) return true;
+  return (x === "ー" && "あいうえお".includes(y)) || (y === "ー" && "あいうえお".includes(x));
+}
+function judgeAt(i) { return !!H.answers[i] && sameCh(H.answers[i], H.chars[i]); }
 function sendState(i) {
   const s = H.seats[i];
   if (!s.conn || !s.conn.open) return;
