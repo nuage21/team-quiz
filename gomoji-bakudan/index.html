@@ -388,6 +388,7 @@
 <script src="lib/peerjs.min.js"></script>
 <script src="lib/qrcode.js"></script>
 <script src="lib/room.js"></script>
+<script src="lib/synth.js"></script>
 <script src="questions.js"></script>
 <script src="studio.js"></script>
 <script>
@@ -509,13 +510,14 @@ function tone(freq, dur, type = "square", vol = 0.15, when = 0) {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur);
 }
+// 効果音（部品は lib/synth.js。2026-12-07 作り直し）
 const sfx = {
-  drum() { for (let i = 0; i < 16; i++) tone(110 + i * 8, 0.05, "triangle", 0.1 + i * 0.012, i * 0.055); },
-  tick(h) { tone(h ? 1200 : 800, 0.05, "square", 0.08); },
-  flip() { tone(500, 0.08, "triangle", 0.2); tone(750, 0.1, "triangle", 0.2, 0.06); },
-  good() { tone(880, 0.12, "sine", 0.25); tone(1320, 0.18, "sine", 0.25, 0.1); },
-  clear() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.22, "triangle", 0.25, i * 0.12)); },
-  buzzer() { tone(150, 0.7, "sawtooth", 0.28); tone(156, 0.7, "square", 0.18); },
+  drum() { if (Room.mute()) return; Synth.drumroll(1); }, // 1秒後にカードが開く瞬間に「ジャン」
+  tick(h) { if (Room.mute()) return; Synth.tick(h); },
+  flip(i) { if (Room.mute()) return; Synth.flip(i || 0); },
+  good() { if (Room.mute()) return; Synth.ding(); },
+  clear() { if (Room.mute()) return; Synth.fanfare(true); },
+  buzzer() { if (Room.mute()) return; Synth.buzzer(0, 0.3, 82, 0.24); Synth.boom(); },
 };
 
 // =====================================================================
@@ -752,7 +754,7 @@ function openAll() {
   setTimeout(() => {
     const oks = H.chars.map((_, i) => judgeAt(i));
     cards.forEach((c, i) => setTimeout(() => {
-      c.classList.remove("tame"); markOpened(i, oks[i]); c.classList.add("open", "flash"); sfx.flip();
+      c.classList.remove("tame"); markOpened(i, oks[i]); c.classList.add("open", "flash"); sfx.flip(i);
     }, i * 120));
     setTimeout(() => {
       cards.forEach((c, i) => c.classList.add(oks[i] ? "good" : "bad"));

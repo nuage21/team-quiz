@@ -130,6 +130,8 @@ body #rMe:empty { display: none; }
 body #rMyJoin small { display: block; font-size: 14px; opacity: .95; margin-top: 2px; }
 body #rMyJoin.joined { background: linear-gradient(#6ff0a0, #19a957) !important; color: #fff !important; text-shadow: 0 1px 0 rgba(0,60,20,.5); box-shadow: 0 0 0 3px #fff, 0 0 18px rgba(70,240,140,.85) !important; animation: meJoined .55s cubic-bezier(.2,1.6,.4,1); }
 @keyframes meJoined { 0% { scale: .82; } 60% { scale: 1.08; } 100% { scale: 1; } }
+/* iPad などの全画面：左上の✖の下から並べる */
+body.fs-touch .screen { padding-top: 72px !important; }
 /* 席えらび（参加する人のスマホ） */
 body #p-join.screen { padding: calc(28px + env(safe-area-inset-top)) 18px 30px !important; gap: 16px !important; }
 body #p-join .msg { color: #fff; font-weight: 800; }
@@ -182,6 +184,9 @@ addEventListener("pageshow", (e) => { if (e.persisted) { exitFullscreen(); locat
 // 指で触る端末（iPad・スマホ）では、映すときに自動で全画面にしない
 // 指で触る端末（iPad など）で映したときは、自動の全画面のかわりに「全画面にする」ボタンを出す（2026-12-07）。
 // 押せば全画面になり、全画面のあいだは隠れる。全画面の仕組みがない端末（iPhone）では出さない
+// iPad などの全画面では、左上に端末の「✖（全画面をやめる）」が重なる。そのあいだは画面の中身を下げる（2026-12-07）
+function fsTouchMark() { document.body.classList.toggle("fs-touch", isTouchDevice() && !!(document.fullscreenElement || document.webkitFullscreenElement)); }
+document.addEventListener("fullscreenchange", fsTouchMark); document.addEventListener("webkitfullscreenchange", fsTouchMark);
 function fullBtn() {
   const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
   if (!req || document.getElementById("btnFull") || document.getElementById("rFull")) return;

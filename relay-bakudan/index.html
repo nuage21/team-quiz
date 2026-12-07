@@ -242,7 +242,8 @@
   body.studio-on .bombBall { z-index: 3; }
   body.studio-on :is(.answerline, #host-game > .msg):not(:empty) { color: #fff; background: rgba(6,12,36,.8); padding: .6vmin 2.6vmin; border-radius: 99px; }
   body.studio-on .controls { min-height: 0; }
-  body.studio-on .seat { background: rgba(255,255,255,.95); }
+  body.studio-on .seat { background: rgba(255,255,255,.95); color: var(--ink); }
+  body.studio-on .seat.off .who { color: var(--muted); }
 
   /* ===== 答える人のスマホ（と自分も答える部屋の親）：会場と同じ場面を全画面に出し、下に入力欄を重ねる ===== */
   body.mini-scene:has(#p-play.active) #host-game { display: flex; z-index: 0; justify-content: flex-start; gap: 3vw;
@@ -335,6 +336,7 @@
 <script src="lib/peerjs.min.js"></script>
 <script src="lib/qrcode.js"></script>
 <script src="lib/room.js"></script>
+<script src="lib/synth.js"></script>
 <script src="questions.js"></script>
 <script src="studio.js"></script>
 <script>
@@ -521,23 +523,15 @@ function tone(freq, dur, type = "square", vol = 0.15, when = 0) {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur);
 }
+// 効果音（部品は lib/synth.js。2026-12-07 作り直し）
 const sfx = {
-  drum() { for (let i = 0; i < 16; i++) tone(110 + i * 8, 0.05, "triangle", 0.1 + i * 0.012, i * 0.055); },
-  tick(h) { tone(h ? 1200 : 800, 0.05, "square", 0.08); },
-  good() { tone(880, 0.12, "sine", 0.25); tone(1320, 0.18, "sine", 0.25, 0.1); },
-  hold() { tone(440, 0.15, "triangle", 0.2); tone(440, 0.15, "triangle", 0.2, 0.2); },
-  buzz() { tone(150, 0.16, "sawtooth", 0.22); tone(150, 0.5, "sawtooth", 0.22, 0.22); }, // ブブー（まちがい。やり直せる）
-  clear() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.22, "triangle", 0.25, i * 0.12)); },
-  boom() {
-    if (Room.mute()) return;
-    const a = audio(), len = a.sampleRate * 1.6, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
-    const src = a.createBufferSource(); src.buffer = buf;
-    const f = a.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 700;
-    const g = a.createGain(); g.gain.value = 1.2;
-    src.connect(f).connect(g).connect(a.destination); src.start();
-    tone(60, 0.8, "sine", 0.6);
-  },
+  drum() { if (Room.mute()) return; Synth.drumroll(1); },
+  tick(h) { if (Room.mute()) return; Synth.tick(h); },
+  good() { if (Room.mute()) return; Synth.correct(); }, // ピンポーン（次の人へ）
+  hold() { if (Room.mute()) return; Synth.hold(); }, // 判定待ち
+  buzz() { if (Room.mute()) return; Synth.wrong(); }, // ブブッ（まちがい。やり直せる）
+  clear() { if (Room.mute()) return; Synth.fanfare(true); },
+  boom() { if (Room.mute()) return; Synth.boom(); },
 };
 
 // =====================================================================

@@ -473,7 +473,7 @@ function impact(when, size, vol = 1) {
   sh.curve = distCurve(60); o.type = "triangle"; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.5);
   env(gn, t, 0.5 * vol, 0.004, 0.5); o.connect(sh).connect(gn).connect(bus()); o.start(t); o.stop(t + 0.55);
 }
-// ---- 金管・鐘・シンバル・ティンパニ（ファンファーレ用）と警報 ----
+// ---- 金管・鐘・シンバル・ティンパニ（ファンファーレ用） ----
 // 金管：ずらしたのこぎり波3本。音の出だしでフィルターが開き、少ししゃくり上げる
 function brass(when, f, dur, vol, bright = 1) {
   const a = audio(), t = a.currentTime + when, lp = a.createBiquadFilter(), gn = a.createGain();
@@ -498,24 +498,72 @@ function bell(when, f, vol, dur = 1.4) {
 }
 const cymbal = (when, dur, vol) => { nz(when, dur, "highpass", 8000, 5000, vol, 0.004, 0.7); nz(when, 0.35, "bandpass", 4500, 2500, vol * 0.7, 0.002, 0.8); };
 const timp = (when, f, vol) => { sub(when, 0.9, f * 1.5, f, vol); nz(when, 0.3, "lowpass", 900, 150, vol * 0.6, 0.003); };
-// 警報（ウーーー）：太い音を重ねてひずませ、少しずつ高くする
-function klaxon(when, dur, f, vol) {
-  const a = audio(), t = a.currentTime + when, sh = a.createWaveShaper(), lp = a.createBiquadFilter(), gn = a.createGain();
-  sh.curve = distCurve(6); lp.type = "lowpass"; lp.frequency.value = 2400; lp.Q.value = 2;
-  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + 0.12); gn.gain.setValueAtTime(vol, t + dur - 0.18); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  for (const [k, type] of [[1, "sawtooth"], [1.004, "sawtooth"], [0.5, "square"], [1.498, "sawtooth"]]) {
-    const o = a.createOscillator(); o.type = type;
-    o.frequency.setValueAtTime(f * k * 0.9, t); o.frequency.exponentialRampToValueAtTime(f * k, t + 0.15); o.frequency.linearRampToValueAtTime(f * k * 1.05, t + dur);
-    o.connect(sh); o.start(t); o.stop(t + dur + 0.05);
-  }
-  sh.connect(lp).connect(gn).connect(bus());
-}
 function thunder(when, vol = 1) {
   nz(when, 0.09, "highpass", 4000, 1500, 1.3 * vol, 0.002);
   nz(when + 0.03, 0.25, "bandpass", 2500, 600, 1 * vol, 0.002, 0.8);
   for (let i = 0; i < 5; i++) nz(when + 0.08 + i * 0.22 + Math.random() * 0.1, 0.9, "lowpass", 400, 60, (0.9 - i * 0.12) * vol, 0.05);
   sub(when + 0.05, 1.6, 70, 30, 0.7 * vol);
 }
+// ---- 合唱・弦・ひびき（ステージごとの登場音とラスボスの曲用） ----
+// 合唱（アー／オー）：のこぎり波に声の響き（フォルマント）を3つかけ、ゆらす
+function choir(when, f, dur, vol, atk = 0.25, vowel = "a") {
+  const a = audio(), t = a.currentTime + when;
+  const F = vowel === "o" ? [[480, 1], [820, 0.5], [2700, 0.1]] : [[760, 1], [1200, 0.5], [2900, 0.14]];
+  const out = a.createGain(), mix = a.createGain();
+  out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(vol, t + atk);
+  out.gain.setValueAtTime(vol, t + Math.max(atk + 0.01, dur - 0.25)); out.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.45);
+  F.forEach(([ff, v]) => { const bp = a.createBiquadFilter(), g = a.createGain(); bp.type = "bandpass"; bp.frequency.value = ff; bp.Q.value = 5; g.gain.value = v * 3.2; mix.connect(bp).connect(g).connect(out); });
+  const vib = a.createOscillator(), vg = a.createGain(); vib.frequency.value = 5 + Math.random() * 0.6; vg.gain.value = f * 0.011; vib.connect(vg);
+  for (const k of [1, 1.008, 0.992]) { const o = a.createOscillator(); o.type = "sawtooth"; o.frequency.value = f * k; vg.connect(o.frequency); o.connect(mix); o.start(t); o.stop(t + dur + 0.5); }
+  vib.start(t); vib.stop(t + dur + 0.5);
+  out.connect(bus());
+}
+const choirChord = (when, fs_, dur, vol, atk, vowel) => fs_.forEach((f) => choir(when, f, dur, vol, atk, vowel));
+// 弦のトレモロ：細かくきざむ弦（緊張をあおる）
+function strings(when, f, dur, vol, atk = 0.3) {
+  const a = audio(), t = a.currentTime + when, lp = a.createBiquadFilter(), gn = a.createGain(), am = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
+  lp.type = "lowpass"; lp.frequency.value = Math.min(5000, f * 7);
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + atk); gn.gain.setValueAtTime(vol, t + Math.max(atk + 0.01, dur - 0.15)); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.2);
+  am.gain.value = 0.55; lfo.frequency.value = 13; lg.gain.value = 0.45; lfo.connect(lg).connect(am.gain);
+  for (const k of [1, 1.005, 0.995, 2.002]) { const o = a.createOscillator(); o.type = "sawtooth"; o.frequency.value = f * k; o.connect(lp); o.start(t); o.stop(t + dur + 0.25); }
+  lfo.start(t); lfo.stop(t + dur + 0.25);
+  lp.connect(am).connect(gn).connect(bus());
+}
+// 柔らかく伸びる音。to を渡すと音の高さがすべる
+function pad(when, f, dur, vol, atk = 0.4, type = "sine", to = 0) {
+  const a = audio(), t = a.currentTime + when, o = a.createOscillator(), gn = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + atk); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(gn).connect(bus()); o.start(t); o.stop(t + dur + 0.05);
+}
+// ティンパニの連打（だんだん強く）
+function timpRoll(when, dur, f, v0, v1) { const n = Math.round(dur / 0.09); for (let i = 0; i < n; i++) timp(when + i * 0.09, f, v0 + (v1 - v0) * (i / n)); }
+// ステージごとの登場音
+const enterSfx = {
+  // 海：波が2回寄せて、水中の探知音（ピーン）が響き、低い角笛
+  1() {
+    nz(0, 1.9, "lowpass", 250, 1500, 0.55, 0.9, 0.7); nz(1.0, 1.9, "lowpass", 300, 1800, 0.5, 0.8, 0.7);
+    for (const [d, v] of [[0.1, 0.16], [0.55, 0.07], [1.0, 0.035]]) { pad(d, 1180, 1.3, v, 0.005); pad(d, 2360, 0.5, v * 0.25, 0.005); }
+    for (let i = 0; i < 7; i++) pad(0.2 + Math.random() * 1.4, 300 + Math.random() * 300, 0.09, 0.07, 0.01, "sine", 1100 + Math.random() * 600);
+    timp(0, 49, 0.8); brass(0.15, 73, 1.6, 0.1, 0.5); brass(0.15, 110, 1.6, 0.07, 0.5); brass(0.9, 98, 1.2, 0.07, 0.5);
+  },
+  // 空：強い風が吹き抜け、遠くで雷。角笛が勇ましく上がる
+  2() {
+    nz(0, 2.4, "bandpass", 350, 1700, 0.75, 1.0, 1.6); nz(0.4, 1.8, "bandpass", 1500, 450, 0.45, 0.6, 2.2);
+    thunder(0.7, 0.4);
+    brass(0, 196, 0.32, 0.1, 1); brass(0.34, 262, 0.32, 0.1, 1); brass(0.68, 392, 1.2, 0.1, 1.1);
+    chord(0.68, [196, 262, 330], 1.2, 0.06, 0.9); timp(0.68, 65, 0.8); cymbal(0.68, 1.8, 0.22);
+  },
+  // 宇宙：低い響きの上に、不思議な鐘と合唱。音の高さがゆっくり落ちる電子音
+  3() {
+    sub(0, 2.6, 41, 36, 0.5);
+    nz(0, 2.4, "bandpass", 6000, 600, 0.3, 1.2, 3);
+    [523, 659, 740, 932, 1047, 1319].forEach((f, i) => bell(0.1 + i * 0.16, f, 0.09, 2.2));
+    choirChord(0.3, [220, 247, 330], 2.2, 0.05, 0.9, "o");
+    pad(0.2, 1760, 2.2, 0.05, 0.5, "sine", 880); pad(0.2, 1765, 2.2, 0.04, 0.5, "triangle", 870);
+    timp(0, 41, 0.7);
+  },
+};
 const atkSfx = {
   // 海竜：うなって、噛みつく衝撃
   1(w) { growl(0, w + 0.45, 62, 0.45, 1.35); nz(w - 0.05, 0.3, "bandpass", 900, 250, 0.6, 0.01, 1.5); impact(w, 1, 0.9); },
@@ -567,8 +615,8 @@ const sfx = {
     const lp = a.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2200;
     env(gn, t, 0.18, 0.3, 1.9); o.connect(lp).connect(gn).connect(bus()); o.start(t); o.stop(t + 2);
   },
-  // ステージ開始：低い金管の一撃とティンパニ（ボスの前で身構える）
-  enter() { if (Room.mute()) return; audio(); timp(0, 55, 0.9); chord(0, [110, 165, 220, 262], 1.1, 0.09, 0.8); cymbal(0, 1.6, 0.25); timp(0.75, 49, 0.7); chord(0.75, [98, 147, 196, 233], 1.4, 0.08, 0.7); },
+  // ステージ開始：海・空・宇宙でそれぞれ違う音（enterSfx）
+  enter(b) { if (Room.mute()) return; audio(); (enterSfx[b] || enterSfx[1])(); },
   // ボス撃破：上がっていく金管 → 長調の和音を伸ばす。ティンパニとシンバル
   stage() {
     if (Room.mute()) return; audio();
@@ -584,16 +632,36 @@ const sfx = {
     chord(0.2, [523, 659, 784, 1047], 0.45, 0.08, 1.3);
     nz(0, 0.6, "bandpass", 3000, 9000, 0.25, 0.2, 2); cymbal(0.2, 1.2, 0.18);
   },
-  // ラスボス前の警報：太い警報が2回 → 地鳴り → 高まる音（このあと登場の爆音）
-  alarm() {
+  // ラスボス登場の曲（オリジナル。ニ短調）：低い弦のきざみとティンパニの連打の上で、合唱が
+  // ニ短調 → 変ロ長調 → ト短調 → イ長調と進み、2.6秒（ボスが姿を見せる瞬間）に全員で爆発する。3.4秒にもう一撃
+  bossTheme() {
     if (Room.mute()) return; audio();
-    klaxon(0, 1.1, 330, 0.2); klaxon(1.25, 1.1, 330, 0.2);
-    sub(0, 2.6, 30, 50, 0.6); nz(0, 2.6, "lowpass", 80, 260, 0.7, 1.2, 1);
-    [0, 0.62, 1.25, 1.87].forEach((d) => timp(d, 41, 0.6));
-    nz(1.7, 0.9, "bandpass", 500, 7000, 0.6, 0.8, 4);
+    strings(0, 73.4, 2.6, 0.07, 0.4); strings(0, 110, 2.6, 0.05, 0.4);
+    timpRoll(0, 2.5, 37, 0.15, 0.75); sub(0, 2.6, 30, 45, 0.35);
+    const prog = [[146.8, 174.6, 220], [146.8, 174.6, 233.1], [146.8, 196, 233.1], [138.6, 164.8, 220]];
+    prog.forEach((c, i) => choirChord(i * 0.62, c, 0.6, 0.045, 0.12, "o"));
+    [[0, 440, 0.6], [0.62, 466.2, 0.6], [1.24, 392, 0.3], [1.55, 466.2, 0.3], [1.86, 554.4, 0.72]].forEach(([d, f, l]) => choir(d, f, l, 0.05, 0.08, "a"));
+    [[1.24, [73.4, 98, 116.5]], [1.55, [73.4, 98, 116.5]], [1.86, [55, 69.3, 82.4, 110]], [2.17, [55, 69.3, 82.4, 110]]].forEach(([d, c]) => chord(d, c, 0.22, 0.07, 0.9));
+    nz(2.1, 0.5, "highpass", 3000, 9000, 0.35, 0.45, 0.7);
+    // 2.6秒：ボスがあらわれる。合唱と金管が全員で
+    timp(2.6, 37, 1); cymbal(2.6, 2.6, 0.4);
+    choirChord(2.6, [146.8, 220, 293.7, 349.2, 440, 587.3], 1.5, 0.045, 0.05, "a");
+    chord(2.6, [73.4, 110, 146.8, 174.6], 1.3, 0.07, 1);
+    strings(2.6, 293.7, 1.5, 0.035, 0.05); strings(2.6, 349.2, 1.5, 0.03, 0.05);
+    // 3.4秒：もう一撃（変ロ長調）
+    timp(3.4, 41, 0.9); chord(3.4, [58.3, 116.5, 146.8, 174.6], 0.6, 0.07, 1);
+    choirChord(3.4, [233.1, 293.7, 349.2, 466.2], 0.7, 0.045, 0.05, "a");
+    timpRoll(3.7, 0.5, 37, 0.3, 0.8);
   },
-  // 「最後の1問」：重い短調の和音に爆音を重ねる
-  finale() { if (Room.mute()) return; audio(); impact(0, 1.3, 0.7); timp(0, 37, 1); chord(0, [73, 110, 147, 175, 220], 1.8, 0.08, 0.9); cymbal(0, 2.4, 0.35); },
+  // 「最後の1問」：イ長調の一撃からニ短調へ。合唱・金管・ティンパニで長く伸ばす
+  finale() {
+    if (Room.mute()) return; audio();
+    timp(0, 37, 1); cymbal(0, 3, 0.4); impact(0, 1, 0.5);
+    chord(0, [55, 110, 138.6, 164.8, 220], 0.45, 0.07, 1.1); choirChord(0, [220, 277.2, 329.6, 440], 0.45, 0.045, 0.04, "a");
+    timp(0.5, 37, 1);
+    chord(0.5, [73.4, 110, 146.8, 174.6, 220], 1.8, 0.07, 1); choirChord(0.5, [146.8, 220, 293.7, 349.2, 440, 587.3], 1.9, 0.045, 0.05, "a");
+    strings(0.5, 73.4, 1.9, 0.06, 0.05);
+  },
   appear() { tone(200, 0.35, "sawtooth", 0.1, 0, 520); },
   tick() { tone(1200, 0.05, "square", 0.08); },
   buzz() { tone(150, 0.16, "sawtooth", 0.22); tone(150, 0.45, "sawtooth", 0.22, 0.2); }, // ブブー（まちがい。やり直せる）
@@ -807,7 +875,7 @@ function stageIn() {
   if (b === 4) {
     // ラスボス：画面が暗くなり、警報が鳴り、ゆれながら巨大な敵があらわれる
     document.body.classList.add("dark", "alarm");
-    sfx.alarm();
+    sfx.bossTheme();
     fx(400, () => overlay("warn", "WARNING", "巨大な敵が接近中"));
     fx(2600, () => { if (SC) SC.restage(4); document.body.classList.remove("dark"); flashQuake(); sfx.boom(); });
     fx(3400, flashQuake);
@@ -816,7 +884,7 @@ function stageIn() {
     later(6800, "ask");
   } else {
     if (SC) SC.restage(b);
-    overlay("stage", st.place, `STAGE ${b}`); sfx.enter();
+    overlay("stage", st.place, `STAGE ${b}`); sfx.enter(b);
     fx(2600, hideOverlay);
     later(3200, "ask");
   }

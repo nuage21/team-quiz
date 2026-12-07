@@ -78,6 +78,24 @@ function init(cv, opt) {
         const lum = (18 + 26 * (0.5 - side * 0.5) + (B.i % 3 === 0 ? 8 : 0)) * fog;
         g.fillStyle = `rgb(${lum * 0.8 | 0},${lum * 0.95 | 0},${lum * 1.15 | 0})`;
         g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.lineTo(cx2, cy2); g.lineTo(dx, dy); g.closePath(); g.fill();
+        // 床（k=1）：両はしに黄色と黒のしま、まん中に発進用のレール
+        if (k === 1) {
+          const L = (p0, p1, t) => [lerp(p0[0], p1[0], t), lerp(p0[1], p1[1], t)];
+          const qd = (t0, t1, col) => { const a0 = L([ax, ay], [bx, by], t0), a1 = L([ax, ay], [bx, by], t1), b1 = L([dx, dy], [cx2, cy2], t1), b0 = L([dx, dy], [cx2, cy2], t0); g.fillStyle = col; g.beginPath(); g.moveTo(...a0); g.lineTo(...a1); g.lineTo(...b1); g.lineTo(...b0); g.closePath(); g.fill(); };
+          const hz = B.i % 2 ? `rgba(${220 * fog | 0},${170 * fog | 0},${30 * fog | 0},1)` : `rgba(${18 * fog | 0},${18 * fog | 0},${20 * fog | 0},1)`;
+          qd(0, 0.1, hz); qd(0.9, 1, hz);
+          qd(0.44, 0.47, `rgb(${70 * fog | 0},${80 * fog | 0},${92 * fog | 0})`); qd(0.53, 0.56, `rgb(${70 * fog | 0},${80 * fog | 0},${92 * fog | 0})`);
+        }
+      }
+      // 左の壁に赤、右の壁に緑の標識灯
+      if (B.i % 2 === 1) { const [rx, ry] = pt(B.sc * 0.97, 3.5), [gx, gy] = pt(B.sc * 0.97, -0.5); glowDot(rx, ry, Math.max(1.5, B.d * U * 2.4), "255,50,40", B.d * 0.9); glowDot(gx, gy, Math.max(1.5, B.d * U * 2.4), "60,255,120", B.d * 0.9); }
+      // つり下げの案内板（ときどき奥から近づいてくる）
+      if (B.i % 11 === 5 && B.d > 0.05) {
+        const [tx, ty] = pt(B.sc * 0.92, 6), sw = B.sc * 0.55, sh = sw * 0.16;
+        g.fillStyle = `rgba(6,12,22,${Math.min(1, B.d * 2)})`; g.fillRect(tx - sw / 2, ty, sw, sh);
+        g.strokeStyle = `rgba(90,200,255,${Math.min(0.9, B.d * 1.5)})`; g.lineWidth = Math.max(0.5, sw * 0.008); g.strokeRect(tx - sw / 2, ty, sw, sh);
+        g.fillStyle = `rgba(150,225,255,${Math.min(1, B.d * 1.6)})`; let fz = sh * 0.5; g.font = `900 ${fz}px "Dela Gothic One", sans-serif`; const tw = g.measureText("LAUNCH BAY 03 ・ 発進口").width; if (tw > sw * 0.9) { fz *= sw * 0.9 / tw; g.font = `900 ${fz}px "Dela Gothic One", sans-serif`; } g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText("LAUNCH BAY 03 ・ 発進口", tx, ty + sh * 0.52);
       }
       // 区画のつなぎ目（光るふち）
       g.strokeStyle = `rgba(120,210,255,${0.08 + B.d * 0.35 + wv * 0.3})`; g.lineWidth = Math.max(0.5, B.d * U * 0.35);
@@ -87,6 +105,26 @@ function init(cv, opt) {
       for (const k of [1, 2]) { const [px, py] = pt(B.sc * 0.98, k + 0.5); glowDot(px, py, Math.max(1.5, B.d * U * (chase ? 3.2 : 1.6)), chase ? "255,170,60" : "255,120,40", B.d * (chase ? 1 : 0.35)); }
       // 天井の照明
       if (B.i % 2 === 0) { const [px, py] = pt(B.sc * 0.97, 5.5); glowDot(px, py, Math.max(2, B.d * U * 4), "190,230,255", B.d * 0.7); }
+    }
+    // サーチライト：床と天井から光の柱がゆっくりふれる。カウントが進むほど強く速い
+    if (!wv) {
+      g.save(); g.globalCompositeOperation = "lighter";
+      const SL = [[W * 0.18, H, -1, 0], [W * 0.82, H, 1, 1.7], [W * 0.35, 0, 0.4, 3.1], [W * 0.66, 0, -0.4, 4.4]];
+      SL.forEach(([ox, oy, side, ph]) => {
+        const sw = Math.sin(S.t * (0.5 + ch * 1.6) + ph), tx = cx + side * W * 0.05 + sw * W * 0.32, ty = cy + Math.cos(S.t * 0.7 + ph) * H * 0.12;
+        const ang = Math.atan2(ty - oy, tx - ox), len = Math.hypot(tx - ox, ty - oy) * 1.15, wd = 0.075;
+        const al = 0.09 + 0.1 * ch;
+        const lg = g.createLinearGradient(ox, oy, ox + Math.cos(ang) * len, oy + Math.sin(ang) * len);
+        lg.addColorStop(0, `rgba(210,235,255,${al * 1.8})`); lg.addColorStop(0.6, `rgba(190,220,255,${al * 0.6})`); lg.addColorStop(1, "rgba(190,220,255,0)");
+        g.fillStyle = lg; g.beginPath(); g.moveTo(ox, oy); g.lineTo(ox + Math.cos(ang - wd) * len, oy + Math.sin(ang - wd) * len); g.lineTo(ox + Math.cos(ang + wd) * len, oy + Math.sin(ang + wd) * len); g.closePath(); g.fill();
+        glowDot(ox, oy, U * 7, "220,240,255", 0.5 + 0.3 * ch);
+        glowDot(tx, ty, U * 6, "200,230,255", 0.12 + 0.1 * ch);
+      });
+      // 光の中をただようちり
+      for (let i = 0; i < 40; i++) { const x = ((i * 0.618 + S.t * 0.01 * (i % 3 + 1)) % 1) * W, y = ((i * 0.37 + Math.sin(S.t * 0.3 + i) * 0.02) % 1) * H; g.fillStyle = `rgba(220,235,255,${0.12 + 0.1 * Math.sin(S.t * 2 + i)})`; g.fillRect(x, y, U * 0.18, U * 0.18); }
+      g.restore();
+      // 床から上がる白い蒸気
+      if (Math.random() < 0.25 + ch * 0.6) S.smoke.push({ x: Math.random() < 0.5 ? rnd(0, W * 0.2) : rnd(W * 0.8, W), y: H * rnd(0.85, 1), vx: rnd(-1, 1) * U * 2, vy: -U * rnd(4, 9), r: U * rnd(3, 6), t: 0, life: rnd(1.4, 2.4), c: "200,210,225", a: 0.16, grow: 6 });
     }
     // 回る警告灯（左右の上）。カウント中だけ
     if (ch > 0 && !wv) {
@@ -113,45 +151,6 @@ function init(cv, opt) {
     }
   }
 
-  function bgSea() {
-    const hz = H * 0.52, sx = W * 0.5, sy = hz - H * 0.02;
-    let gr = g.createLinearGradient(0, 0, 0, hz);
-    gr.addColorStop(0, "#081a33"); gr.addColorStop(0.45, "#28507a"); gr.addColorStop(0.85, "#c98a6a"); gr.addColorStop(1, "#ffcf8f");
-    g.fillStyle = gr; g.fillRect(0, 0, W, hz + 1);
-    glowDot(sx, sy, Math.max(W, H) * 0.55, "255,200,140", 0.55);
-    glowDot(sx, sy, U * 9, "255,250,230", 1);
-    // うすい雲の帯
-    for (let i = 0; i < 6; i++) {
-      const y = hz * (0.18 + i * 0.11), x = ((i * 0.37 + S.t * 0.004 * (1 + i % 2)) % 1.4 - 0.2) * W;
-      g.fillStyle = `rgba(255,${190 + i * 8},${150 + i * 10},${0.08 + i * 0.025})`;
-      g.beginPath(); g.ellipse(x, y, W * 0.35, U * (1 + i * 0.4), 0, 0, TAU); g.fill();
-    }
-    ridge(1.3, hz, H * 0.16, "rgba(70,80,110,.55)");
-    ridge(4.2, hz, H * 0.09, "rgba(32,42,66,.85)");
-    gr = g.createLinearGradient(0, hz - H * 0.06, 0, hz + H * 0.02); gr.addColorStop(0, "rgba(255,210,170,0)"); gr.addColorStop(1, "rgba(255,210,170,.35)");
-    g.fillStyle = gr; g.fillRect(0, hz - H * 0.06, W, H * 0.08);
-    // 海
-    gr = g.createLinearGradient(0, hz, 0, H); gr.addColorStop(0, "#3a5d7e"); gr.addColorStop(0.2, "#173452"); gr.addColorStop(1, "#040c18");
-    g.fillStyle = gr; g.fillRect(0, hz, W, H - hz);
-    // 手前へ流れるうねり（暗い線）
-    for (let i = 0; i < 26; i++) {
-      const d = ((i + S.ph * 1.4) % 26) / 26, y = hz + (H - hz) * Math.pow(d, 2.2);
-      g.strokeStyle = `rgba(0,8,20,${0.15 + d * 0.35})`; g.lineWidth = Math.max(1, d * U * 1.2);
-      g.beginPath();
-      for (let x = 0; x <= W; x += W / 30) { const yy = y + Math.sin(x / (W * 0.07) + i * 1.7 + S.t * 1.5) * d * U * 1.4; x ? g.lineTo(x, yy) : g.moveTo(x, yy); }
-      g.stroke();
-    }
-    // 太陽の光の道（きらめき）
-    g.globalCompositeOperation = "lighter";
-    for (let i = 0; i < 90; i++) {
-      const d = ((i * 0.618 + S.t * 0.08) % 1), y = hz + (H - hz) * Math.pow(d, 1.9);
-      const spread = (0.02 + d * 0.32) * W, x = sx + Math.sin(i * 12.9898 + Math.floor(S.t * 3 + i)) * spread;
-      const a = (0.5 + 0.5 * Math.sin(S.t * 6 + i)) * (1 - d * 0.6) * 0.55;
-      g.fillStyle = `rgba(255,214,160,${a})`; g.fillRect(x, y, U * (0.6 + d * 4), Math.max(1, d * U * 0.35));
-    }
-    g.globalCompositeOperation = "source-over";
-  }
-
   function cloudBlob(x, y, r, a, lit) {
     let gr = g.createRadialGradient(x, y + r * 0.25, 0, x, y + r * 0.2, r);
     gr.addColorStop(0, `rgba(70,84,108,${a})`); gr.addColorStop(1, "rgba(70,84,108,0)");
@@ -160,58 +159,319 @@ function init(cv, opt) {
     gr.addColorStop(0, `rgba(${lit},${a * 0.8})`); gr.addColorStop(1, `rgba(${lit},0)`);
     g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
   }
+  // ---- 背景の下地（雲・星雲）は、なめらかな乱れ模様（ノイズ）から1回だけ作って使い回す ----
+  // 2026-12-07 作り直し：前の背景は「チャチい」（Ryotaさん）。雲の立体感・光の当たり方・遠くの景色を足した
+  function makeNoise(seed) {
+    let s = seed * 9301 + 49297; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    const p = [...Array(256).keys()]; for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+    const P = new Uint8Array(512); for (let i = 0; i < 512; i++) P[i] = p[i & 255];
+    const gr = (h, x, y) => ((h & 1) ? x : -x) + ((h & 2) ? y : -y), fd = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+    return (x, y) => {
+      const xi = Math.floor(x), yi = Math.floor(y), X = xi & 255, Y = yi & 255; x -= xi; y -= yi;
+      const u = fd(x), v = fd(y), a = P[X] + Y, b = P[X + 1] + Y;
+      return lerp(lerp(gr(P[a], x, y), gr(P[b], x - 1, y), u), lerp(gr(P[a + 1], x, y - 1), gr(P[b + 1], x - 1, y - 1), u), v);
+    };
+  }
+  const N1 = makeNoise(7), N2 = makeNoise(23), N3 = makeNoise(61);
+  const fbm = (n, x, y, o = 5) => { let s = 0, a = 0.55, f = 1; for (let i = 0; i < o; i++) { s += a * n(x * f, y * f); f *= 2.03; a *= 0.5; } return s; };
+  const sst = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const ramp = (t, st) => { for (let i = 1; i < st.length; i++) if (t <= st[i][0]) return mixc(st[i - 1][1], st[i][1], (t - st[i - 1][0]) / (st[i][0] - st[i - 1][0] || 1)); return st[st.length - 1][1]; };
+  const TEX = {};
+  // fn(u, v, 横/縦) → [r, g, b]。画面の比に合わせ、約6万画素で作って引き伸ばす
+  function texture(key, fn) {
+    const k = key + ":" + Math.round(W) + "x" + Math.round(H);
+    if (TEX[key] && TEX[key].k === k) return TEX[key].c;
+    const as = W / H, w = Math.max(64, Math.round(Math.sqrt(64000 * as))), h = Math.max(36, Math.round(w / as));
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d"), im = x.createImageData(w, h), d = im.data;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const o = (j * w + i) * 4, p = fn(i / w, j / h, as);
+      d[o] = p[0]; d[o + 1] = p[1]; d[o + 2] = p[2]; d[o + 3] = p[3] === undefined ? 255 : p[3];
+    }
+    x.putImageData(im, 0, 0); TEX[key] = { k, c }; return c;
+  }
+  const drawTex = (c) => { g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0, W, H); };
+  // 細かい星（画面の大きさで1回だけ描いておく）
+  function starField(key, n, tint) {
+    const k = key + ":" + Math.round(W) + "x" + Math.round(H);
+    if (TEX[key] && TEX[key].k === k) return TEX[key].c;
+    const c = document.createElement("canvas"); c.width = Math.round(W); c.height = Math.round(H);
+    const x = c.getContext("2d"); let s = 11; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    for (let i = 0; i < n; i++) {
+      const px = r() * W, py = r() * H, m = Math.pow(r(), 6), a = 0.25 + r() * 0.6, col = tint[Math.floor(r() * tint.length)];
+      x.fillStyle = `rgba(${col},${a})`; x.beginPath(); x.arc(px, py, 0.4 + m * U * 0.35, 0, TAU); x.fill();
+      if (m > 0.55) { const gl = x.createRadialGradient(px, py, 0, px, py, U * 2.2 * m); gl.addColorStop(0, `rgba(${col},.5)`); gl.addColorStop(1, `rgba(${col},0)`); x.fillStyle = gl; x.fillRect(px - U * 3, py - U * 3, U * 6, U * 6);
+        x.strokeStyle = `rgba(${col},.35)`; x.lineWidth = 0.6; x.beginPath(); x.moveTo(px - U * 2.5 * m, py); x.lineTo(px + U * 2.5 * m, py); x.moveTo(px, py - U * 2.5 * m); x.lineTo(px, py + U * 2.5 * m); x.stroke(); }
+    }
+    TEX[key] = { k, c }; return c;
+  }
+
+  // 海：嵐の前の夕暮れ。厚い雲の切れ間から沈む日が差し、岩の島が影になる。うねる海が手前へ流れる
+  const SEA_HZ = 0.52;
+  function seaSky(u, v, as) {
+    const t = Math.min(1, v / SEA_HZ);
+    let c = ramp(t, [[0, [6, 12, 26]], [0.45, [30, 46, 76]], [0.8, [150, 92, 86]], [0.93, [228, 150, 100]], [1, [255, 206, 150]]]);
+    const dx = (u - 0.5) * as, dy = v - (SEA_HZ - 0.035), sd = Math.sqrt(dx * dx + dy * dy * 3);
+    const glow = Math.exp(-sd * 4.5);
+    c = [c[0] + 160 * glow, c[1] + 100 * glow, c[2] + 50 * glow];
+    const dens = (yy) => {
+      const w = fbm(N2, u * as * 1.2, yy * 3, 3) * 0.6;
+      const n = fbm(N1, u * as * 1.6 + w, yy * 6.5 + w * 0.5, 5);
+      const band = sst(0.02, 0.18, yy) * (1 - sst(0.38, 0.5, yy));
+      return sst(-0.05, 0.35, n + band * 0.35 - 0.12);
+    };
+    if (v < SEA_HZ) {
+      const d0 = dens(v), rim = Math.max(0, d0 - dens(v + 0.02)) * 2.2;
+      const lit = Math.min(1, glow * 2.6 + 0.12);
+      const cloud = mixc([20, 22, 34], [62, 52, 64], t);
+      let cc = mixc(cloud, [255, 170, 110], Math.min(1, rim * lit * 1.6));
+      cc = mixc(cc, [255, 214, 170], Math.min(1, rim * glow * 2));
+      c = mixc(c, cc, d0 * 0.94);
+      if (sd < 0.03) c = mixc(c, [255, 246, 225], (1 - d0) * sst(0.03, 0.018, sd));
+    }
+    return c.map((x) => Math.min(255, x));
+  }
+  // 岩の島（決まった形）
+  const ROCKS = [[0.04, 0.17, 0.11, 3], [0.16, 0.08, 0.06, 7], [0.8, 0.12, 0.13, 11], [0.9, 0.12, 0.08, 5], [0.62, 0.04, 0.025, 2]];
+  function seaRocks(hz) {
+    for (const [x0, wd, ht, sd] of ROCKS) {
+      const L = x0 * W, R = (x0 + wd) * W, top = ht * H; let pts = [];
+      for (let i = 0; i <= 14; i++) {
+        const u = i / 14, ph = Math.sin(u * Math.PI);
+        const j = Math.sin(u * 23 + sd) * 0.18 + Math.sin(u * 61 + sd * 2) * 0.08;
+        pts.push([lerp(L, R, u), hz - top * Math.pow(ph, 0.6) * (0.85 + j)]);
+      }
+      g.fillStyle = "#0b0f19"; g.beginPath(); g.moveTo(L, hz + 1); pts.forEach(([x, y]) => g.lineTo(x, y)); g.lineTo(R, hz + 1); g.closePath(); g.fill();
+      // 夕日の側のふちが光る
+      g.strokeStyle = "rgba(255,170,110,.45)"; g.lineWidth = Math.max(1, U * 0.18); g.beginPath();
+      const sunL = (L + R) / 2 < W / 2;
+      pts.forEach(([x, y], i) => { if ((sunL && i >= 7) || (!sunL && i <= 7)) (i === (sunL ? 7 : 0) ? g.moveTo(x, y) : g.lineTo(x, y)); }); g.stroke();
+      // 岩に当たる白波
+      g.fillStyle = `rgba(230,235,245,${0.25 + 0.2 * Math.sin(S.t * 2 + sd)})`; g.fillRect(L - U, hz - U * 0.3, R - L + U * 2, U * 0.5);
+    }
+  }
+  function bgSea() {
+    const hz = H * SEA_HZ, sx = W * 0.5, sy = hz - H * 0.035;
+    drawTex(texture("sea", seaSky));
+    // 雲の切れ間から差す光の筋
+    g.save(); g.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 7; i++) {
+      const a = -Math.PI / 2 + (i - 3) * 0.32 + Math.sin(S.t * 0.15 + i * 1.7) * 0.06, len = H * 0.75, w = 0.05 + (i % 3) * 0.025;
+      const al = 0.05 + 0.04 * Math.sin(S.t * 0.4 + i * 2.3);
+      const lg = g.createLinearGradient(sx, sy, sx + Math.cos(a) * len, sy + Math.sin(a) * len);
+      lg.addColorStop(0, `rgba(255,190,130,${al})`); lg.addColorStop(1, "rgba(255,190,130,0)");
+      g.fillStyle = lg; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + Math.cos(a - w) * len, sy + Math.sin(a - w) * len); g.lineTo(sx + Math.cos(a + w) * len, sy + Math.sin(a + w) * len); g.closePath(); g.fill();
+    }
+    g.restore();
+    // 海：遠くは空の色を映し、手前ほど暗い。うねりの帯を奥から手前へ重ねる
+    let gr = g.createLinearGradient(0, hz, 0, H); gr.addColorStop(0, "#6a5a66"); gr.addColorStop(0.06, "#2a3a52"); gr.addColorStop(0.35, "#10213a"); gr.addColorStop(1, "#030912");
+    g.fillStyle = gr; g.fillRect(0, hz, W, H - hz);
+    const ROWS = 30, step = W / 36;
+    for (let i = 0; i < ROWS; i++) {
+      const d = ((i + S.ph * 1.2) % ROWS) / ROWS, y = hz + (H - hz) * Math.pow(d, 2.1), amp = U * (0.15 + d * 2.6), th = U * (0.25 + d * 5);
+      const crest = (x) => y + Math.sin(x / (W * (0.05 + d * 0.05)) + i * 1.9 + S.t * 1.3) * amp * 0.5 + Math.sin(x / (W * 0.021) + i * 3.1 - S.t * 2.1) * amp * 0.18;
+      const lg = g.createLinearGradient(0, 0, W, 0), warm = 0.25 * (1 - d) + 0.1;
+      lg.addColorStop(0, `rgba(14,28,48,${0.5 + d * 0.4})`); lg.addColorStop(0.5, `rgba(${120 + 90 * warm | 0},${70 + 60 * warm | 0},${60},${0.35 + d * 0.3})`); lg.addColorStop(1, `rgba(14,28,48,${0.5 + d * 0.4})`);
+      g.fillStyle = lg; g.beginPath();
+      for (let x = 0; x <= W + step; x += step) { const yy = crest(x); x ? g.lineTo(x, yy) : g.moveTo(x, yy); }
+      for (let x = W + step; x >= 0; x -= step) g.lineTo(x, crest(x) + th);
+      g.closePath(); g.fill();
+      // 波頭のふち（遠くは細く光り、手前は白い泡）
+      g.strokeStyle = d > 0.55 ? `rgba(225,235,245,${(d - 0.55) * 0.55})` : `rgba(255,200,150,${0.08 + d * 0.25})`; g.lineWidth = Math.max(0.6, d * U * 0.45);
+      g.beginPath(); let on = false;
+      for (let x = 0; x <= W + step; x += step) { const yy = crest(x), hi = Math.sin(x / (W * 0.021) + i * 3.1 - S.t * 2.1) > 0.35; if (hi) { on ? g.lineTo(x, yy) : g.moveTo(x, yy); on = true; } else on = false; }
+      g.stroke();
+    }
+    // 日の光の道（きらめき）
+    g.save(); g.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 120; i++) {
+      const d = ((i * 0.618 + S.t * 0.08) % 1), y = hz + (H - hz) * Math.pow(d, 1.9);
+      const spread = (0.015 + d * 0.22) * W, x = sx + Math.sin(i * 12.9898 + Math.floor(S.t * 3 + i)) * spread;
+      const a = (0.5 + 0.5 * Math.sin(S.t * 6 + i)) * (1 - d * 0.7) * 0.6;
+      g.fillStyle = `rgba(255,214,160,${a})`; g.fillRect(x, y, U * (0.6 + d * 4), Math.max(1, d * U * 0.35));
+    }
+    g.restore();
+    seaRocks(hz);
+    // 水平線のもや
+    gr = g.createLinearGradient(0, hz - H * 0.05, 0, hz + H * 0.05); gr.addColorStop(0, "rgba(255,190,150,0)"); gr.addColorStop(0.5, "rgba(255,190,150,.28)"); gr.addColorStop(1, "rgba(255,190,150,0)");
+    g.fillStyle = gr; g.fillRect(0, hz - H * 0.05, W, H * 0.1);
+    vignette(0.55);
+  }
+
+  // 空：夜の雷雲の上。そびえ立つ積乱雲が月に照らされ、雲の中で稲光が走る。雨が横に流れる
+  function skyTex(u, v, as) {
+    let c = ramp(v, [[0, [3, 6, 14]], [0.4, [14, 22, 40]], [0.75, [28, 38, 60]], [1, [40, 50, 72]]]);
+    const mx = (u - 0.18) * as, my = v - 0.16, md = Math.sqrt(mx * mx + my * my);
+    c = mixc(c, [190, 205, 235], Math.exp(-md * 9) * 0.5);
+    if (md < 0.035) c = mixc(c, [235, 240, 250], sst(0.035, 0.03, md));
+    const tower = (x) => 0.6 - 0.42 * Math.exp(-Math.pow((x - 0.1) / 0.12, 2)) - 0.36 * Math.exp(-Math.pow((x - 0.9) / 0.1, 2)) - 0.22 * Math.exp(-Math.pow((x - 0.68) / 0.09, 2)) - 0.16 * Math.exp(-Math.pow((x - 0.32) / 0.08, 2));
+    const dens = (x, y) => {
+      const w = fbm(N2, x * as * 2, y * 2, 3) * 0.08;
+      const edge = tower(x + w) + fbm(N3, x * as * 6, y * 4, 3) * 0.05;
+      const n = fbm(N1, x * as * 3.5, y * 3.5, 5);
+      return sst(-0.08, 0.16, y - edge + n * 0.16);
+    };
+    const d0 = dens(u, v);
+    if (d0 > 0.003) {
+      const lit = Math.max(0, d0 - dens(u - 0.02, v - 0.035)) * 2.2; // 月（左上）に向いた側が明るい
+      const deep = Math.min(1, (v - 0.4) * 1.3), n2 = fbm(N3, u * as * 8, v * 8, 4) * 0.5 + 0.5;
+      let cc = mixc([44, 54, 78], [14, 17, 30], Math.max(0, deep) * 0.75);
+      cc = mixc(cc, [70, 84, 112], n2 * 0.35);
+      cc = mixc(cc, [150, 168, 205], Math.min(0.7, lit));
+      c = mixc(c, cc, d0);
+    }
+    return c.map((x) => Math.min(255, Math.max(0, x)));
+  }
+  const RAIN = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), s: 0.6 + Math.random() * 0.8 }));
+  function bolt(x0, y0, y1, a, w) {
+    g.save(); g.globalCompositeOperation = "lighter"; g.shadowColor = "rgba(170,200,255,1)"; g.shadowBlur = U * 3;
+    g.strokeStyle = `rgba(235,242,255,${a})`; g.lineWidth = w; g.beginPath();
+    let x = x0, y = y0; g.moveTo(x, y); const br = [];
+    let s = Math.floor(S.boltX) + 3; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    while (y < y1) { x += (r() - 0.5) * U * 7; y += (2 + r() * 4) * U; g.lineTo(x, y); if (r() < 0.18) br.push([x, y]); }
+    g.stroke(); g.lineWidth = w * 0.5;
+    br.forEach(([bx, by]) => { g.beginPath(); g.moveTo(bx, by); let xx = bx, yy = by; for (let k = 0; k < 4; k++) { xx += (r() - 0.3) * U * 5; yy += (1.5 + r() * 3) * U; g.lineTo(xx, yy); } g.stroke(); });
+    g.restore();
+  }
   function bgSky() {
-    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#070d1a"); gr.addColorStop(0.5, "#1c2a42"); gr.addColorStop(1, "#4b5c75");
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    // 雲の中の稲光
-    if (S.bolt > 0) glowDot(S.boltX, H * 0.6, Math.max(W, H) * 0.5, "170,200,255", S.bolt * 0.45);
+    drawTex(texture("sky", skyTex));
+    // 雲の中で光る稲光（雲ごと照らす）
+    if (S.bolt > 0) {
+      g.save(); g.globalCompositeOperation = "lighter";
+      glowDot(S.boltX, H * 0.55, Math.max(W, H) * 0.45, "150,180,255", S.bolt * 0.4);
+      glowDot(S.boltX, H * 0.62, Math.max(W, H) * 0.18, "220,230,255", S.bolt * 0.5);
+      g.restore();
+      if (S.bolt > 0.45) bolt(S.boltX, H * 0.08, H * 0.7, Math.min(1, (S.bolt - 0.45) * 2.5), Math.max(1.5, U * 0.35));
+    }
     const cx = VX(), cy = VY();
+    // 手前を流れていく雲（突っ込んでいく感じ）
     S.clouds.slice().sort((a, b) => b.z - a.z).forEach((c) => {
       const px = cx + (c.x / c.z) * W * 0.45, py = cy + (c.y / c.z) * H * 0.35, r = (U * 14 * c.s) / c.z;
       const a = Math.min(1, (1 - c.z) * 2) * Math.min(1, c.z * 5);
-      if (a > 0.02 && r < Math.max(W, H) * 1.5) cloudBlob(px, py, r, a * 0.85, S.bolt > 0.3 ? "210,225,255" : "150,168,196");
+      if (a > 0.02 && r < Math.max(W, H) * 1.5) cloudBlob(px, py, r, a * 0.55, S.bolt > 0.3 ? "210,225,255" : "120,138,170");
     });
-    // 風の線
-    g.strokeStyle = "rgba(200,220,255,.12)"; g.lineWidth = 1;
-    for (let i = 0; i < 14; i++) { const d = ((i * 0.37 + S.t * 0.6) % 1), y = H * (0.1 + (i % 7) * 0.12), x = i % 2 ? W * (1 - d) : W * d; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (i % 2 ? 1 : -1) * U * 18, y); g.stroke(); }
+    // 横なぐりの雨
+    g.strokeStyle = "rgba(190,210,240,.16)"; g.lineWidth = Math.max(0.7, U * 0.1); g.beginPath();
+    RAIN.forEach((r) => {
+      r.x -= 0.012 * r.s; r.y += 0.03 * r.s; if (r.y > 1 || r.x < -0.1) { r.y = -0.05; r.x = Math.random() * 1.2; }
+      const x = r.x * W, y = r.y * H; g.moveTo(x, y); g.lineTo(x + U * 2.4 * r.s, y - U * 5 * r.s);
+    });
+    g.stroke();
+    vignette(0.6);
   }
 
+  // 宇宙：天の川と星雲。手前に大きな惑星、右上に遠い恒星、岩のかけらが流れる
+  // 最後（4）：赤い宇宙のはて。渦をまく星雲の奥に、光の輪をまとった暗い穴
+  function spaceTex(final) {
+    return (u, v, as) => {
+      const x = (u - 0.5) * as, y = v - 0.45, r = Math.sqrt(x * x + y * y);
+      let px = u * as, py = v;
+      if (final) { const a = 0.9 / (r + 0.25), cs = Math.cos(a), sn = Math.sin(a); px = x * cs - y * sn + 3; py = x * sn + y * cs + 3; }
+      let c = final ? [8, 1, 4] : [2, 4, 12];
+      // 天の川（ななめの光の帯と、暗いちりの筋）
+      const bd = (v - 0.25) - (u - 0.5) * as * 0.42, band = Math.exp(-Math.pow(bd / 0.17, 2));
+      const bn = fbm(N1, px * 3, py * 3, 5) * 0.5 + 0.5, dust = sst(0.45, 0.7, fbm(N2, px * 5, py * 5, 5) * 0.5 + 0.5);
+      if (!final) c = mixc(c, [150, 160, 200], band * bn * 0.55 * (1 - dust * 0.85));
+      // 星雲
+      const n1 = sst(-0.05, 0.6, fbm(N3, px * 1.6 + 7, py * 1.6, 5) + 0.15), n2 = sst(0, 0.7, fbm(N1, px * 2.1 + 3, py * 2.1 + 5, 5) + 0.1);
+      const A = final ? [190, 20, 40] : [20, 120, 190], B = final ? [255, 110, 30] : [150, 50, 170];
+      const ka = final ? 0.55 : 0.85, kb = final ? 0.4 : 0.6;
+      c = [c[0] + A[0] * n1 * ka + B[0] * n2 * kb, c[1] + A[1] * n1 * ka + B[1] * n2 * kb, c[2] + A[2] * n1 * ka + B[2] * n2 * kb];
+      c = mixc(c, final ? [4, 0, 2] : [1, 2, 6], dust * 0.55 * (n1 + n2) * 0.8);
+      if (final) c = mixc(c, [0, 0, 0], Math.max(0, 1 - r * 3.2));
+      return c.map((q) => Math.min(255, Math.max(0, q)));
+    };
+  }
+  // 惑星：表面のしまもようと雲、昼と夜の境目、大気の光
+  function planetImg(R) {
+    const k = "planet:" + Math.round(R);
+    if (TEX.planet && TEX.planet.k === k) return TEX.planet.c;
+    const n = 300, c = document.createElement("canvas"); c.width = n; c.height = n;
+    const x = c.getContext("2d"), im = x.createImageData(n, n), d = im.data;
+    const L = [0.62, -0.72, 0.3]; const ln = Math.hypot(...L); L[0] /= ln; L[1] /= ln; L[2] /= ln;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const sx = (i / n) * 2 - 1, sy = (j / n) * 2 - 1, rr = sx * sx + sy * sy, o = (j * n + i) * 4;
+      if (rr > 1) { d[o + 3] = 0; continue; }
+      const sz = Math.sqrt(1 - rr), lat = Math.asin(sy), lon = Math.atan2(sx, sz);
+      const bands = fbm(N2, lon * 1.2, lat * 9, 4), cl = sst(0.15, 0.5, fbm(N1, lon * 3, lat * 6, 5));
+      let col = mixc([40, 90, 140], [90, 140, 170], bands * 0.5 + 0.5);
+      col = mixc(col, [20, 50, 90], sst(0.2, 0.5, fbm(N3, lon * 2.5, lat * 2.5, 4)));
+      col = mixc(col, [225, 235, 245], cl * 0.85);
+      const lam = Math.max(0, sx * L[0] + sy * L[1] + sz * L[2]), sh = 0.04 + Math.pow(lam, 0.8) * 1.1;
+      const rim = Math.pow(1 - sz, 3) * sst(-0.2, 0.4, lam);
+      d[o] = Math.min(255, col[0] * sh + 120 * rim); d[o + 1] = Math.min(255, col[1] * sh + 190 * rim); d[o + 2] = Math.min(255, col[2] * sh + 255 * rim); d[o + 3] = 255;
+    }
+    x.putImageData(im, 0, 0); TEX.planet = { k, c }; return c;
+  }
+  const ROCKS3 = Array.from({ length: 7 }, (_, i) => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: 0.2 + i * 0.12, r: Math.random() * TAU, vr: (Math.random() - 0.5) * 0.8, sd: i * 13 + 5 }));
+  function asteroid(px, py, s, rot, sd) {
+    g.save(); g.translate(px, py); g.rotate(rot);
+    g.beginPath(); for (let i = 0; i < 11; i++) { const a = i / 11 * TAU, rr = s * (0.75 + 0.25 * Math.sin(sd + i * 2.3) + 0.12 * Math.sin(sd * 3 + i * 5.1)); i ? g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath();
+    const gr = g.createRadialGradient(-s * 0.35, -s * 0.4, s * 0.1, 0, 0, s * 1.1); gr.addColorStop(0, "#9a8f86"); gr.addColorStop(0.5, "#4a4240"); gr.addColorStop(1, "#0d0b0c");
+    g.fillStyle = gr; g.fill(); g.strokeStyle = "rgba(160,200,255,.25)"; g.lineWidth = Math.max(0.5, s * 0.05); g.stroke();
+    g.fillStyle = "rgba(0,0,0,.35)"; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(Math.sin(sd + i * 4) * s * 0.4, Math.cos(sd * 2 + i * 3) * s * 0.35, s * (0.12 + i * 0.05), 0, TAU); g.fill(); }
+    g.restore();
+  }
   function bgSpace(final) {
     const cx = VX(), cy = VY();
-    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H) * 0.85);
-    if (final) { gr.addColorStop(0, "#2a0710"); gr.addColorStop(0.55, "#110308"); gr.addColorStop(1, "#020003"); }
-    else { gr.addColorStop(0, "#0a1430"); gr.addColorStop(1, "#010309"); }
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    // 星雲（やわらかい色の雲）
-    const neb = final ? ["200,30,50", "120,20,90", "255,90,30"] : ["60,90,220", "130,60,200", "30,160,200"];
-    for (let i = 0; i < 3; i++) {
-      const a = S.t * (final ? 0.12 : 0.03) + i * 2.1, r = U * (30 + i * 8);
-      glowDot(cx + Math.cos(a) * r * 1.4, cy + Math.sin(a) * r * 0.7, U * (45 + i * 10), neb[i], final ? 0.28 : 0.16);
-    }
+    drawTex(texture(final ? "space4" : "space3", spaceTex(final)));
+    g.drawImage(starField(final ? "stars4" : "stars3", final ? 500 : 900, final ? ["255,200,200", "255,230,220", "255,160,150"] : ["220,235,255", "255,240,220", "180,200,255", "255,255,255"]), 0, 0, W, H);
+    // 流れる星（前へ進んでいる感じ）
     g.lineCap = "round";
     S.stars.forEach((s) => {
       const px = cx + (s.x / s.z) * W * 0.5, py = cy + (s.y / s.z) * H * 0.5;
       const pz = s.z + 0.015 + S.speed * 0.12, qx = cx + (s.x / pz) * W * 0.5, qy = cy + (s.y / pz) * H * 0.5;
-      const a = Math.min(1, (1 - s.z) * 1.5) * (0.7 + 0.3 * Math.sin(S.t * 3 + s.tw));
-      g.strokeStyle = `rgba(220,235,255,${a})`; g.lineWidth = Math.max(0.6, (1 - s.z) * U * 0.4);
+      const a = Math.min(1, (1 - s.z) * 1.5) * (0.7 + 0.3 * Math.sin(S.t * 3 + s.tw)) * 0.8;
+      g.strokeStyle = final ? `rgba(255,215,215,${a})` : `rgba(220,235,255,${a})`; g.lineWidth = Math.max(0.6, (1 - s.z) * U * 0.35);
       g.beginPath(); g.moveTo(qx, qy); g.lineTo(px, py); g.stroke();
     });
-    if (!final) { // 大きな星（夜の側が暗く、ふちが大気で光る）
-      const px = W * 0.02, py = H * 1.45, r = Math.max(W, H) * 0.7;
-      const pg = g.createRadialGradient(px + r * 0.45, py - r * 0.55, r * 0.1, px, py, r);
-      pg.addColorStop(0, "#3f7fb5"); pg.addColorStop(0.4, "#123459"); pg.addColorStop(0.85, "#06152a"); pg.addColorStop(1, "#020812");
-      g.fillStyle = pg; g.beginPath(); g.arc(px, py, r, 0, TAU); g.fill();
-      g.save(); g.shadowColor = "rgba(120,200,255,.9)"; g.shadowBlur = U * 5;
-      g.strokeStyle = "rgba(140,210,255,.7)"; g.lineWidth = U * 0.6; g.beginPath(); g.arc(px, py, r, -1.45, -0.05); g.stroke(); g.restore();
+    if (!final) {
+      // 右上の遠い恒星（横に伸びる光）
+      const fx = W * 0.86, fy = H * 0.14;
+      g.save(); g.globalCompositeOperation = "lighter";
+      glowDot(fx, fy, U * 26, "255,220,180", 0.35); glowDot(fx, fy, U * 5, "255,250,240", 1);
+      const lg = g.createLinearGradient(fx - W * 0.3, 0, fx + W * 0.3, 0); lg.addColorStop(0, "rgba(255,220,190,0)"); lg.addColorStop(0.5, "rgba(255,230,200,.5)"); lg.addColorStop(1, "rgba(255,220,190,0)");
+      g.fillStyle = lg; g.fillRect(fx - W * 0.3, fy - U * 0.25, W * 0.6, U * 0.5);
+      g.restore();
+      // 惑星（左下）
+      const r = Math.max(W, H) * 0.62, px = W * 0.06, py = H * 1.38;
+      g.drawImage(planetImg(r), px - r, py - r, r * 2, r * 2);
+      g.save(); g.globalCompositeOperation = "lighter"; g.shadowColor = "rgba(120,200,255,.9)"; g.shadowBlur = U * 6;
+      g.strokeStyle = "rgba(140,210,255,.55)"; g.lineWidth = U * 0.5; g.beginPath(); g.arc(px, py, r * 1.005, -1.55, -0.2); g.stroke(); g.restore();
+      // 岩のかけら（ゆっくり回りながら手前へ）
+      ROCKS3.forEach((k) => {
+        k.z -= 0.0006 * (S.speed / 0.2); k.r += k.vr * 0.016;
+        if (k.z < 0.08) { k.z = 1; k.x = Math.random() * 2 - 1; k.y = Math.random() * 2 - 1; }
+        const sx = cx + (k.x / k.z) * W * 0.35, sy = cy + (k.y / k.z) * H * 0.35, s = U * 1.2 / k.z, a = Math.min(1, (1 - k.z) * 2);
+        if (Math.abs(k.x) < 0.25 && Math.abs(k.y) < 0.25) return; // 真ん中（ボスの前）には出さない
+        g.globalAlpha = a; asteroid(sx, sy, s, k.r, k.sd); g.globalAlpha = 1;
+      });
+    } else {
+      // 暗い穴のまわりを回る光の輪
+      const R0 = Math.min(W, H) * 0.2, tilt = -0.18;
+      g.save(); g.translate(cx, cy + H * 0.02); g.rotate(tilt); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+      for (let i = 0; i < 160; i++) {
+        const rr = R0 * (1.05 + Math.pow((i * 0.618) % 1, 1.6) * 1.9), sp = 1.6 / Math.pow(rr / R0, 1.5), a0 = i * 2.39996 + S.t * sp;
+        const len = 0.35 + ((i * 0.37) % 1) * 0.5, hot = Math.max(0, 1.6 - rr / R0) ;
+        g.strokeStyle = `rgba(255,${120 + hot * 110 | 0},${60 + hot * 120 | 0},${0.1 + hot * 0.18})`; g.lineWidth = Math.max(0.8, U * (0.25 + hot * 0.4));
+        g.beginPath(); g.ellipse(0, 0, rr, rr * 0.3, 0, a0, a0 + len); g.stroke();
+      }
+      glowDot(0, 0, R0 * 1.6, "255,90,40", 0.3);
+      g.restore();
+      g.fillStyle = "#000"; g.beginPath(); g.arc(cx, cy + H * 0.02, R0 * 0.82, 0, TAU); g.fill();
+      g.save(); g.globalCompositeOperation = "lighter"; g.strokeStyle = "rgba(255,190,140,.7)"; g.lineWidth = U * 0.5; g.shadowColor = "#ff7a3a"; g.shadowBlur = U * 3;
+      g.beginPath(); g.arc(cx, cy + H * 0.02, R0 * 0.84, 0, TAU); g.stroke(); g.restore();
+      if (S.bolt > 0) {
+        bolt(S.boltX, 0, H * 0.65, S.bolt, U * 0.35);
+        g.fillStyle = `rgba(255,120,150,${S.bolt * 0.08})`; g.fillRect(0, 0, W, H);
+      }
     }
-    if (final && S.bolt > 0) {
-      g.save(); g.shadowColor = "#ff6a8a"; g.shadowBlur = U * 4;
-      g.strokeStyle = `rgba(255,220,235,${S.bolt})`; g.lineWidth = U * 0.35; g.beginPath();
-      let x = S.boltX, y = 0; g.moveTo(x, y);
-      while (y < H * 0.65) { x += rnd(-5, 5) * U; y += rnd(3, 7) * U; g.lineTo(x, y); }
-      g.stroke(); g.restore();
-      g.fillStyle = `rgba(255,120,150,${S.bolt * 0.08})`; g.fillRect(0, 0, W, H);
-    }
+    vignette(final ? 0.75 : 0.55);
+  }
+  function vignette(a) {
+    const gr = g.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.35, W / 2, H * 0.45, Math.max(W, H) * 0.8);
+    gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, `rgba(0,0,0,${a})`); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   }
 
   // ------------------------------------------------------------------

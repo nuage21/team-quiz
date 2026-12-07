@@ -37,6 +37,8 @@
   }
   .screen { display: none; position: fixed; inset: 0; padding: 3vh 3vw; flex-direction: column; align-items: center; justify-content: center; justify-content: safe center; gap: 2vh; overflow: auto; padding-bottom: calc(3vh + env(safe-area-inset-bottom)); }
   .screen.active { display: flex; }
+  /* 大画面（映すだけ）の画面はスクロールさせない。ほかの4本と同じ（12/07） */
+  #host-lobby, #host-game { overflow: hidden; overscroll-behavior: none; touch-action: none; }
   h1 { font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; font-size: 9vmin; margin: 0; letter-spacing: .1em; text-align: center; color: var(--gold); text-shadow: 0 0 3vmin rgba(242,193,78,.35); }
   h2 { font-size: 4.4vmin; margin: 0; text-align: center; }
   .sub { color: var(--muted); font-size: 2.4vmin; margin: 0; text-align: center; line-height: 1.6; }
@@ -48,6 +50,7 @@
   button:active { transform: translateY(.5vmin); box-shadow: 0 .1vmin 0 #8a5a14; }
   /* 部屋の親の「参加する」：押したら薄く → 入れたら緑に変わって弾む（下の説明文で知らせない。12/07） */
   body #btnHubJoin.wait { opacity: .65; }
+  body.fs-touch .screen { padding-top: 72px !important; }
   body #hMe:empty { display: none; }
   body #btnHubJoin small { display: block; font-size: 14px; opacity: .95; margin-top: 2px; }
   body #btnHubJoin.joined { background: linear-gradient(#6ff0a0, #19a957) !important; color: #fff !important; text-shadow: 0 1px 0 rgba(0,60,20,.5); box-shadow: 0 0 0 3px #fff, 0 0 18px rgba(70,240,140,.85) !important; animation: meJoined .55s cubic-bezier(.2,1.6,.4,1); }
@@ -473,6 +476,7 @@
 <div class="dlg" id="dlg"><div class="dlgbox"><div id="dlgBody"></div><div class="row" id="dlgBtns"></div></div></div>
 
 <script src="lib/peerjs.min.js"></script>
+<script src="lib/synth.js"></script>
 <script src="lib/qrcode.js"></script>
 <script src="questions.js"></script>
 <script>
@@ -527,13 +531,16 @@ function tone(freq, dur, type = "sine", vol = 0.15, when = 0) {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
 }
+// 部品は lib/synth.js（2026-12-07 作り直し）
 const sfx = {
-  bell() { [0, 0.02].forEach((w) => { tone(196, 3.2, "sine", 0.25, w); tone(392 * 1.01, 2.4, "sine", 0.08, w); tone(588, 1.6, "triangle", 0.05, w); }); },
-  tick() { tone(1200, 0.05, "square", 0.05); },
-  in() { tone(880, 0.08, "triangle", 0.08); },
-  close() { tone(330, 0.25, "square", 0.08); tone(247, 0.4, "square", 0.08, 0.2); },
-  reveal() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.35, "triangle", 0.12, i * 0.1)); },
-  drum() { for (let i = 0; i < 14; i++) tone(90 + Math.random() * 30, 0.08, "triangle", 0.18, i * 0.07); },
+  bell() { Synth.gong(); }, // 1問目の「ゴーン」
+  tick() { Synth.tick(true); }, // 残り5秒
+  in() { Synth.pop(0.8); }, // 次の問題・答えが届いた（何度も鳴るので小さめ）
+  close() { Synth.stop(); }, // 締め切り「ジャン・ジャン」
+  reveal() { Synth.reveal(); },
+  drum() { Synth.drumroll(1); }, // 1秒後の正解発表で「ジャン」
+  rank() { Synth.fanfare(false); },
+  final() { Synth.fanfare(true); },
 };
 
 // 花火（順位発表・最終結果）
@@ -956,8 +963,8 @@ function phaseFx(phase, qi) {
   if (phase === "question") { if (qi === 0) sfx.bell(); else sfx.in(); }
   else if (phase === "closed") sfx.close();
   else if (phase === "reveal") { sfx.drum(); setTimeout(() => sfx.reveal(), 1000); }
-  else if (phase === "ranking") fireworks(3);
-  else if (phase === "final") { fireworks(10); sfx.reveal(); }
+  else if (phase === "ranking") { fireworks(3); sfx.rank(); }
+  else if (phase === "final") { fireworks(10); sfx.final(); }
 }
 
 // 1問の判定（手で直した分を優先）
@@ -1019,6 +1026,9 @@ function hostActions() {
 const V = { peer: null, conn: null, room: "", key: "", ansN: 0, timer: null, last: -1, on: false };
 // 指で触る端末（iPad など）で映したときは、自動の全画面のかわりに「全画面にする」ボタンを出す（2026-12-07）。
 // 押せば全画面になり、全画面のあいだは隠れる。全画面の仕組みがない端末（iPhone）では出さない
+// iPad などの全画面では、左上に端末の「✖（全画面をやめる）」が重なる。そのあいだは画面の中身を下げる（2026-12-07）
+function fsTouchMark() { document.body.classList.toggle("fs-touch", isTouchDevice() && !!(document.fullscreenElement || document.webkitFullscreenElement)); }
+document.addEventListener("fullscreenchange", fsTouchMark); document.addEventListener("webkitfullscreenchange", fsTouchMark);
 function fullBtn() {
   const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
   if (!req || document.getElementById("btnFull") || document.getElementById("rFull")) return;
@@ -1086,6 +1096,7 @@ function renderLobby() {
       <div class="names">${mem.map(([, x]) => `<span class="${x.online ? "" : "off"}">${esc(x.name)}</span>`).join("、")}</div></div>`;
   }).join("");
   $("lobbyInfo").textContent = `${H.src ? H.src : "いろいろクイズ"}・全${H.qn}問・1問${H.limit}秒・点はチームの正解率（1問100点満点）。${H.auto ? "部屋を作った人のスマホ" : "司会のスマホ"}で「スタート」を押すと始まります。`;
+  fitScreen("host-lobby", "lobbymain");
 }
 
 function renderGame(soft) {
@@ -1119,7 +1130,19 @@ function renderGame(soft) {
         <span class="sc">${fmtPt(x.pt)}点<small>平均正解率 ${done ? Math.round(x.pt / done) : 0}%</small></span></div>`).reverse().join("")}</div>`;
     $("msg").textContent = fin ? "おつかれさまでした！" : (H.auto ? "まもなく次の問題です" : "");
   }
+  fitScreen("host-game", "gBody");
 }
+
+// 会場の画面はスクロールさせない（12/07）。はみ出すときは中身を縮めて1画面に収める
+function fitScreen(id, innerId) {
+  const sec = $(id), inner = $(innerId) || sec.querySelector("." + innerId); if (!sec || !inner || !sec.classList.contains("active")) return;
+  inner.style.zoom = "";
+  if (sec.scrollHeight <= sec.clientHeight) return;
+  let lo = 0.45, hi = 1; // 収まるいちばん大きい倍率をさがす
+  for (let i = 0; i < 7; i++) { const z = (lo + hi) / 2; inner.style.zoom = z.toFixed(3); if (sec.scrollHeight <= sec.clientHeight) lo = z; else hi = z; }
+  inner.style.zoom = lo.toFixed(3);
+}
+addEventListener("resize", () => { fitScreen("host-lobby", "lobbymain"); fitScreen("host-game", "gBody"); });
 function qboxHtml(q, showAns) {
   let h = `<div class="qbox"><div class="qtext">${esc(q.q)}</div>${q.img ? `<img class="qimg" src="${esc(q.img)}" alt="">` : ""}</div>`;
   if (isChoice(q)) h += `<div class="choices">${q.c.map((c, k) => `<div class="choice ${showAns ? (k === q.a ? "right" : "wrong") : ""}"><span class="k">${KANA[k]}</span><span>${esc(c)}</span></div>`).join("")}</div>`;
