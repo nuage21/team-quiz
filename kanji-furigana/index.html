@@ -87,6 +87,8 @@
     box-shadow: 0 0 0 .03em rgba(255,110,120,.95), 0 0 .4em rgba(255,30,60,.75), inset 0 0 .35em rgba(255,50,80,.4), 0 .15em .4em rgba(0,0,0,.6);
     text-shadow: 0 0 .1em rgba(255,140,150,.9), 0 0 .3em rgba(255,40,70,.6);
   }
+  /* 字体によって略した形で出る字（鰯の「弱」の点が減る）は、点まで入った形に切り替える。12/07「イワシの弱がちゃんと出ない」 */
+  .v78 { font-variant-east-asian: jis78; }
   .kanji .rd { display: none; position: absolute; left: 50%; bottom: 100%; translate: -50% 0; margin-bottom: .4em; white-space: nowrap;
     font-size: calc(var(--fs, 14) * .5vmin); font-weight: 900; color: #fff; background: #27ae60; padding: .1em .6em; border-radius: 99px; box-shadow: 0 .1em 0 #1b7a4f; }
   .kanji.solved .rd { display: block; animation: popbig .4s; }
@@ -144,7 +146,7 @@
   #overlay.boom .small { color: #fff; letter-spacing: .08em; font-size: 3.6vmin; background: rgba(0,0,0,.65); padding: 1vmin 3vmin; border-left: .7vmin solid #ff4d5e; margin-top: 3vmin; }
   #overlay.clear .big { font-size: 18vmin; color: transparent; background: linear-gradient(180deg, #fff6d6, #ffd36b 50%, #c98b1c); -webkit-background-clip: text; background-clip: text; text-shadow: none; filter: drop-shadow(0 0 2.4vmin rgba(255,200,80,.6)); }
   #overlay.clear .small { color: #ffe7a6; }
-  .confetti { position: fixed; top: -5vh; width: 1.6vmin; height: 2.6vmin; border-radius: .3vmin; animation: fall linear forwards; z-index: 11; }
+  #vfx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9; pointer-events: none; }
   /* 正解の演出：漢字の位置に金色の「正解！」をはんこのように打つ。後ろで光の筋が回り、輪が広がる */
   #okfx { position: fixed; left: 50%; top: 50%; z-index: 9; pointer-events: none; display: none; width: 0; height: 0; }
   #okfx.on { display: block; }
@@ -186,7 +188,6 @@
   @keyframes stripes { to { background-position: 3.2vmin 0; } }
   @keyframes hitin { 0% { opacity: 0; transform: scale(1.6); } 100% { opacity: 1; transform: scale(1); } }
   @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
-  @keyframes fall { to { transform: translateY(115vh) rotate(720deg); } }
   @keyframes flash { 0% { opacity: .9; } 100% { opacity: 0; } }
   @keyframes band { to { transform: rotate(-5deg) scaleX(1); } }
   @keyframes redfade { 0% { opacity: 1; } 60% { opacity: .8; } 100% { opacity: 0; } }
@@ -351,9 +352,17 @@ function loose(k) {
 }
 function key(s) { return loose(norm(s)); }
 const readings = (q) => q.a.split("|");
+// 漢字を画面に出すとき用：FULL_FORM の字だけ、点まで入った形で出す
+const FULL_FORM = /[鰯]/g;
+const kj = (k) => esc(k).replace(FULL_FORM, '<span class="v78">$&</span>');
 
-// 同じ種類が続いても（3・2・1）アニメーションを最初からやり直す。12/07「3しか出ない」
-function overlay(kind, big, small) { const o = $("overlay"); o.className = ""; void o.offsetWidth; o.className = "show " + kind; $("ovBig").textContent = big; $("ovSmall").textContent = small || ""; }
+// 同じ種類が続いても（3・2・1）アニメーションを最初からやり直す。12/07「3しか出ない」が2回あったので、
+// クラスの付け直しに頼らず、文字の部品そのものを毎回新しく作り直す（どのブラウザでも必ず最初から動く）
+function overlay(kind, big, small) {
+  const o = $("overlay");
+  for (const id of ["ovBig", "ovSmall"]) { const old = $(id), el = old.cloneNode(false); old.replaceWith(el); }
+  o.className = "show " + kind; $("ovBig").textContent = big; $("ovSmall").textContent = small || "";
+}
 // 正解の演出（漢字の位置に「正解！」）。画面の端も金色に光らせる
 function okFx(x, y, who) {
   const o = $("okfx"); o.style.left = x + "px"; o.style.top = Math.min(y, innerHeight * 0.62) + "px";
@@ -363,14 +372,75 @@ function okFx(x, y, who) {
   fx(1950, () => { o.classList.remove("on"); document.body.classList.remove("okglow"); });
 }
 function hideOverlay() { $("overlay").className = ""; }
-function confetti() {
-  const colors = ["#ffd166", "#2ec27e", "#4cc9f0", "#f72585", "#ffffff"];
-  for (let i = 0; i < 160; i++) {
-    const c = document.createElement("div");
-    c.className = "confetti"; c.style.left = Math.random() * 100 + "vw"; c.style.background = colors[i % colors.length];
-    c.style.animationDuration = 1.5 + Math.random() * 1.5 + "s"; c.style.animationDelay = Math.random() * 0.5 + "s";
-    document.body.appendChild(c); setTimeout(() => c.remove(), 3600);
-  }
+// ラスボスを倒したあとのお祝い：金色の光の筋が回り、花火が次々に開き、金の粉がきらめきながら舞い落ちる。
+// 12/07「紙吹雪がチャチい」で紙吹雪をやめて作り直した。キャンバスに "confetti" の印も付け、大画面以外では出さない
+function victory(ms = 4300) {
+  const cv = document.createElement("canvas"); cv.id = "vfx"; cv.className = "confetti";
+  const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, Hh = innerHeight, U = Math.min(W, Hh);
+  cv.width = W * dpr; cv.height = Hh * dpr; document.body.appendChild(cv);
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const pal = [["#fff3c4", "#ffc23d"], ["#ffffff", "#9fdcff"], ["#ffe1f0", "#ff6fae"], ["#fff8dc", "#ffd76a"], ["#e6fff4", "#5dffc0"]];
+  const sparks = [], shells = [], dust = [];
+  for (let i = 0; i < 140; i++) dust.push({ x: Math.random() * W, y: -Math.random() * Hh, v: U * (0.03 + Math.random() * 0.05), s: U * (0.002 + Math.random() * 0.004), ph: Math.random() * 6.3, sw: Math.random() * 6.3 });
+  let next = 0, t0 = performance.now(), last = t0, n = 0;
+  const star = (x, y, r, a) => { // 4本の光の筋（きらっ）
+    g.globalAlpha = a; g.fillStyle = "#fff";
+    g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r * 0.25, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r * 0.25, y); g.quadraticCurveTo(x, y, x, y - r); g.fill();
+    g.beginPath(); g.moveTo(x - r * 0.7, y); g.quadraticCurveTo(x, y, x, y + r * 0.18); g.quadraticCurveTo(x, y, x + r * 0.7, y); g.quadraticCurveTo(x, y, x, y - r * 0.18); g.quadraticCurveTo(x, y, x - r * 0.7, y); g.fill();
+  };
+  (function frame(now) {
+    const t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000), end = ms / 1000; last = now;
+    const fade = Math.min(1, t * 2) * Math.min(1, (end - t) / 0.8);
+    g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, W, Hh);
+    g.globalCompositeOperation = "lighter";
+    // 1) 画面のまん中から回る金色の光の筋
+    const cx = W / 2, cy = Hh * 0.45, R = Math.hypot(W, Hh) * 0.6;
+    // 細い筋を3枚重ね、太さをずらして ふちをぼかす。2組を逆向きに回す
+    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, R); gr.addColorStop(0, "rgba(255,225,150,.5)"); gr.addColorStop(0.35, "rgba(255,200,100,.18)"); gr.addColorStop(1, "rgba(255,180,60,0)");
+    g.fillStyle = gr;
+    for (const [dir, cnt, sp] of [[1, 12, 0.18], [-1, 9, 0.11]]) for (let i = 0; i < cnt; i++) {
+      const a = dir * t * sp + i * Math.PI * 2 / cnt + (dir < 0 ? 0.2 : 0), w0 = 0.035 + 0.02 * Math.sin(t * 1.7 + i * 2.1);
+      for (const k of [1, 0.6, 0.3]) { g.globalAlpha = fade * 0.22; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R, a - w0 * k, a + w0 * k); g.closePath(); g.fill(); }
+    }
+    // 2) 花火：下から打ち上がり、開いて、重さで垂れながら消える
+    if (t > next && t < end - 1.2) {
+      next = t + 0.28 + Math.random() * 0.25; n++;
+      shells.push({ x: W * (0.12 + Math.random() * 0.76), y: Hh, ty: Hh * (0.12 + Math.random() * 0.35), c: pal[n % pal.length] });
+      if (typeof sfx !== "undefined" && sfx.firework) sfx.firework(0.35);
+    }
+    for (let i = shells.length - 1; i >= 0; i--) {
+      const s = shells[i]; s.y -= (s.y - s.ty) * Math.min(1, dt * 5) + U * 0.002;
+      g.globalAlpha = 0.9; g.fillStyle = "#ffe9b0"; g.beginPath(); g.arc(s.x, s.y, U * 0.004, 0, 6.3); g.fill();
+      if (s.y - s.ty < U * 0.02) {
+        shells.splice(i, 1); const k = 70 + (Math.random() * 30 | 0), sp = U * (0.32 + Math.random() * 0.18);
+        for (let j = 0; j < k; j++) { const a = (j / k) * 6.283 + Math.random() * 0.05, v = sp * (0.85 + Math.random() * 0.3);
+          sparks.push({ x: s.x, y: s.y, tr: [], vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, dec: 0.5 + Math.random() * 0.3, c: s.c, tw: Math.random() < 0.35 }); }
+        sparks.push({ flash: 1, x: s.x, y: s.y });
+      }
+    }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const p = sparks[i];
+      if (p.flash) { g.globalAlpha = p.flash * 0.8; const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, U * 0.18); gr.addColorStop(0, "rgba(255,240,200,.9)"); gr.addColorStop(1, "rgba(255,200,120,0)"); g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, U * 0.18, 0, 6.3); g.fill(); p.flash -= dt * 4; if (p.flash <= 0) sparks.splice(i, 1); continue; }
+      p.tr.push(p.x, p.y); if (p.tr.length > 28) p.tr.splice(0, 2); // 通ったあと（尾）を14点おぼえる
+      p.vx *= 1 - dt * 1.6; p.vy = p.vy * (1 - dt * 1.6) + U * 0.35 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= p.dec * dt;
+      if (p.life <= 0) { sparks.splice(i, 1); continue; }
+      const a = p.life * (p.tw ? 0.45 + 0.55 * Math.abs(Math.sin(now * 0.03 + i)) : 1), tr = p.tr, m = tr.length / 2;
+      g.lineCap = "round"; g.strokeStyle = p.c[1];
+      for (let j = 0; j < m - 1; j++) { // 尾は根もとほど細く薄く
+        const f = (j + 1) / m; g.globalAlpha = a * f * 0.7; g.lineWidth = U * 0.006 * f;
+        g.beginPath(); g.moveTo(tr[j * 2], tr[j * 2 + 1]); g.lineTo(tr[j * 2 + 2], tr[j * 2 + 3]); g.stroke();
+      }
+      g.globalAlpha = a; g.fillStyle = p.c[0]; g.beginPath(); g.arc(p.x, p.y, U * 0.0035, 0, 6.3); g.fill();
+    }
+    // 3) 金の粉：ゆれながら舞い落ち、ときどき強くきらっと光る
+    for (const d of dust) {
+      d.y += d.v * dt; d.x += Math.sin(t * 1.3 + d.sw) * U * 0.01 * dt; if (d.y > Hh + 10) { d.y = -10; d.x = Math.random() * W; }
+      const tw = Math.max(0, Math.sin(t * 3 + d.ph)), a = fade * (0.35 + 0.65 * tw);
+      g.globalAlpha = a; g.fillStyle = "#ffd76a"; g.beginPath(); g.arc(d.x, d.y, d.s, 0, 6.3); g.fill();
+      if (tw > 0.93) star(d.x, d.y, d.s * 7 * (tw - 0.9) / 0.1, fade);
+    }
+    if (t < end) requestAnimationFrame(frame); else cv.remove();
+  })(t0);
 }
 function flashQuake() {
   const f = $("flash"); f.classList.remove("on"); void f.offsetWidth; f.classList.add("on");
@@ -724,6 +794,13 @@ const sfx = {
   },
   boom() { if (Room.mute()) return; audio(); impact(0, 1.8, 1.2); nz(0.1, 2.2, "lowpass", 500, 50, 0.9, 0.1); },
   // 全問クリア：駆け上がる金管 → 和音を3つ（変イ長調・変ロ長調・ハ長調）→ 最後を長く。鐘とシンバル
+  // 花火が開く音：ドン（低い破裂）→ パチパチ（細かい火花）
+  firework(v = 0.35) {
+    if (Room.mute()) return; audio();
+    const d = 0.35 + Math.random() * 0.2;
+    sub(d, 0.4, 70, 35, v); nz(d, 0.35, "lowpass", 900, 200, v * 1.2, 0.003);
+    for (let i = 0; i < 8; i++) nz(d + 0.25 + Math.random() * 0.7, 0.025, "highpass", 4000, 3000, v * (0.3 + Math.random() * 0.4), 0.001);
+  },
   clear() {
     if (Room.mute()) return; audio();
     [392, 523, 659, 784].forEach((f, i) => brass(i * 0.1, f, 0.09, 0.12, 1.2));
@@ -869,7 +946,7 @@ function showKanji(fresh) {
   const el = $("kanji"), q = curQ();
   el.style.setProperty("--kd", (fresh && SC ? SC.windup() : 0) + "s");
   el.className = "kanji on" + (PLAN[H.qi] === 4 ? " emerge" : "");
-  el.innerHTML = `<span class="rd"></span><span class="kt">${esc(q.k)}</span>`;
+  el.innerHTML = `<span class="rd"></span><span class="kt">${kj(q.k)}</span>`;
   el.style.setProperty("--fs", Math.min(15, 58 / Array.from(q.k).length).toFixed(2));
   placeKanji(1 - fuseRemain() / (LIMIT * 1000));
 }
@@ -915,10 +992,10 @@ function stageIn() {
   stopFuse(); hideKanji();
   H.phase = "intro"; H.qMiss = 0; H.wrongMsg = "";
   if (b === 4) {
-    // ラスボス：画面が暗くなり、警報が鳴り、ゆれながら巨大な敵があらわれる
+    // ラスボス：画面が暗くなり、警報が鳴り、ゆれながら魔王があらわれる（12/07「魔王は巨大じゃない」で文言を変えた）
     document.body.classList.add("dark", "alarm");
     sfx.bossTheme();
-    fx(400, () => overlay("warn", "WARNING", "巨大な敵が接近中"));
+    fx(400, () => overlay("warn", "WARNING", "魔王が目を覚ました"));
     fx(2600, () => { if (SC) SC.restage(4); document.body.classList.remove("dark"); flashQuake(); sfx.boom(); });
     fx(3400, flashQuake);
     fx(4200, () => { overlay("stage", "最後の1問", "FINAL STAGE"); sfx.finale(); });
@@ -983,7 +1060,7 @@ function hit(reading) {
     H.outcome = "clear";
     fx(1700, () => { if (SC) SC.defeat(); sfx.boom(); flashQuake(); });
     fx(2300, () => { sfx.boom(); flashQuake(); if (SC) { const [mx, my] = SC.mouth(); SC.boom(mx, my, 2.4); } });
-    fx(3300, () => { overlay("clear", "クリア", "全10問 突破"); confetti(); sfx.clear(); });
+    fx(3300, () => { overlay("clear", "クリア", "全10問 突破"); victory(); sfx.clear(); });
     later(7600, "finish");
   } else if (bossEnd) {
     fx(1700, () => { if (SC) SC.defeat(); sfx.boom(); flashQuake(); });
@@ -1034,7 +1111,7 @@ function finish() {
   if (!H.outcome) H.outcome = H.cleared >= H.order.length ? "clear" : "over";
   $("resultTitle").textContent = H.outcome === "clear" ? "🎉 クリア！" : "ゲームオーバー";
   $("finalScore").textContent = `${H.cleared} / ${H.order.length} 問 正解`;
-  $("history").innerHTML = H.log.map((x, i) => `${x.ok ? "⭕" : "❌"} ${i + 1}問目　<b>${esc(x.k)}</b>（${esc(x.r)}）${x.miss ? `　時間切れ${x.miss}回` : ""}`).join("<br>");
+  $("history").innerHTML = H.log.map((x, i) => `${x.ok ? "⭕" : "❌"} ${i + 1}問目　<b>${kj(x.k)}</b>（${esc(x.r)}）${x.miss ? `　時間切れ${x.miss}回` : ""}`).join("<br>");
   Room.showGame("host-result");
   controls([["もう一度遊ぶ", "", "again", [], { any: true }], ["ロビーへ戻る", "ghost", "lobby", [], { any: true }]]);
   broadcast();
@@ -1179,11 +1256,11 @@ function renderPlay() {
     const nextMine = s.owner.findIndex((o, k) => k > s.ans && o === s.seat);
     body.innerHTML = mine
       ? `<div class="myturn">あなたの番！（${s.ans + 1}番）</div>
-        <div class="pclue">${esc(s.kanji)}</div>
+        <div class="pclue">${kj(s.kanji)}</div>
         <div class="pcount" id="pCount"></div>
         <input type="text" id="pText" lang="ja" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="よみがなを ひらがなで">
         <button id="pSend">ミサイル発射！</button><div class="msg" id="pSent">${s.wrongMsg ? `<span class="buzz">${esc(s.wrongMsg)}。もう一回！</span>` : ""}</div>`
-      : `<div class="pclue">${esc(s.kanji)}</div><div class="pcount" id="pCount"></div>
+      : `<div class="pclue">${kj(s.kanji)}</div><div class="pcount" id="pCount"></div>
         ${s.wrongMsg ? `<div class="msg buzz">${esc(s.wrongMsg)}</div>` : ""}
         <div class="msg">${who} が回答中…</div>
         ${nextMine >= 0 ? `<div class="sub">あなたの番は ${nextMine + 1}番目（時間切れが出たら交代）</div>` : mySlots.every((k) => k < s.ans) ? `<div class="sub">あなたの番は終わりました。みんなを応援しよう！</div>` : ""}`;
@@ -1210,7 +1287,7 @@ function renderPlay() {
     };
     tick(); if (!s.paused) P.timer = setInterval(tick, 200);
   } else if (s.phase === "hit") {
-    body.innerHTML = `<div class="presult" style="color:#2ec27e">正解！</div><div class="pclue" style="display:block">${esc(s.kanji)}</div><div class="msg">「${esc(s.reading)}」</div>
+    body.innerHTML = `<div class="presult" style="color:#2ec27e">正解！</div><div class="pclue" style="display:block">${kj(s.kanji)}</div><div class="msg">「${esc(s.reading)}」</div>
       <div class="sub">${s.qNo >= s.qTotal ? "最後の敵に命中！" : "同じ人が、次の漢字に挑戦します"}</div>`;
     const k = "hit" + s.qNo;
     if (P.lastKey !== k) { P.lastKey = k; if (navigator.vibrate) navigator.vibrate(100); }
@@ -1266,10 +1343,10 @@ Room.init({
     }[H.phase] || "";
   },
   mcInfo() {
-    if (H.phase === "result") return `<h3>これまでの結果</h3><div class="r-note">${H.log.map((x) => `${x.ok ? "⭕" : "❌"} ${esc(x.k)}（${esc(x.r)}）`).join("<br>")}</div>`;
+    if (H.phase === "result") return `<h3>これまでの結果</h3><div class="r-note">${H.log.map((x) => `${x.ok ? "⭕" : "❌"} ${kj(x.k)}（${esc(x.r)}）`).join("<br>")}</div>`;
     const q = curQ();
     if (!q) return `<p class="r-note">まだ始まっていません</p>`;
-    return `<h3>いまの漢字</h3><div style="font-weight:bold;font-size:28px">${esc(q.k)}</div><div class="r-note">正解の読み：${esc(readings(q).join("・"))}</div>`;
+    return `<h3>いまの漢字</h3><div style="font-weight:bold;font-size:28px">${kj(q.k)}</div><div class="r-note">正解の読み：${esc(readings(q).join("・"))}</div>`;
   },
   displayLobby() { renderLobby(); },
   viewPrepare(room) {

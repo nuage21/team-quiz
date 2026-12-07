@@ -206,14 +206,32 @@ function init(cv, opt) {
     const k = key + ":" + Math.round(W) + "x" + Math.round(H);
     if (TEX[key] && TEX[key].k === k) return TEX[key].c;
     const c = document.createElement("canvas"); c.width = Math.round(W); c.height = Math.round(H);
-    const x = c.getContext("2d"); let s = 11; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    const x = c.getContext("2d"); let s = 11; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280); const big = [];
     for (let i = 0; i < n; i++) {
       const px = r() * W, py = r() * H, m = Math.pow(r(), 6), a = 0.25 + r() * 0.6, col = tint[Math.floor(r() * tint.length)];
       x.fillStyle = `rgba(${col},${a})`; x.beginPath(); x.arc(px, py, 0.4 + m * U * 0.35, 0, TAU); x.fill();
       if (m > 0.55) { const gl = x.createRadialGradient(px, py, 0, px, py, U * 2.2 * m); gl.addColorStop(0, `rgba(${col},.5)`); gl.addColorStop(1, `rgba(${col},0)`); x.fillStyle = gl; x.fillRect(px - U * 3, py - U * 3, U * 6, U * 6);
-        x.strokeStyle = `rgba(${col},.35)`; x.lineWidth = 0.6; x.beginPath(); x.moveTo(px - U * 2.5 * m, py); x.lineTo(px + U * 2.5 * m, py); x.moveTo(px, py - U * 2.5 * m); x.lineTo(px, py + U * 2.5 * m); x.stroke(); }
+        if (m > 0.8 && big.length < 24) big.push({ x: px, y: py, m, col, ph: r() * TAU, sp: 0.6 + r() * 0.9 }); } // 光の筋は毎回動かして描く（twinkle）
     }
-    TEX[key] = { k, c }; return c;
+    TEX[key] = { k, c, big }; return c;
+  }
+  // 大きい星の「きらっ」：先へ行くほど細く消えていく光の筋（縦横の長い4本＋斜めの短い4本）と明るい芯。
+  // 長さと明るさがゆっくり脈打ち、ときどき強く光る。12/07「ただの直線みたい」で作り直した
+  function twinkle(list, t) {
+    g.save(); g.globalCompositeOperation = "lighter";
+    for (const b of list) {
+      const p = 0.5 + 0.5 * Math.sin(t * b.sp + b.ph), flare = Math.pow(Math.max(0, Math.sin(t * b.sp * 0.37 + b.ph * 2)), 12);
+      const L = U * (2.2 + 4.5 * b.m) * (0.7 + 0.3 * p + 0.8 * flare), wd = U * (0.08 + 0.14 * b.m), a = 0.5 + 0.3 * p + 0.2 * flare;
+      for (let k = 0; k < 8; k++) {
+        const ang = k * Math.PI / 4 + 0.12, diag = k % 2 === 1, l = diag ? L * 0.38 : L, w = diag ? wd * 0.6 : wd;
+        const ex = b.x + Math.cos(ang) * l, ey = b.y + Math.sin(ang) * l, nx = -Math.sin(ang) * w, ny = Math.cos(ang) * w;
+        const gr = g.createLinearGradient(b.x, b.y, ex, ey); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(0.25, `rgba(${b.col},${a * 0.55})`); gr.addColorStop(1, `rgba(${b.col},0)`);
+        g.fillStyle = gr; g.beginPath(); g.moveTo(b.x + nx, b.y + ny); g.quadraticCurveTo(b.x + (ex - b.x) * 0.2, b.y + (ey - b.y) * 0.2, ex, ey); g.quadraticCurveTo(b.x + (ex - b.x) * 0.2, b.y + (ey - b.y) * 0.2, b.x - nx, b.y - ny); g.closePath(); g.fill();
+      }
+      glowDot(b.x, b.y, U * (0.6 + 1.2 * b.m) * (1 + flare), b.col, 0.5 + 0.4 * p);
+      glowDot(b.x, b.y, U * (0.18 + 0.25 * b.m), "255,255,255", 0.9);
+    }
+    g.restore();
   }
 
   // 海：嵐の前の夕暮れ。厚い雲の切れ間から沈む日が差し、岩の島が影になる。うねる海が手前へ流れる
@@ -425,7 +443,9 @@ function init(cv, opt) {
   function bgSpace(final) {
     const cx = VX(), cy = VY();
     drawTex(texture(final ? "space4" : "space3", spaceTex(final)));
-    g.drawImage(starField(final ? "stars4" : "stars3", final ? 500 : 900, final ? ["255,200,200", "255,230,220", "255,160,150"] : ["220,235,255", "255,240,220", "180,200,255", "255,255,255"]), 0, 0, W, H);
+    const sk = final ? "stars4" : "stars3";
+    g.drawImage(starField(sk, final ? 500 : 900, final ? ["255,200,200", "255,230,220", "255,160,150"] : ["220,235,255", "255,240,220", "180,200,255", "255,255,255"]), 0, 0, W, H);
+    twinkle(TEX[sk].big, S.t);
     // 流れる星（前へ進んでいる感じ）
     g.lineCap = "round";
     S.stars.forEach((s) => {
@@ -446,8 +466,10 @@ function init(cv, opt) {
       // 惑星（左下）
       const r = Math.max(W, H) * 0.62, px = W * 0.06, py = H * 1.38;
       g.save(); g.beginPath(); g.arc(px, py, r, 0, TAU); g.clip(); g.imageSmoothingEnabled = true; g.drawImage(planetImg(r), px - r, py - r, r * 2, r * 2); g.restore();
-      g.save(); g.globalCompositeOperation = "lighter"; g.shadowColor = "rgba(120,200,255,.9)"; g.shadowBlur = U * 6;
-      g.strokeStyle = "rgba(140,210,255,.55)"; g.lineWidth = U * 0.5; g.beginPath(); g.arc(px, py, r * 1.005, -1.55, -0.2); g.stroke(); g.restore();
+      // 大気のぼんやりした光（ふちに線は引かない。12/07「水色の細い線が気になる」）
+      const ag = g.createRadialGradient(px, py, r * 0.97, px, py, r * 1.05);
+      ag.addColorStop(0, "rgba(110,180,255,0)"); ag.addColorStop(0.36, "rgba(120,190,255,.22)"); ag.addColorStop(0.5, "rgba(110,175,250,.12)"); ag.addColorStop(1, "rgba(90,150,240,0)");
+      g.save(); g.globalCompositeOperation = "lighter"; g.fillStyle = ag; g.beginPath(); g.arc(px, py, r * 1.05, 0, TAU); g.fill(); g.restore();
       // 岩のかけら（ゆっくり回りながら手前へ）
       ROCKS3.forEach((k) => {
         k.z -= 0.0006 * (S.speed / 0.2); k.r += k.vr * 0.016;
