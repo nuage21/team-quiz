@@ -184,62 +184,62 @@
   .history { font-size: 2.6vmin; color: var(--muted); max-height: 32vh; overflow-y: auto; text-align: left; line-height: 1.7; }
 
   /* スマホ（回答者） */
-  .p-screen { padding: 4vh 6vw; gap: 2.5vh; }
+  .p-screen { padding: 4vh calc(var(--u) * 6); gap: 2.5vh; }
   /* 答える人のスマホ（と自分も答える部屋の親）：会場と同じ3Dの場面を全画面に出し、その上に
      木の看板（問題）・左右の札・残り時間のバー・進み具合・手前のトロッコの縁を重ねる（2026/12/06） */
   body.mini-scene:has(#p-play.active) #host-game { display: block; z-index: 0; }
   body.mini-scene:has(#p-play.active) #host-game :is(.sign, .choice, #count, .gauge, .room, .hud, .rim) { display: none; }
   body.mini-scene:has(#p-play.active) #temple :is(#cleared, #clearBand) { transform: scale(.6); }
   body.mini-scene:has(#p-play.active) #templeSub { display: none; }
-  body.mini-scene #p-play { z-index: 1; background: transparent; justify-content: flex-start !important; gap: 2vh; padding: 2vh 4vw calc(2vh + env(safe-area-inset-bottom)) !important; }
-  body.mini-scene #p-play::after { content: ""; position: fixed; left: -3vw; right: -3vw; bottom: -1vh; height: 13vh; z-index: -1; border-radius: 6vw 6vw 0 0;
-    background: repeating-linear-gradient(90deg, transparent 0 22vw, rgba(0,0,0,.35) 22vw 22.8vw), linear-gradient(#8b5a2b, #6b4220 40%, #4a2c14);
-    border-top: 2.4vw solid #5d5d62; box-shadow: 0 -2vw 5vw rgba(0,0,0,.6); }
+  body.mini-scene #p-play { z-index: 1; background: transparent; justify-content: flex-start !important; gap: 2vh; padding: 2vh calc(var(--u) * 4) calc(2vh + env(safe-area-inset-bottom)) !important; }
+  body.mini-scene #p-play::after { content: ""; position: fixed; left: -3vw; right: -3vw; bottom: -1vh; height: 13vh; z-index: -1; border-radius: calc(var(--u) * 6) calc(var(--u) * 6) 0 0;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(var(--u) * 22), rgba(0,0,0,.35) calc(var(--u) * 22) calc(var(--u) * 22.8)), linear-gradient(#8b5a2b, #6b4220 40%, #4a2c14);
+    border-top: calc(var(--u) * 2.4) solid #5d5d62; box-shadow: 0 -2vw calc(var(--u) * 5) rgba(0,0,0,.6); }
   body.mini-scene #p-play #pBody { flex: 1; justify-content: space-between; }
-  body.mini-scene .myseat { align-self: flex-start; font-size: 3.6vw; color: #f3e6d2; background: rgba(20,12,6,.6); border-radius: 99px; padding: .6vw 3vw; }
-  body.mini-scene .myseat b { font-size: 5vw; }
-  body.mini-scene .pclue { position: relative; margin-top: 2vw; padding: 4vw 3vw; border-radius: 2vw; color: #fff; font-size: 6vw; font-weight: 900;
-    -webkit-text-stroke: .5vw #111; paint-order: stroke fill; text-shadow: 0 .8vw 0 rgba(0,0,0,.6);
-    background: repeating-linear-gradient(180deg, rgba(0,0,0,.12) 0 .5vw, transparent .5vw 4vw), linear-gradient(#9a6a3c, #6e4524 55%, #5a3719);
-    border: 1.2vw solid #3b230f; box-shadow: 0 2vw 4vw rgba(0,0,0,.6), inset 0 0 3vw rgba(0,0,0,.4); }
-  body.mini-scene .pclue::before, body.mini-scene .pclue::after { content: ""; position: absolute; left: 3vw; right: 3vw; height: 3.6vw;
-    background: radial-gradient(ellipse 1.8vw 1.2vw at 50% 50%, transparent 52%, #d9d9d9 56%, #7d7d7d 78%, transparent 82%) 0 0 / 4vw 3.6vw repeat-x; }
+  body.mini-scene .myseat { align-self: flex-start; font-size: calc(var(--u) * 3.6); color: #f3e6d2; background: rgba(20,12,6,.6); border-radius: 99px; padding: calc(var(--u) * .6) calc(var(--u) * 3); }
+  body.mini-scene .myseat b { font-size: calc(var(--u) * 5); }
+  body.mini-scene .pclue { position: relative; margin-top: calc(var(--u) * 2); padding: calc(var(--u) * 4) calc(var(--u) * 3); border-radius: calc(var(--u) * 2); color: #fff; font-size: calc(var(--u) * 6); font-weight: 900;
+    -webkit-text-stroke: calc(var(--u) * .5) #111; paint-order: stroke fill; text-shadow: 0 calc(var(--u) * .8) 0 rgba(0,0,0,.6);
+    background: repeating-linear-gradient(180deg, rgba(0,0,0,.12) 0 calc(var(--u) * .5), transparent calc(var(--u) * .5) calc(var(--u) * 4)), linear-gradient(#9a6a3c, #6e4524 55%, #5a3719);
+    border: calc(var(--u) * 1.2) solid #3b230f; box-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 4) rgba(0,0,0,.6), inset 0 0 calc(var(--u) * 3) rgba(0,0,0,.4); }
+  body.mini-scene .pclue::before, body.mini-scene .pclue::after { content: ""; position: absolute; left: calc(var(--u) * 3); right: calc(var(--u) * 3); height: calc(var(--u) * 3.6);
+    background: radial-gradient(ellipse calc(var(--u) * 1.8) calc(var(--u) * 1.2) at 50% 50%, transparent 52%, #d9d9d9 56%, #7d7d7d 78%, transparent 82%) 0 0 / calc(var(--u) * 4) calc(var(--u) * 3.6) repeat-x; }
   body.mini-scene .pclue::before { top: -2.8vw; } body.mini-scene .pclue::after { bottom: -2.8vw; }
-  body.mini-scene .pchoices button { min-height: 36vw; background: rgba(255,250,240,.94); }
+  body.mini-scene .pchoices button { min-height: calc(var(--u) * 36); background: rgba(255,250,240,.94); }
   body.mini-scene .pchoices button.sel { background: #ffd54a; }
   body.mini-scene .pcount { display: none; }
-  body.mini-scene :is(.msg, .sub, .presult) { color: #fff; text-shadow: 0 0 2vw #000, 0 .5vw 0 #000; }
-  body.mini-scene .msg { background: rgba(20,12,6,.55); border-radius: 3vw; padding: 3vw 4vw; }
+  body.mini-scene :is(.msg, .sub, .presult) { color: #fff; text-shadow: 0 0 calc(var(--u) * 2) #000, 0 calc(var(--u) * .5) 0 #000; }
+  body.mini-scene .msg { background: rgba(20,12,6,.55); border-radius: calc(var(--u) * 3); padding: calc(var(--u) * 3) calc(var(--u) * 4); }
   /* 残り時間のバー */
-  .ptime { width: 100%; height: 4.4vw; border-radius: 99px; background: rgba(10,20,40,.85); border: .8vw solid #cfd6df; box-shadow: 0 0 3vw rgba(0,0,0,.6); overflow: hidden; }
+  .ptime { width: 100%; height: calc(var(--u) * 4.4); border-radius: 99px; background: rgba(10,20,40,.85); border: calc(var(--u) * .8) solid #cfd6df; box-shadow: 0 0 calc(var(--u) * 3) rgba(0,0,0,.6); overflow: hidden; }
   .ptime i { display: block; height: 100%; width: 100%; border-radius: 99px; background: linear-gradient(#7fc4ff, #1e7be0 50%, #0d4fa8); transition: width .2s linear; }
   .ptime.hurry i { background: linear-gradient(#ffb0a6, #e63946 50%, #a3121f); }
   /* 進み具合（何問目まで来たか） */
-  .pprog { display: flex; justify-content: center; gap: 2vw; margin-bottom: 1vh; }
-  .pprog span { width: 10vw; height: 10vw; display: grid; place-items: center; border-radius: 1.6vw; font-size: 5.4vw; font-weight: 900;
-    color: #6b5a47; background: linear-gradient(#c9b27a, #8a6d3b); border: .8vw solid #5a4320; box-shadow: inset 0 0 1.5vw rgba(0,0,0,.4); }
-  .pprog span.done { color: #fff; background: linear-gradient(#a6e36b, #4f9a1e); -webkit-text-stroke: .3vw #1d3d06; paint-order: stroke fill; }
+  .pprog { display: flex; justify-content: center; gap: calc(var(--u) * 2); margin-bottom: 1vh; }
+  .pprog span { width: calc(var(--u) * 10); height: calc(var(--u) * 10); display: grid; place-items: center; border-radius: calc(var(--u) * 1.6); font-size: calc(var(--u) * 5.4); font-weight: 900;
+    color: #6b5a47; background: linear-gradient(#c9b27a, #8a6d3b); border: calc(var(--u) * .8) solid #5a4320; box-shadow: inset 0 0 calc(var(--u) * 1.5) rgba(0,0,0,.4); }
+  .pprog span.done { color: #fff; background: linear-gradient(#a6e36b, #4f9a1e); -webkit-text-stroke: calc(var(--u) * .3) #1d3d06; paint-order: stroke fill; }
   .pprog span.now { color: #fff; background: linear-gradient(#ffe27a, #e0a63a); animation: beatS 1s infinite; }
   .pprog span.miss { color: #fff; background: linear-gradient(#ff8a80, #c62828); }
-  .pprog.many span { width: 7vw; height: 7vw; font-size: 4vw; }
-  .p-screen h1 { font-size: 10vw; }
-  .p-screen .sub, .p-screen .msg { font-size: 4.5vw; }
-  .p-screen button { font-size: 6vw; padding: 3vw 8vw; border-radius: 3vw; }
-  .p-screen input[type=text] { font-size: 6vw; padding: 2.5vw; width: 80vw; }
-  .pseats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.5vw; width: 100%; }
-  .pseats button { padding: 4vw 0; font-size: 8vw; }
-  .pseats small { display: block; font-size: 3vw; font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .myseat { font-size: 5vw; color: var(--muted); text-align: center; }
-  .myseat b { font-size: 9vw; color: var(--accent); }
-  .pclue { background: var(--panel); border-radius: 3vw; padding: 4vw; width: 100%; font-size: 5.5vw; font-weight: bold; text-align: center; line-height: 1.4; }
-  .pcount { font-size: 12vw; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .pprog.many span { width: calc(var(--u) * 7); height: calc(var(--u) * 7); font-size: calc(var(--u) * 4); }
+  .p-screen h1 { font-size: calc(var(--u) * 10); }
+  .p-screen .sub, .p-screen .msg { font-size: calc(var(--u) * 4.5); }
+  .p-screen button { font-size: calc(var(--u) * 6); padding: calc(var(--u) * 3) calc(var(--u) * 8); border-radius: calc(var(--u) * 3); }
+  .p-screen input[type=text] { font-size: calc(var(--u) * 6); padding: calc(var(--u) * 2.5); width: calc(var(--u) * 80); }
+  .pseats { display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--u) * 2.5); width: 100%; }
+  .pseats button { padding: calc(var(--u) * 4) 0; font-size: calc(var(--u) * 8); }
+  .pseats small { display: block; font-size: calc(var(--u) * 3); font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .myseat { font-size: calc(var(--u) * 5); color: var(--muted); text-align: center; }
+  .myseat b { font-size: calc(var(--u) * 9); color: var(--accent); }
+  .pclue { background: var(--panel); border-radius: calc(var(--u) * 3); padding: calc(var(--u) * 4); width: 100%; font-size: calc(var(--u) * 5.5); font-weight: bold; text-align: center; line-height: 1.4; }
+  .pcount { font-size: calc(var(--u) * 12); font-weight: 900; font-variant-numeric: tabular-nums; }
   .pcount.hurry { color: var(--ng); }
-  .pchoices { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; }
-  .pchoices button { min-height: 42vw; padding: 3vw; background: #fff; color: #1b120a; border: 1.2vw solid #8b8f96; box-shadow: 0 1.4vw 0 #4a2c14; display: flex; flex-direction: column; gap: 2vw; align-items: center; justify-content: center; font-size: 5.6vw; line-height: 1.25; word-break: break-all; }
-  .pchoices button .l { font-size: 6.4vw; font-weight: 900; color: #8a5a14; }
-  .pchoices button.sel { background: #ffd54a; border-color: #e0a63a; box-shadow: 0 1.4vw 0 #8a5a14; }
+  .pchoices { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 3); }
+  .pchoices button { min-height: calc(var(--u) * 42); padding: calc(var(--u) * 3); background: #fff; color: #1b120a; border: calc(var(--u) * 1.2) solid #8b8f96; box-shadow: 0 calc(var(--u) * 1.4) 0 #4a2c14; display: flex; flex-direction: column; gap: calc(var(--u) * 2); align-items: center; justify-content: center; font-size: calc(var(--u) * 5.6); line-height: 1.25; word-break: break-all; }
+  .pchoices button .l { font-size: calc(var(--u) * 6.4); font-weight: 900; color: #8a5a14; }
+  .pchoices button.sel { background: #ffd54a; border-color: #e0a63a; box-shadow: 0 calc(var(--u) * 1.4) 0 #8a5a14; }
   .pchoices button.sel .l { color: #2a1a0c; }
-  .presult { font-size: 11vw; font-weight: 900; text-align: center; }
+  .presult { font-size: calc(var(--u) * 11); font-weight: 900; text-align: center; }
   /* 国旗の問題（2026/12/06）。絵は flag-icons（MIT）。flags/LICENSE を参照 */
   .face.flagface { flex-direction: column; gap: 1vmin; }
   .face.flagface img.flag { flex: 0 1 auto; min-height: 0; }
@@ -251,8 +251,8 @@
   .face .fname { margin-top: 1vmin; font-size: 3.4vmin; }
   .pchoices button.fl { justify-content: flex-start; }
   .pchoices button.fl > span:not(.l) { min-height: 2.5em; display: flex; align-items: center; justify-content: center; word-break: keep-all; overflow-wrap: anywhere; }
-  .pchoices img.pflag { display: block; width: 100%; height: auto; box-shadow: 0 0 0 .6vw #888; }
-  body.mini-scene .r-auto { color: #fff; text-shadow: 0 0 2vw #000, 0 .5vw 0 #000; }
+  .pchoices img.pflag { display: block; width: 100%; height: auto; box-shadow: 0 0 0 calc(var(--u) * .6) #888; }
+  body.mini-scene .r-auto { color: #fff; text-shadow: 0 0 calc(var(--u) * 2) #000, 0 calc(var(--u) * .5) 0 #000; }
 
   #overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 10; pointer-events: none; text-align: center; }
   #overlay.show { display: flex; }
@@ -282,6 +282,11 @@
   @keyframes tame { 0%,100% { transform: scale(1) rotate(0); } 20% { transform: scale(1.08) rotate(-3deg); } 40% { transform: scale(1.1) rotate(3deg); } 60% { transform: scale(1.12) rotate(-3deg); } 80% { transform: scale(1.14) rotate(3deg); } }
   @keyframes flash { 0% { opacity: .95; } 100% { opacity: 0; } }
   @keyframes quake { 0%,100% { transform: translate(0,0); } 15% { transform: translate(-3vmin,2vmin); } 30% { transform: translate(3vmin,-2vmin); } 45% { transform: translate(-2vmin,-3vmin); } 60% { transform: translate(2vmin,3vmin); } 80% { transform: translate(-1vmin,1vmin); } }
+  /* 横長の画面（パソコン・横向きの iPad）でも、答える人の画面はスマホと同じ形のまま真ん中に収める（2026/12/07）。
+     答える人の画面の大きさの単位は --u。スマホの縦向きでは 1vw と同じで、横長では画面の高さから決める */
+  :root { --u: 1vw; }
+  @supports (height: 1lvh) { :root { --u: min(1vw, .56lvh); } }
+  .p-screen > * { max-width: calc(var(--u) * 92); }
 </style>
 </head>
 <body>
@@ -653,6 +658,7 @@ function sendState(i) {
     stage: H.qi + 1, stages: H.order.length, score: H.score,
     clue: showQ ? H.current.q : "", choices: showQ ? H.current.c : [], flags: showQ ? H.current.f || null : null, flagNames: showQ && !H.current.h,
     myVote: H.votes[i] ?? null, luck: H.luck,
+    tally: showQ ? H.current.c.map((_, k) => H.votes.filter((v) => v === k).length) : [],
     remainMs: H.phase === "answering" ? Math.max(0, H.deadline - Date.now()) : 0, limitMs: H.timeLimit * 1000,
     outcome: H.phase === "done" ? H.outcome : null, resultText: H.phase === "done" ? H.resultText : "",
     ...Room.stateExtra(i),
@@ -1020,7 +1026,7 @@ function playerStart(room) {
   P.peer = new Peer(undefined, peerOptions());
   P.peer.on("open", connectToHost);
   P.peer.on("error", (err) => {
-    if (err.type === "peer-unavailable") { $("pJoinMsg").textContent = `部屋 ${room} が見つかりません。番号を確かめるか、少し待ってから再読み込みしてください`; setTimeout(connectToHost, 4000); }
+    if (err.type === "peer-unavailable") { $("pJoinMsg").textContent = `部屋 ${room} が見つかりません。番号がちがうか、部屋が終わったのかもしれません（自動でもう一度ためします）`; setTimeout(connectToHost, 4000); }
     else if (["network", "server-error", "socket-error", "socket-closed"].includes(err.type)) $("pJoinMsg").textContent = "通信サーバーにつながりません。電波を確かめてください";
   });
   P.peer.on("disconnected", () => { if (!P.peer.destroyed) setTimeout(() => P.peer.reconnect(), 2000); });
@@ -1040,6 +1046,11 @@ function connectToHost() {
   P.conn = conn;
   conn.on("open", () => { $("pJoinMsg").textContent = "つながりました！"; if (P.seat >= 0) sendJoin(P.seat); Room.miniStart(P.peer, P.room); });
   conn.on("data", playerReceive);
+  setTimeout(() => {
+    if (P.conn !== conn || conn.open) return;
+    $("pJoinMsg").textContent = `部屋 ${P.room} から返事がありません。部屋が終わったか、司会の画面が閉じているのかもしれません（自動でもう一度ためします）`;
+    P.conn = null; try { conn.close(); } catch (e) {} connectToHost();
+  }, 8000);
   conn.on("close", () => {
     if (P.conn !== conn) return;
     $("pJoinMsg").textContent = "接続が切れました。つなぎ直しています…";
@@ -1117,7 +1128,7 @@ function renderPlay() {
     };
     tick(); P.timer = setInterval(tick, 200);
   } else if (s.phase === "moving") {
-    body.innerHTML = `<div class="pclue">${esc(s.clue)}</div><div class="msg">${s.luck ? "同じ数に分かれた！<br>どっちに進むかは運まかせ…" : "トロッコが走り出しました！<br>どっちに進む…？"}</div>`;
+    body.innerHTML = `<div class="pclue">${esc(s.clue)}</div><div class="msg">${!s.luck ? "トロッコが走り出しました！<br>どっちに進む…？" : (s.tally || []).some((n) => n > 0) ? `左 ${s.tally[0]}票・右 ${s.tally[1]}票で同じ数！<br>どっちに進むかは運まかせ…` : "だれも選ばなかった！<br>どっちに進むかは運まかせ…"}</div>`;
   } else if (s.phase === "done") {
     const color = s.outcome === "fall" ? "var(--ng)" : "var(--ok)";
     const big = { fall: "GAME OVER", pass: "正解！", goal: "CLEARED" }[s.outcome] || "";

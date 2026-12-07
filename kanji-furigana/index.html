@@ -105,22 +105,22 @@
   .history b { color: #fff; font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", serif; }
 
   /* スマホ（回答者） */
-  .p-screen { padding: 4vh 8vw; gap: 2.2vh; background: rgba(6,12,36,.6); }
-  .p-screen h1 { font-size: 10vw; }
-  .p-screen .sub, .p-screen .msg { font-size: 4.5vw; }
-  .p-screen button { font-size: 6vw; padding: 3vw 8vw; border-radius: 3vw; }
-  .p-screen input[type=text] { font-size: 6vw; padding: 2.5vw; width: 80vw; }
-  .pseats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.5vw; width: 100%; }
-  .pseats button { padding: 4vw 0; font-size: 8vw; }
-  .pseats small { display: block; font-size: 3vw; font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .myseat { font-size: 5vw; color: var(--muted); text-align: center; font-weight: bold; }
-  .myseat b { font-size: 10vw; -webkit-text-stroke: .25vw #fff; }
-  .pclue { background: #fff; color: #1d1a14; border-radius: 3vw; padding: 2vw 4vw; font-size: 12vw; font-weight: 900; text-align: center; line-height: 1.2; font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif; }
-  .pcount { font-size: 12vw; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .p-screen { padding: 4vh calc(var(--u) * 8); gap: 2.2vh; background: rgba(6,12,36,.6); }
+  .p-screen h1 { font-size: calc(var(--u) * 10); }
+  .p-screen .sub, .p-screen .msg { font-size: calc(var(--u) * 4.5); }
+  .p-screen button { font-size: calc(var(--u) * 6); padding: calc(var(--u) * 3) calc(var(--u) * 8); border-radius: calc(var(--u) * 3); }
+  .p-screen input[type=text] { font-size: calc(var(--u) * 6); padding: calc(var(--u) * 2.5); width: calc(var(--u) * 80); }
+  .pseats { display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--u) * 2.5); width: 100%; }
+  .pseats button { padding: calc(var(--u) * 4) 0; font-size: calc(var(--u) * 8); }
+  .pseats small { display: block; font-size: calc(var(--u) * 3); font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .myseat { font-size: calc(var(--u) * 5); color: var(--muted); text-align: center; font-weight: bold; }
+  .myseat b { font-size: calc(var(--u) * 10); -webkit-text-stroke: calc(var(--u) * .25) #fff; }
+  .pclue { background: #fff; color: #1d1a14; border-radius: calc(var(--u) * 3); padding: calc(var(--u) * 2) calc(var(--u) * 4); font-size: calc(var(--u) * 12); font-weight: 900; text-align: center; line-height: 1.2; font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif; }
+  .pcount { font-size: calc(var(--u) * 12); font-weight: 900; font-variant-numeric: tabular-nums; }
   .pcount.hurry { color: var(--ng); }
-  #pText { font-size: 8vw !important; }
-  .presult { font-size: 11vw; font-weight: 900; text-align: center; font-family: "Dela Gothic One", sans-serif; }
-  .myturn { font-size: 8vw; font-weight: 900; animation: pulse 1s infinite; }
+  #pText { font-size: calc(var(--u) * 8) !important; }
+  .presult { font-size: calc(var(--u) * 11); font-weight: 900; text-align: center; font-family: "Dela Gothic One", sans-serif; }
+  .myturn { font-size: calc(var(--u) * 8); font-weight: 900; animation: pulse 1s infinite; }
 
   /* 重ね表示（2026-12-07 作り直し：斜めの帯をやめ、映画の黒帯・細い文字・赤い警告灯で見せる） */
   #overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 10; pointer-events: none; text-align: center; }
@@ -161,8 +161,8 @@
   #okfx .who { position: absolute; left: 50%; top: calc(50% + 10.5vmin); translate: -50% 0; white-space: nowrap; font-size: 3.8vmin; font-weight: 900; color: #fff; background: rgba(0,0,0,.6);
     padding: .6vmin 3vmin; border-radius: 99px; border: .3vmin solid rgba(255,214,90,.9); animation: okwho 1.9s ease-out both; }
   #okfx .who:empty { display: none; }
-  body.mini-scene:has(#p-play.active) #okfx .ok { font-size: 17vw; }
-  body.mini-scene:has(#p-play.active) #okfx .who { font-size: 4.2vw; top: calc(50% + 11vw); }
+  body.mini-scene:has(#p-play.active) #okfx .ok { font-size: calc(var(--u) * 17); }
+  body.mini-scene:has(#p-play.active) #okfx .who { font-size: calc(var(--u) * 4.2); top: calc(50% + calc(var(--u) * 11)); }
   @keyframes okstamp { 0% { opacity: 0; transform: scale(3.2) rotate(-8deg); } 14% { opacity: 1; transform: scale(.92) rotate(-4deg); } 22% { transform: scale(1.06) rotate(-4deg); } 30%, 80% { opacity: 1; transform: scale(1) rotate(-4deg); } 100% { opacity: 0; transform: scale(1.12) rotate(-4deg); } }
   @keyframes okrays { 0% { opacity: 0; transform: scale(.3) rotate(0); } 15% { opacity: 1; } 75% { opacity: .85; } 100% { opacity: 0; transform: scale(1.15) rotate(50deg); } }
   @keyframes okring { 0% { opacity: 1; transform: scale(.2); } 100% { opacity: 0; transform: scale(3.4); } }
@@ -200,27 +200,32 @@
   @keyframes halo { 0% { opacity: 1; transform: scale(.3); } 60% { opacity: .9; } 100% { opacity: 0; transform: scale(1.6); } }
 
   /* ===== 答える人のスマホ：会場と同じ場面を上に出し、下に入力欄を重ねる ===== */
-  body.mini-scene:has(#p-play.active) #scene { height: calc(100% - var(--pb, 40vh) - 4vw); }
-  body.mini-scene:has(#p-play.active) #host-game { display: flex; z-index: 0; padding: 12vw 2vw 0; gap: 1.6vw; }
+  body.mini-scene:has(#p-play.active) #scene { height: calc(100% - var(--pb, 40vh) - calc(var(--u) * 4)); }
+  body.mini-scene:has(#p-play.active) #host-game { display: flex; z-index: 0; padding: calc(var(--u) * 12) calc(var(--u) * 2) 0; gap: calc(var(--u) * 1.6); }
   body.mini-scene:has(#p-play.active) #host-game :is(.bottom, #msg) { display: none; }
   body.mini-scene:has(#p-play.active) #host-game .topbar { display: none; }
-  body.mini-scene:has(#p-play.active) #host-game .lives { gap: 1vw; }
-  body.mini-scene:has(#p-play.active) #host-game .life { min-width: 0; width: 18vw; padding: .5vw 1vw; border-radius: 2vw; border-bottom-width: 1vw; }
-  body.mini-scene:has(#p-play.active) #host-game .life b { font-size: 4.6vw; }
-  body.mini-scene:has(#p-play.active) #host-game .life span { font-size: 2.8vw; }
-  body.mini-scene:has(#p-play.active) .kanji .kt { font-size: calc(var(--fs, 14) * 1vw); }
-  body.mini-scene:has(#p-play.active) .kanji .rd { font-size: calc(var(--fs, 14) * .5vw); }
+  body.mini-scene:has(#p-play.active) #host-game .lives { gap: calc(var(--u) * 1); }
+  body.mini-scene:has(#p-play.active) #host-game .life { min-width: 0; width: calc(var(--u) * 18); padding: calc(var(--u) * .5) calc(var(--u) * 1); border-radius: calc(var(--u) * 2); border-bottom-width: calc(var(--u) * 1); }
+  body.mini-scene:has(#p-play.active) #host-game .life b { font-size: calc(var(--u) * 4.6); }
+  body.mini-scene:has(#p-play.active) #host-game .life span { font-size: calc(var(--u) * 2.8); }
+  body.mini-scene:has(#p-play.active) .kanji .kt { font-size: calc(var(--fs, 14) * calc(var(--u) * 1)); }
+  body.mini-scene:has(#p-play.active) .kanji .rd { font-size: calc(var(--fs, 14) * calc(var(--u) * .5)); }
   body.mini-scene:has(#p-play.active) #overlay.show { display: flex !important; }
-  body.mini-scene #p-play { z-index: 1; background: transparent; justify-content: flex-end !important; padding: 0 4vw calc(4vw + env(safe-area-inset-bottom)) !important; gap: 2vw; }
+  body.mini-scene #p-play { z-index: 1; background: transparent; justify-content: flex-end !important; padding: 0 calc(var(--u) * 4) calc(calc(var(--u) * 4) + env(safe-area-inset-bottom)) !important; gap: calc(var(--u) * 2); }
   body.mini-scene #p-play .pclue { display: none; }
-  body.mini-scene .myseat { position: fixed; top: 2.4vw; left: 3vw; font-size: 3.6vw; color: #fff; background: rgba(6,12,36,.8); border-radius: 99px; padding: .8vw 3.4vw; z-index: 2; }
-  body.mini-scene .myseat b { font-size: 5vw; -webkit-text-stroke: .2vw #fff; }
-  body.mini-scene #pBody { background: rgba(6,12,36,.88); color: #fff; border-radius: 5vw; padding: 4vw; gap: 2.6vw !important; box-shadow: 0 -1vw 5vw rgba(0,0,0,.45), inset 0 0 0 .5vw rgba(255,213,74,.5); }
-  body.mini-scene #pBody :is(.msg, .sub) { color: #fff; font-size: 4.4vw; }
-  body.mini-scene #pBody .pcount { font-size: 9vw; color: #ffe066; line-height: 1; }
+  body.mini-scene .myseat { position: fixed; top: calc(var(--u) * 2.4); left: calc(var(--u) * 3); font-size: calc(var(--u) * 3.6); color: #fff; background: rgba(6,12,36,.8); border-radius: 99px; padding: calc(var(--u) * .8) calc(var(--u) * 3.4); z-index: 2; }
+  body.mini-scene .myseat b { font-size: calc(var(--u) * 5); -webkit-text-stroke: calc(var(--u) * .2) #fff; }
+  body.mini-scene #pBody { background: rgba(6,12,36,.88); color: #fff; border-radius: calc(var(--u) * 5); padding: calc(var(--u) * 4); gap: calc(var(--u) * 2.6) !important; box-shadow: 0 -1vw calc(var(--u) * 5) rgba(0,0,0,.45), inset 0 0 0 calc(var(--u) * .5) rgba(255,213,74,.5); }
+  body.mini-scene #pBody :is(.msg, .sub) { color: #fff; font-size: calc(var(--u) * 4.4); }
+  body.mini-scene #pBody .pcount { font-size: calc(var(--u) * 9); color: #ffe066; line-height: 1; }
   body.mini-scene #pBody .pcount.hurry { color: #ff5050; }
-  body.mini-scene #pBody .myturn { font-size: 6.4vw; color: #ffe066; }
-  body.mini-scene #pBody .presult { font-size: 10vw; }
+  body.mini-scene #pBody .myturn { font-size: calc(var(--u) * 6.4); color: #ffe066; }
+  body.mini-scene #pBody .presult { font-size: calc(var(--u) * 10); }
+  /* 横長の画面（パソコン・横向きの iPad）でも、答える人の画面はスマホと同じ形のまま真ん中に収める（2026/12/07）。
+     答える人の画面の大きさの単位は --u。スマホの縦向きでは 1vw と同じで、横長では画面の高さから決める */
+  :root { --u: 1vw; }
+  @supports (height: 1lvh) { :root { --u: min(1vw, .56lvh); } }
+  .p-screen > * { max-width: calc(var(--u) * 92); }
 </style>
 </head>
 <body>
@@ -1168,7 +1173,7 @@ function playerStart(room) {
   P.peer = new Peer(undefined, Room.peerOptions());
   P.peer.on("open", connectToHost);
   P.peer.on("error", (err) => {
-    if (err.type === "peer-unavailable") { $("pJoinMsg").textContent = `部屋 ${room} が見つかりません。番号を確かめるか、少し待ってから再読み込みしてください`; setTimeout(connectToHost, 4000); }
+    if (err.type === "peer-unavailable") { $("pJoinMsg").textContent = `部屋 ${room} が見つかりません。番号がちがうか、部屋が終わったのかもしれません（自動でもう一度ためします）`; setTimeout(connectToHost, 4000); }
     else if (["network", "server-error", "socket-error", "socket-closed"].includes(err.type)) $("pJoinMsg").textContent = "通信サーバーにつながりません。電波を確かめてください";
   });
   P.peer.on("disconnected", () => { if (!P.peer.destroyed) setTimeout(() => P.peer.reconnect(), 2000); });
@@ -1188,6 +1193,11 @@ function connectToHost() {
   P.conn = conn;
   conn.on("open", () => { $("pJoinMsg").textContent = "つながりました！"; if (P.seat >= 0) sendJoin(P.seat); Room.miniStart(P.peer, P.room); });
   conn.on("data", playerReceive);
+  setTimeout(() => {
+    if (P.conn !== conn || conn.open) return;
+    $("pJoinMsg").textContent = `部屋 ${P.room} から返事がありません。部屋が終わったか、司会の画面が閉じているのかもしれません（自動でもう一度ためします）`;
+    P.conn = null; try { conn.close(); } catch (e) {} connectToHost();
+  }, 8000);
   conn.on("close", () => {
     if (P.conn !== conn) return;
     $("pJoinMsg").textContent = "接続が切れました。つなぎ直しています…";

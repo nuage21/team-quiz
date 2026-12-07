@@ -653,6 +653,7 @@ function hostStart(s) {
 
 function openHostPeer() {
   hubMsg("部屋を準備しています…");
+  $("hQr").innerHTML = qrImg(joinUrl(H.code), 4); // QRは番号だけで作れるので、すぐ出す
   const peer = new Peer(ID_PREFIX + H.code, peerOptions());
   H.peer = peer;
   peer.on("open", () => {
@@ -984,7 +985,11 @@ function reveal() {
 function totals() { return TT().map((_, t) => H.scores.reduce((s, row) => s + (row ? row[t] : 0), 0)); }
 function ranking() {
   const tot = totals();
-  const list = TT().map((tm, t) => ({ t, name: tm.name, pt: tot[t] })).sort((a, b) => b.pt - a.pt);
+  // 参加者が0人で点も0のチームは順位に出さない（2026/12/07 メリーの指摘8）。全部消えるときだけ全チームを出す
+  let list = TT().map((tm, t) => ({ t, name: tm.name, pt: tot[t] }));
+  const used = list.filter((x) => x.pt > 0 || teamMembers(x.t).length > 0);
+  if (used.length) list = used;
+  list.sort((a, b) => b.pt - a.pt);
   let r = 0; list.forEach((x, k) => { if (k === 0 || x.pt < list[k - 1].pt - 1e-9) r = k + 1; x.rank = r; });
   return list;
 }
@@ -1250,7 +1255,7 @@ function playerStart(room, team) {
   P.peer = new Peer(undefined, peerOptions());
   P.peer.on("open", connectToHost);
   P.peer.on("error", (err) => {
-    if (err.type === "peer-unavailable") { $("pJoinMsg").textContent = `部屋 ${room} が見つかりません。少し待ってからもう一度ためします…`; setTimeout(connectToHost, 4000); }
+    if (err.type === "peer-unavailable") { $("pJoinMsg").textContent = `部屋 ${room} が見つかりません。番号がちがうか、部屋が終わったのかもしれません（自動でもう一度ためします）`; setTimeout(connectToHost, 4000); }
     else if (["network", "server-error", "socket-error", "socket-closed"].includes(err.type)) netDown(true);
   });
   P.peer.on("disconnected", () => { netDown(true); if (!P.peer.destroyed) setTimeout(() => { try { P.peer.reconnect(); } catch (e) {} }, 2000); });
@@ -1288,7 +1293,11 @@ function connectToHost() {
   });
   conn.on("data", playerReceive);
   conn.on("close", () => { if (P.conn !== conn) return; netDown(true); setTimeout(connectToHost, 2000); });
-  setTimeout(() => { if (P.conn === conn && !conn.open) { try { conn.close(); } catch (e) {} P.conn = null; connectToHost(); } }, 8000);
+  setTimeout(() => {
+    if (P.conn !== conn || conn.open) return;
+    $("pJoinMsg").textContent = `部屋 ${P.room} から返事がありません。部屋が終わったか、司会の画面が閉じているのかもしれません（自動でもう一度ためします）`;
+    P.conn = null; try { conn.close(); } catch (e) {} connectToHost();
+  }, 8000);
 }
 function sendJoin() {
   const name = $("pName").value.trim().slice(0, 10);

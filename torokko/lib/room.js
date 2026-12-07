@@ -365,6 +365,7 @@ R.makeRoom = function (role, code) {
 
 function openPeer() {
   $("rMsg").textContent = "部屋を準備しています…";
+  $("rQr").innerHTML = qrImg(joinUrl(R.code), 4); // QRは番号だけで作れるので、すぐ出す
   const peer = new Peer(R.app.prefix + R.code, peerOptions());
   R.peer = peer;
   peer.on("open", () => {

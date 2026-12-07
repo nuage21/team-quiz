@@ -109,29 +109,29 @@
   textarea { width: 100%; height: 55vh; font-size: 2.4vmin; border-radius: 1.5vmin; padding: 2vmin; font-family: inherit; -webkit-user-select: text; user-select: text; }
 
   /* スマホ（回答者） */
-  .p-screen { padding: 4vh 6vw; gap: 3vh; }
-  .p-screen h1 { font-size: 10vw; }
-  .p-screen .sub, .p-screen .msg { font-size: 4.5vw; }
-  .p-screen button { font-size: 6vw; padding: 3vw 8vw; border-radius: 3vw; }
-  .p-screen input[type=text] { font-size: 6vw; padding: 2.5vw; width: 80vw; }
-  .pseats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.5vw; width: 100%; }
-  .pseats button { padding: 4vw 0; font-size: 8vw; }
-  .pseats small { display: block; font-size: 3vw; font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .myseat { font-size: 5vw; color: var(--muted); text-align: center; }
-  .myseat b { font-size: 9vw; color: var(--accent); }
-  .pclue { background: var(--panel); border-radius: 3vw; padding: 4vw; width: 100%; font-size: 5.5vw; font-weight: bold; text-align: center; line-height: 1.4; }
-  .pboxes { display: flex; gap: 2vw; }
-  .pboxes span { width: 12vw; height: 12vw; border-radius: 2vw; border: .8vw solid #3a4a78; display: flex; align-items: center; justify-content: center; font-size: 6vw; font-weight: bold; }
+  .p-screen { padding: 4vh calc(var(--u) * 6); gap: 3vh; }
+  .p-screen h1 { font-size: calc(var(--u) * 10); }
+  .p-screen .sub, .p-screen .msg { font-size: calc(var(--u) * 4.5); }
+  .p-screen button { font-size: calc(var(--u) * 6); padding: calc(var(--u) * 3) calc(var(--u) * 8); border-radius: calc(var(--u) * 3); }
+  .p-screen input[type=text] { font-size: calc(var(--u) * 6); padding: calc(var(--u) * 2.5); width: calc(var(--u) * 80); }
+  .pseats { display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--u) * 2.5); width: 100%; }
+  .pseats button { padding: calc(var(--u) * 4) 0; font-size: calc(var(--u) * 8); }
+  .pseats small { display: block; font-size: calc(var(--u) * 3); font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .myseat { font-size: calc(var(--u) * 5); color: var(--muted); text-align: center; }
+  .myseat b { font-size: calc(var(--u) * 9); color: var(--accent); }
+  .pclue { background: var(--panel); border-radius: calc(var(--u) * 3); padding: calc(var(--u) * 4); width: 100%; font-size: calc(var(--u) * 5.5); font-weight: bold; text-align: center; line-height: 1.4; }
+  .pboxes { display: flex; gap: calc(var(--u) * 2); }
+  .pboxes span { width: calc(var(--u) * 12); height: calc(var(--u) * 12); border-radius: calc(var(--u) * 2); border: calc(var(--u) * .8) solid #3a4a78; display: flex; align-items: center; justify-content: center; font-size: calc(var(--u) * 6); font-weight: bold; }
   .pboxes span.me { border-color: var(--accent); background: var(--accent); color: #14213d; }
-  .pcount { font-size: 12vw; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .pcount { font-size: calc(var(--u) * 12); font-weight: 900; font-variant-numeric: tabular-nums; }
   .pcount.hurry { color: var(--ng); }
   /* 受け持ちの文字の入力欄。1つなら大きく、多いときは並べて小さく */
-  .pcs { display: flex; flex-wrap: wrap; justify-content: center; gap: 2vw; }
-  .pcs label { display: flex; flex-direction: column; align-items: center; gap: 1vw; font-size: 3.5vw; color: var(--muted); }
-  .p-screen .pcs input.pc { font-size: 22vw !important; width: 40vw !important; height: 40vw; padding: 0 !important; }
-  .p-screen .pcs.n2 input.pc { font-size: 15vw !important; width: 30vw !important; height: 30vw; }
-  .p-screen .pcs.many input.pc { font-size: 9vw !important; width: 16vw !important; height: 16vw; }
-  .presult { font-size: 11vw; font-weight: 900; text-align: center; }
+  .pcs { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 2); }
+  .pcs label { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1); font-size: calc(var(--u) * 3.5); color: var(--muted); }
+  .p-screen .pcs input.pc { font-size: calc(var(--u) * 22) !important; width: calc(var(--u) * 40) !important; height: calc(var(--u) * 40); padding: 0 !important; }
+  .p-screen .pcs.n2 input.pc { font-size: calc(var(--u) * 15) !important; width: calc(var(--u) * 30) !important; height: calc(var(--u) * 30); }
+  .p-screen .pcs.many input.pc { font-size: calc(var(--u) * 9) !important; width: calc(var(--u) * 16) !important; height: calc(var(--u) * 16); }
+  .presult { font-size: calc(var(--u) * 11); font-weight: 900; text-align: center; }
 
   /* 不正解・クリアの重ね表示 */
   #overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 10; pointer-events: none; text-align: center; }
@@ -139,7 +139,7 @@
   #overlay .big { font-size: 16vmin; font-weight: 900; text-shadow: 0 1vmin 0 rgba(0,0,0,.35); animation: pop .5s; }
   #overlay .small { font-size: 5vmin; font-weight: bold; margin-top: 2vmin; }
   /* 後ろの帯は文字と同じ単位（vmin）で、文字を真ん中に置く。前は帯だけ画面の高さ（vh）で決めていて、縦長の iPad で帯と文字がずれた（2026-12-06 Ryotaさんの指摘） */
-  #overlay.clear { justify-content: center; background: linear-gradient(transparent calc(50% - 24vmin), rgba(11,20,48,.88) calc(50% - 20vmin), rgba(11,20,48,.88) calc(50% + 20vmin), transparent calc(50% + 24vmin)); }
+  #overlay.clear { justify-content: center; background: linear-gradient(transparent calc(50% - 24vmin), #0b1430 calc(50% - 20vmin), #0b1430 calc(50% + 20vmin), transparent calc(50% + 24vmin)); }
   #overlay.clear .big { letter-spacing: .12em; background: linear-gradient(#fff8d0, #ffd54a 45%, #c99a1e); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 .8vmin 0 rgba(0,0,0,.4)) drop-shadow(0 0 3vmin rgba(255,213,74,.7)); }
   #overlay.clear .small { color: #fff; letter-spacing: .3em; }
   .confetti { position: fixed; top: -5vh; width: 1.6vmin; height: 2.6vmin; border-radius: .3vmin; animation: fall linear forwards; z-index: 11; }
@@ -168,7 +168,7 @@
 
   /* 不正解：赤いフラッシュ＋斜めの帯に MISS… */
   #flash.red { background: #ff2d3d; }
-  #overlay.boom { background: rgba(12,16,24,.55); color: #fff; animation: dim .3s ease-out; }
+  #overlay.boom { background: rgba(12,16,24,.93); color: #fff; animation: dim .3s ease-out; }
   #overlay.boom::before {
     content: ""; position: absolute; left: -15vw; right: -15vw; top: 50%; height: 30vmin; margin-top: -17vmin;
     background: linear-gradient(90deg, #c81e3a, #ff5a3c 50%, #c81e3a); box-shadow: 0 0 6vmin rgba(229,72,77,.7);
@@ -194,14 +194,14 @@
   .presult.miss { font-family: "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", Arial, sans-serif; font-weight: 900; font-style: italic; letter-spacing: .06em; }
 
   /* スマホの5マスもパネル風に */
-  .pboxes span { border: none; background: radial-gradient(circle at 35% 28%, #3a6ee8, #0b1f66 72%); color: #fff; box-shadow: inset 0 0 0 .8vw #f5c542; }
-  .pboxes span.me { background: #ffd54a; color: #0b1f66; box-shadow: inset 0 0 0 .8vw #fff; }
+  .pboxes span { border: none; background: radial-gradient(circle at 35% 28%, #3a6ee8, #0b1f66 72%); color: #fff; box-shadow: inset 0 0 0 calc(var(--u) * .8) #f5c542; }
+  .pboxes span.me { background: #ffd54a; color: #0b1f66; box-shadow: inset 0 0 0 calc(var(--u) * .8) #fff; }
   /* 会場の画面が無いときのため、開けたパネルの文字をスマホにも出す */
   .pboxes span.ok { background: linear-gradient(#3a7bff, #1238a8); color: #fff; }
   .pboxes span.ng { background: linear-gradient(#ff4d4d, #a81414); color: #fff; }
-  .pboxes span.me.ok, .pboxes span.me.ng { box-shadow: inset 0 0 0 .8vw #ffd54a; }
-  .pnames { display: flex; gap: 2vw; font-size: 3vw; color: var(--muted); }
-  .pnames span { width: 12vw; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pboxes span.me.ok, .pboxes span.me.ng { box-shadow: inset 0 0 0 calc(var(--u) * .8) #ffd54a; }
+  .pnames { display: flex; gap: calc(var(--u) * 2); font-size: calc(var(--u) * 3); color: var(--muted); }
+  .pnames span { width: calc(var(--u) * 12); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* ===== スタジオの見た目（2026-12-06 作り直し）。クイズ番組らしい明るいスタジオ。番組のセット・ロゴは写さない =====
      背景は studio.js が描く（青いガラスの壁・銀の柱・つやのある床・スポットライト）。5人の回答台は赤、画面にパネル */
@@ -271,39 +271,44 @@
   @keyframes podiumGlow { from { box-shadow: inset 0 0 0 .3vmin #3b4458, 0 0 0 .3vmin #e9edf5; } to { box-shadow: inset 0 0 0 .3vmin #fff3b0, 0 0 0 .5vmin #ffe27a, 0 0 4vmin rgba(255,230,120,.95); } }
 
   /* ===== 答える人のスマホ（と自分も答える部屋の親）：会場と同じ場面を全画面に出し、下に入力欄を重ねる ===== */
-  body.mini-scene:has(#p-play.active) #host-game { display: flex; z-index: 0; justify-content: flex-start; padding: 14vw 3vw 0; gap: 3.4vw; }
+  body.mini-scene:has(#p-play.active) #host-game { display: flex; z-index: 0; justify-content: flex-start; padding: calc(var(--u) * 14) calc(var(--u) * 3) 0; gap: calc(var(--u) * 3.4); }
   body.mini-scene:has(#p-play.active) #host-game :is(.topbar, .slots, .answerline, .msg, .controls) { display: none; }
-  body.mini-scene:has(#p-play.active) #host-game .clue { width: 90vw; min-height: 22vw; padding: 3vw 4vw; font-size: 6vw; margin-top: 2vw;
-    box-shadow: 0 0 0 1.2vw #f2d16b, 0 0 0 2vw #a37a16, 0 0 0 2.7vw #f8e39a, 0 0 0 3.1vw #6e500c, 0 3vw 5vw rgba(0,0,0,.5); }
-  body.mini-scene:has(#p-play.active) #host-game .timerow { width: 92vw; gap: 2vw; margin-top: 1vw; }
-  body.mini-scene:has(#p-play.active) #host-game .count { font-size: 7vw; min-width: 14vw; }
-  body.mini-scene:has(#p-play.active) #host-game .boxes { gap: 1vw; padding-top: 3vw; position: absolute; left: 0; right: 0; top: 54vh; }
-  body.mini-scene:has(#p-play.active) #host-game .box { width: 18.8vw; padding: 1.4vw .5vw 1vw; gap: 1vw; }
-  body.mini-scene:has(#p-play.active) #host-game .box::after { height: 3vw; }
-  body.mini-scene:has(#p-play.active) #host-game .card { width: 16.4vw; height: 16.4vw; padding: .8vw; }
-  body.mini-scene:has(#p-play.active) #host-game .front { font-size: 9vw; }
-  body.mini-scene:has(#p-play.active) #host-game .front small { font-size: 2.6vw; }
-  body.mini-scene:has(#p-play.active) #host-game .back { font-size: 10vw; }
-  body.mini-scene:has(#p-play.active) #host-game .box .num { font-size: 3vw; line-height: 1.25; padding: .6vw .3vw; white-space: normal; overflow: hidden; overflow-wrap: anywhere; word-break: normal; text-wrap: wrap; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-height: calc(2 * 1.25em + 1.2vw); align-content: center; }
-  body.mini-scene:has(#p-play.active) #host-game .box .state { font-size: 2.4vw; min-height: 3vw; }
+  body.mini-scene:has(#p-play.active) #host-game .clue { width: calc(var(--u) * 90); min-height: calc(var(--u) * 22); padding: calc(var(--u) * 3) calc(var(--u) * 4); font-size: calc(var(--u) * 6); margin-top: calc(var(--u) * 2);
+    box-shadow: 0 0 0 calc(var(--u) * 1.2) #f2d16b, 0 0 0 calc(var(--u) * 2) #a37a16, 0 0 0 calc(var(--u) * 2.7) #f8e39a, 0 0 0 calc(var(--u) * 3.1) #6e500c, 0 calc(var(--u) * 3) calc(var(--u) * 5) rgba(0,0,0,.5); }
+  body.mini-scene:has(#p-play.active) #host-game .timerow { width: calc(var(--u) * 92); gap: calc(var(--u) * 2); margin-top: calc(var(--u) * 1); }
+  body.mini-scene:has(#p-play.active) #host-game .count { font-size: calc(var(--u) * 7); min-width: calc(var(--u) * 14); }
+  body.mini-scene:has(#p-play.active) #host-game .boxes { gap: calc(var(--u) * 1); padding-top: calc(var(--u) * 3); position: absolute; left: 0; right: 0; top: 54vh; }
+  body.mini-scene:has(#p-play.active) #host-game .box { width: calc(var(--u) * 18.8); padding: calc(var(--u) * 1.4) calc(var(--u) * .5) calc(var(--u) * 1); gap: calc(var(--u) * 1); }
+  body.mini-scene:has(#p-play.active) #host-game .box::after { height: calc(var(--u) * 3); }
+  body.mini-scene:has(#p-play.active) #host-game .card { width: calc(var(--u) * 16.4); height: calc(var(--u) * 16.4); padding: calc(var(--u) * .8); }
+  body.mini-scene:has(#p-play.active) #host-game .front { font-size: calc(var(--u) * 9); }
+  body.mini-scene:has(#p-play.active) #host-game .front small { font-size: calc(var(--u) * 2.6); }
+  body.mini-scene:has(#p-play.active) #host-game .back { font-size: calc(var(--u) * 10); }
+  body.mini-scene:has(#p-play.active) #host-game .box .num { font-size: calc(var(--u) * 3); line-height: 1.25; padding: calc(var(--u) * .6) calc(var(--u) * .3); white-space: normal; overflow: hidden; overflow-wrap: anywhere; word-break: normal; text-wrap: wrap; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-height: calc(2 * 1.25em + calc(var(--u) * 1.2)); align-content: center; }
+  body.mini-scene:has(#p-play.active) #host-game .box .state { font-size: calc(var(--u) * 2.4); min-height: calc(var(--u) * 3); }
   body.mini-scene:has(#p-play.active) :is(#overlay.show) { display: flex !important; }
   body.mini-scene:has(#p-play.active) .confetti { display: block !important; }
-  body.mini-scene #host-game .box.mine { box-shadow: 0 0 0 .8vw #ffe27a, 0 0 4vw rgba(255,226,122,.9), inset 0 .4vmin 0 rgba(255,255,255,.5); }
-  body.mini-scene #p-play { z-index: 1; background: transparent; justify-content: flex-end !important; padding: 0 4vw calc(4vw + env(safe-area-inset-bottom)) !important; gap: 2vw; }
+  body.mini-scene #host-game .box.mine { box-shadow: 0 0 0 calc(var(--u) * .8) #ffe27a, 0 0 calc(var(--u) * 4) rgba(255,226,122,.9), inset 0 .4vmin 0 rgba(255,255,255,.5); }
+  body.mini-scene #p-play { z-index: 11; background: transparent; justify-content: flex-end !important; padding: 0 calc(var(--u) * 4) calc(calc(var(--u) * 4) + env(safe-area-inset-bottom)) !important; gap: calc(var(--u) * 2); }
   body.mini-scene #p-play :is(.pboxes, .pnames, .pclue, .pcount) { display: none; }
-  body.mini-scene .myseat { position: fixed; top: 2.4vw; left: 3vw; font-size: 3.6vw; color: #fff; background: rgba(6,12,36,.8); border-radius: 99px; padding: .8vw 3.4vw; }
-  body.mini-scene .myseat b { font-size: 5vw; }
-  body.mini-scene #pBody { background: rgba(6,12,36,.86); border-radius: 5vw; padding: 4vw; gap: 3vw !important; box-shadow: 0 -1vw 5vw rgba(0,0,0,.45), inset 0 0 0 .5vw rgba(255,213,74,.5); }
-  body.mini-scene #pBody .msg { font-size: 4.4vw; }
-  body.mini-scene .p-screen .pcs input.pc { font-size: 15vw !important; width: 28vw !important; height: 28vw; }
-  body.mini-scene .p-screen .pcs.n2 input.pc { font-size: 12vw !important; width: 24vw !important; height: 24vw; }
-  body.mini-scene .presult { font-size: 10vw; }
+  body.mini-scene .myseat { position: fixed; top: calc(var(--u) * 2.4); left: calc(var(--u) * 3); font-size: calc(var(--u) * 3.6); color: #fff; background: rgba(6,12,36,.8); border-radius: 99px; padding: calc(var(--u) * .8) calc(var(--u) * 3.4); }
+  body.mini-scene .myseat b { font-size: calc(var(--u) * 5); }
+  body.mini-scene #pBody { background: rgba(6,12,36,.86); border-radius: calc(var(--u) * 5); padding: calc(var(--u) * 4); gap: calc(var(--u) * 3) !important; box-shadow: 0 -1vw calc(var(--u) * 5) rgba(0,0,0,.45), inset 0 0 0 calc(var(--u) * .5) rgba(255,213,74,.5); }
+  body.mini-scene #pBody .msg { font-size: calc(var(--u) * 4.4); }
+  body.mini-scene .p-screen .pcs input.pc { font-size: calc(var(--u) * 15) !important; width: calc(var(--u) * 28) !important; height: calc(var(--u) * 28); }
+  body.mini-scene .p-screen .pcs.n2 input.pc { font-size: calc(var(--u) * 12) !important; width: calc(var(--u) * 24) !important; height: calc(var(--u) * 24); }
+  body.mini-scene .presult { font-size: calc(var(--u) * 10); }
   /* 1人で3文字以上を受け持つとき（1人や2人で遊ぶとき）は、欄を1列に小さく並べる。大きいままだとお題の板が隠れる（2026-12-06 Ryotaさんの指摘） */
-  body.mini-scene .p-screen .pcs.many { flex-wrap: nowrap; gap: 1.6vw; }
-  body.mini-scene .p-screen .pcs.many label { font-size: 2.8vw; white-space: nowrap; }
-  body.mini-scene .p-screen .pcs.many input.pc { font-size: 9vw !important; width: 15vw !important; height: 15vw; }
+  body.mini-scene .p-screen .pcs.many { flex-wrap: nowrap; gap: calc(var(--u) * 1.6); }
+  body.mini-scene .p-screen .pcs.many label { font-size: calc(var(--u) * 2.8); white-space: nowrap; }
+  body.mini-scene .p-screen .pcs.many input.pc { font-size: calc(var(--u) * 9) !important; width: calc(var(--u) * 15) !important; height: calc(var(--u) * 15); }
   /* 縦が短い画面（後ろに書かないと上の大きさで上書きされる） */
-  @media (max-height: 720px) { body.mini-scene .p-screen .pcs:not(.many) input.pc { font-size: 11vw !important; width: 20vw !important; height: 20vw; } body.mini-scene .p-screen .pcs.n2 input.pc { font-size: 10vw !important; width: 19vw !important; height: 19vw; } body.mini-scene #pBody { gap: 2vw !important; padding: 3vw; } }
+  @media (max-height: 720px) { body.mini-scene .p-screen .pcs:not(.many) input.pc { font-size: calc(var(--u) * 11) !important; width: calc(var(--u) * 20) !important; height: calc(var(--u) * 20); } body.mini-scene .p-screen .pcs.n2 input.pc { font-size: calc(var(--u) * 10) !important; width: calc(var(--u) * 19) !important; height: calc(var(--u) * 19); } body.mini-scene #pBody { gap: calc(var(--u) * 2) !important; padding: calc(var(--u) * 3); } }
+  /* 横長の画面（パソコン・横向きの iPad）でも、答える人の画面はスマホと同じ形のまま真ん中に収める（2026/12/07）。
+     答える人の画面の大きさの単位は --u。スマホの縦向きでは 1vw と同じで、横長では画面の高さから決める */
+  :root { --u: 1vw; }
+  @supports (height: 1lvh) { :root { --u: min(1vw, .56lvh); } }
+  .p-screen > * { max-width: calc(var(--u) * 92); }
 </style>
 </head>
 <body>
@@ -909,7 +914,7 @@ function playerStart(room) {
   P.peer = new Peer(undefined, peerOptions());
   P.peer.on("open", connectToHost);
   P.peer.on("error", (err) => {
-    if (err.type === "peer-unavailable") { $("pJoinMsg").textContent = `部屋 ${room} が見つかりません。番号を確かめるか、少し待ってから再読み込みしてください`; setTimeout(connectToHost, 4000); }
+    if (err.type === "peer-unavailable") { $("pJoinMsg").textContent = `部屋 ${room} が見つかりません。番号がちがうか、部屋が終わったのかもしれません（自動でもう一度ためします）`; setTimeout(connectToHost, 4000); }
     else if (["network", "server-error", "socket-error", "socket-closed"].includes(err.type)) $("pJoinMsg").textContent = "通信サーバーにつながりません。電波を確かめてください";
   });
   P.peer.on("disconnected", () => { if (!P.peer.destroyed) setTimeout(() => P.peer.reconnect(), 2000); });
@@ -933,6 +938,11 @@ function connectToHost() {
     Room.miniStart(P.peer, P.room);
   });
   conn.on("data", playerReceive);
+  setTimeout(() => {
+    if (P.conn !== conn || conn.open) return;
+    $("pJoinMsg").textContent = `部屋 ${P.room} から返事がありません。部屋が終わったか、司会の画面が閉じているのかもしれません（自動でもう一度ためします）`;
+    P.conn = null; try { conn.close(); } catch (e) {} connectToHost();
+  }, 8000);
   conn.on("close", () => {
     if (P.conn !== conn) return;
     $("pJoinMsg").textContent = "接続が切れました。つなぎ直しています…";
