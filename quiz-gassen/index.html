@@ -46,6 +46,13 @@
     box-shadow: 0 .6vmin 0 #8a5a14;
   }
   button:active { transform: translateY(.5vmin); box-shadow: 0 .1vmin 0 #8a5a14; }
+  /* 部屋の親の「参加する」：押したら薄く → 入れたら緑に変わって弾む（下の説明文で知らせない。12/07） */
+  body #btnHubJoin.wait { opacity: .65; }
+  body #hMe:empty { display: none; }
+  body #btnHubJoin small { display: block; font-size: 14px; opacity: .95; margin-top: 2px; }
+  body #btnHubJoin.joined { background: linear-gradient(#6ff0a0, #19a957) !important; color: #fff !important; text-shadow: 0 1px 0 rgba(0,60,20,.5); box-shadow: 0 0 0 3px #fff, 0 0 18px rgba(70,240,140,.85) !important; animation: meJoined .55s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes meJoined { 0% { scale: .82; } 60% { scale: 1.08; } 100% { scale: 1; } }
+
   button.ghost { background: transparent; color: var(--text); border: .3vmin solid var(--muted); box-shadow: none; font-size: 2.4vmin; padding: 1vmin 2.4vmin; }
   button.red { background: linear-gradient(#ff8a73, #d63d27); color: #fff; box-shadow: 0 .6vmin 0 #7a1d10; }
   button:disabled { opacity: .35; }
@@ -798,8 +805,7 @@ function renderHubLobby() {
     const opts = `<option value="-1">▼ チームを選ぶ</option>` + TT().map((tm, i) => `<option value="${i}">${esc(tm.name)}</option>`).join("");
     if (sel.dataset.n !== String(H.teamN)) { sel.innerHTML = opts; sel.dataset.n = String(H.teamN); sel.value = Number(cur) < H.teamN ? cur : "-1"; }
     const me = H.members[P.cid];
-    if (me && me.team >= 0) { $("hMe").textContent = `✅ 参加しています：${teamName(me.team)}・${me.name}`; }
-    else $("hMe").textContent = "チームとなまえを入れて「参加する」を押してください。";
+    $("hMe").textContent = ""; hubBtn();
     if (me && me.team >= 0 && document.activeElement !== sel && sel.value === "-1") sel.value = String(me.team);
   }
   const total = Object.keys(H.members).length;
@@ -867,7 +873,22 @@ function hubJoin() {
   if (!name) { hubMsg("あなたのなまえを入れてください"); $("hName").focus(); return; }
   hubMsg("");
   localStorage.setItem("qg-me", JSON.stringify({ room: H.code, team, name }));
+  H.myPending = true; hubBtn(); clearTimeout(H.myPendingT);
+  H.myPendingT = setTimeout(() => { H.myPending = false; hubBtn(); }, 4000);
   P.conn.send({ t: "join", cid: P.cid, team, name });
+}
+// 「参加する」ボタンの見た目：入れたら緑の「✅ ○○で参加中」、書き換えたら「この内容に変える」
+function hubBtn() {
+  const b = $("btnHubJoin"), me = H.members[P.cid], joined = !!(me && me.team >= 0);
+  const team = Number($("hTeam").value), name = $("hName").value.trim().slice(0, 10);
+  if (joined) H.myPending = false;
+  let cls = "", txt = "参加する", sub = "";
+  if (joined && team === me.team && name === me.name) { cls = "joined"; txt = "✅ 参加中"; sub = `${teamName(me.team)}・${me.name}`; }
+  else if (H.myPending) { cls = "wait"; txt = "参加しています…"; }
+  else if (joined) txt = "この内容に変える";
+  if (b.className !== cls) b.className = cls;
+  const html = sub ? `${esc(txt)}<small>${esc(sub)}</small>` : esc(txt);
+  if (b.dataset.h !== html) { b.dataset.h = html; b.innerHTML = html; }
 }
 
 // ---- 進行 ----
@@ -1383,6 +1404,7 @@ $("btnViewRoom").addEventListener("click", () => { const r = $("viewRoom").value
 $("btnStart").addEventListener("click", startGame);
 $("btnReset").addEventListener("click", resetAll);
 $("btnHubJoin").addEventListener("click", hubJoin);
+["change", "input"].forEach((ev) => { $("hTeam").addEventListener(ev, hubBtn); $("hName").addEventListener(ev, hubBtn); });
 $("hName").addEventListener("keydown", (e) => { if (e.key === "Enter") hubJoin(); });
 $("btnCopyJoin").addEventListener("click", async () => {
   const url = joinUrl(H.code);

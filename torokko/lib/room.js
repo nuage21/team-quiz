@@ -124,6 +124,12 @@ body .r-dlgbox { background: linear-gradient(#1b2f9e, #0d1a63); color: #fff; bor
 body .r-dlgbox .r-note { color: #c9d4f0; }
 /* 右上の QR・メニュー */
 body .r-fab button { background: rgba(6,12,36,.85) !important; color: #fff !important; border: 2px solid rgba(255,210,63,.8) !important; border-radius: 99px !important; font-weight: 800; }
+/* 部屋の親の「参加する」：押したら薄く → 入れたら緑に変わって弾む（下の説明文で知らせない。12/07） */
+body #rMyJoin.wait { opacity: .65; }
+body #rMe:empty { display: none; }
+body #rMyJoin small { display: block; font-size: 14px; opacity: .95; margin-top: 2px; }
+body #rMyJoin.joined { background: linear-gradient(#6ff0a0, #19a957) !important; color: #fff !important; text-shadow: 0 1px 0 rgba(0,60,20,.5); box-shadow: 0 0 0 3px #fff, 0 0 18px rgba(70,240,140,.85) !important; animation: meJoined .55s cubic-bezier(.2,1.6,.4,1); }
+@keyframes meJoined { 0% { scale: .82; } 60% { scale: 1.08; } 100% { scale: 1; } }
 /* 席えらび（参加する人のスマホ） */
 body #p-join.screen { padding: calc(28px + env(safe-area-inset-top)) 18px 30px !important; gap: 16px !important; }
 body #p-join .msg { color: #fff; font-weight: 800; }
@@ -283,6 +289,7 @@ R.init = function (app) {
     sessionStorage.removeItem(app.prefix + "hub"); location.href = baseUrl() + (serverQuery() ? "?" + serverQuery().slice(1) : "");
   });
   $("rMyJoin").addEventListener("click", myJoin);
+  ["change", "input"].forEach((ev) => { $("rMySeat").addEventListener(ev, meBtn); $("rMyName").addEventListener(ev, meBtn); });
   $("rMyName").addEventListener("keydown", (e) => { if (e.key === "Enter") myJoin(); });
   $("rMcQr").addEventListener("click", () => R.showQr());
   $("rMcLobby").addEventListener("click", async () => { if (await uiConfirm("ゲームを中断して、ロビーへ戻りますか？", "戻る")) R.run("lobby"); });
@@ -381,7 +388,23 @@ function myJoin() {
   if (!(seat >= 0)) { $("rMsg").textContent = "あなたの番号を選んでください"; return; }
   if (!name) { $("rMsg").textContent = "あなたのなまえを入れてください"; $("rMyName").focus(); return; }
   $("rMsg").textContent = "";
+  R.myPending = true; meBtn(); clearTimeout(R.myPendingT);
+  R.myPendingT = setTimeout(() => { R.myPending = false; meBtn(); }, 4000);
   R.app.localJoin(seat, name);
+}
+// 「参加する」ボタンの見た目：入れたら緑の「✅ ○番で参加中」、書き換えたら「この内容に変える」
+function meBtn() {
+  const b = $("rMyJoin"); if (!b || !R.app) return;
+  const seats = R.app.seatList(), ms = R.app.mySeat ? R.app.mySeat() : -1, me = ms >= 0 && seats[ms] && seats[ms].taken ? ms : -1;
+  const seat = Number($("rMySeat").value), name = $("rMyName").value.trim().slice(0, 10);
+  if (me >= 0) R.myPending = false;
+  let cls = "", txt = "参加する", sub = "";
+  if (me >= 0 && seat === me && name === seats[me].name) { cls = "joined"; txt = "✅ 参加中"; sub = `${me + 1}番・${seats[me].name}`; }
+  else if (R.myPending) { cls = "wait"; txt = "参加しています…"; }
+  else if (me >= 0) txt = "この内容に変える";
+  if (b.className !== cls) b.className = cls;
+  const html = sub ? `${esc(txt)}<small>${esc(sub)}</small>` : esc(txt);
+  if (b.dataset.h !== html) { b.dataset.h = html; b.innerHTML = html; }
 }
 
 R.hubReceive = function (conn, m) {
@@ -487,7 +510,7 @@ R.renderLobby = function () {
     sel.innerHTML = `<option value="-1">▼ 番号を選ぶ</option>` + seats.map((s, i) => `<option value="${i}" ${s.taken && i !== me ? "disabled" : ""}>${i + 1}番（${esc(R.app.seatHint(i))}）${s.taken && i !== me ? "：" + esc(s.name) : ""}</option>`).join("");
     sel.value = me >= 0 && cur === "-1" ? String(me) : cur || "-1";
     if (sel.selectedOptions[0] && sel.selectedOptions[0].disabled) sel.value = "-1";
-    $("rMe").textContent = me >= 0 ? `✅ ${me + 1}番に入っています：${seats[me].name}` : "番号となまえを入れて「参加する」を押してください。";
+    $("rMe").textContent = ""; meBtn();
   }
   if (R.app.lobbyExtra) R.app.lobbyExtra();
 };

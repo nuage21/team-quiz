@@ -289,8 +289,8 @@ const LANE = ["#2f80ed", "#27ae60", "#f2c94c", "#f2994a", "#eb5757"]; // 1〜5�
 const ID_PREFIX = "kanji-furigana-v1-";
 // 10問の並び：ボス1（海）3問 → ボス2（空）3問 → ボス3（宇宙）3問 → ラスボス1問。数字はボス（場面）の番号
 const PLAN = [1, 1, 1, 2, 2, 2, 3, 3, 3, 4];
-// 各問の難しさ（questions.js の d）。2026-12-07「簡単すぎる・10問目は漢検準1級以上に」で1段ずつ上げた
-const LEVEL = [2, 2, 2, 3, 3, 3, 4, 4, 4, 5];
+// 各問の難しさ（questions.js の d）。2026-12-07：[1,1,1,2,2,2,3,3,3,4] は簡単すぎ、[2,2,2,3,3,3,4,4,4,5] は難しすぎ（空で「大蒜」が出た）。間を取った
+const LEVEL = [1, 2, 2, 2, 2, 3, 3, 3, 4, 5];
 const STAGES = { 1: { place: "うみ" }, 2: { place: "そら" }, 3: { place: "うちゅう" }, 4: { place: "宇宙のはて" } };
 
 // 出た漢字を覚えて、全部出し切るまで同じ漢字を出さない（この端末のブラウザに記録する）
@@ -315,7 +315,8 @@ function pickPlan(pool) {
 function renderPool() {
   const u = usedSet();
   const cnt = (L) => QUESTIONS.filter((q) => q.d === L && !u.has(q.k)).length;
-  $("poolInfo").textContent = `まだ出ていない漢字：${QUESTIONS.filter((q) => !u.has(q.k)).length} / ${QUESTIONS.length} 問（ボス1 ${cnt(2)}・ボス2 ${cnt(3)}・ボス3 ${cnt(4)}・ラスボス ${cnt(5)}）`;
+  const live = QUESTIONS.filter((q) => LEVEL.includes(q.d));
+  $("poolInfo").textContent = `まだ出ていない漢字：${live.filter((q) => !u.has(q.k)).length} / ${live.length} 問（やさしい ${cnt(1)}・ふつう ${cnt(2)}・難しい ${cnt(3)}・とても難しい ${cnt(4)}・準1級〜1級 ${cnt(5)}）`;
 }
 
 // =====================================================================
