@@ -224,7 +224,7 @@ R.init = function (app) {
     <p class="r-note"><span class="w">ふつうはQRコードを</span><span class="w">カメラで読むだけ。</span><span class="w">読めないときは、</span><span class="w">部屋番号（4けた）を</span><span class="w">入れます。</span></p>
     <div class="r-line"><input type="text" id="rJoinNo" inputmode="numeric" maxlength="4" placeholder="部屋番号"><button id="rJoin">参加</button></div></div>
   <div class="r-card"><b>大きな画面に映す</b>
-    <p class="r-note"><span class="w">テレビやパソコン、</span><span class="w">タブレットで開きます。</span><span class="w">部屋番号を入れると</span><span class="w">映るだけで、</span><span class="w">操作はいりません。</span><span class="w">無くても遊べます。</span></p>
+    <p class="r-note"><span class="w">大画面やパソコン、</span><span class="w">タブレットで開きます。</span><span class="w">部屋番号を入れると</span><span class="w">映るだけで、</span><span class="w">操作はいりません。</span><span class="w">無くても遊べます。</span></p>
     <div class="r-line"><input type="text" id="rViewNo" inputmode="numeric" maxlength="4" placeholder="部屋番号"><button class="ghost" id="rView">映す</button></div></div>
   <div class="r-err" id="rHomeMsg"></div>
   <a class="r-back" href="../">◀ ゲームの一覧へ</a>
@@ -249,7 +249,7 @@ R.init = function (app) {
   <div class="r-err" id="rMsg"></div>
   <button class="wide" id="rStart">スタート</button>
   <div class="r-card"><h3>大きな画面に映す<small class="r-h3s">無くてもOK</small></h3>
-    <p class="r-note"><span class="w">映したいテレビやパソコンで</span><span class="w">このページを開き、</span><span class="w">「大きな画面に映す」に</span><span class="w">部屋番号 <b id="rCode2"></b> を</span><span class="w">入れます。</span><span class="w">映すだけなので、</span><span class="w">その画面は操作しません。</span></p>
+    <p class="r-note"><span class="w">映したい大画面やパソコンで</span><span class="w">このページを開き、</span><span class="w">「大きな画面に映す」に</span><span class="w">部屋番号 <b id="rCode2"></b> を</span><span class="w">入れます。</span><span class="w">映すだけなので、</span><span class="w">その画面は操作しません。</span></p>
     <p class="r-note" id="rViews"></p></div>
   <p class="r-note"><span class="w">このスマホが部屋の親です。</span><span class="w">遊び終わるまで、</span><span class="w">この画面を</span><span class="w">開いたままにしてください。</span></p>
   <button class="ghost small" id="rClose">部屋を閉じる</button>
