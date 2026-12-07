@@ -24,6 +24,7 @@ function init(cv, opt) {
     stage: 0, stageT: 0, warp: 0, speed: 0.12, ph: 0, attack: 0, attackTo: 0,
     defeatT: -1, shakeT: -1, lungeT: -1, lungeHit: false, missiles: [], booms: [], smoke: [], cracks: [], bolt: 0, boltT: 2, boltX: 0,
     stars: [], clouds: [], last: performance.now(), t: 0,
+    charge: 0, warpT: -1, flashT: -1, flashA: 0, reticles: [], muzzles: [],
   };
   function resize() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -59,23 +60,57 @@ function init(cv, opt) {
   // ------------------------------------------------------------------
   // 背景
   // ------------------------------------------------------------------
+  // 基地：金属パネルの8角形トンネル。発進前は警告灯が回り、誘導灯が奥から手前へ流れる。発進すると光の筋が飛ぶ
   function bgBase() {
-    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#05080f"); gr.addColorStop(1, "#0e1724");
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    const N = 16, cx = VX(), cy = VY();
-    for (let i = N; i >= 0; i--) {
-      const d = ((i + S.ph) % N) / N, sc = Math.pow(d, 2.3) * Math.max(W, H) * 1.0 + U * 2;
-      g.beginPath();
-      for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU + TAU / 16; const px = cx + Math.cos(a) * sc, py = cy + Math.sin(a) * sc * 0.78; k ? g.lineTo(px, py) : g.moveTo(px, py); }
-      g.closePath();
-      g.strokeStyle = `rgba(70,90,115,${0.1 + d * 0.5})`; g.lineWidth = Math.max(1, d * U * 2.4); g.stroke();
-      g.strokeStyle = `rgba(120,220,255,${d * 0.45})`; g.lineWidth = Math.max(0.5, d * U * 0.25); g.stroke();
-      if (i % 2 === 0) for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * TAU + TAU / 16; const px = cx + Math.cos(a) * sc, py = cy + Math.sin(a) * sc * 0.78;
-        glowDot(px, py, Math.max(2, d * U * 3), k % 2 ? "255,190,90" : "120,220,255", d * 0.9);
+    const cx = VX(), cy = VY(), R = Math.max(W, H), wv = S.warp, ch = S.charge;
+    const bg = g.createRadialGradient(cx, cy, 0, cx, cy, R * 0.8);
+    bg.addColorStop(0, wv ? "#dff4ff" : "#22344d"); bg.addColorStop(0.08, wv ? "#3a6a9a" : "#0d1828"); bg.addColorStop(1, "#010205");
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const N = 22, rings = [];
+    for (let i = 0; i < N; i++) { const d = ((i + S.ph) % N) / N; rings.push({ d, i, sc: Math.pow(d, 2.3) * R * 1.05 + U * 2 }); }
+    rings.sort((a, b) => a.d - b.d);
+    const pt = (sc, k) => { const a = (k / 8) * TAU + TAU / 16; return [cx + Math.cos(a) * sc, cy + Math.sin(a) * sc * 0.78]; };
+    for (let j = 0; j < rings.length - 1; j++) {
+      const A = rings[j], B = rings[j + 1], fog = Math.min(1, B.d * 1.4);
+      for (let k = 0; k < 8; k++) {
+        const [ax, ay] = pt(A.sc, k), [bx, by] = pt(A.sc, k + 1), [cx2, cy2] = pt(B.sc, k + 1), [dx, dy] = pt(B.sc, k);
+        const side = Math.cos((k + 0.5) / 8 * TAU + TAU / 16 + Math.PI / 2);  // 上の面ほど明るい
+        const lum = (18 + 26 * (0.5 - side * 0.5) + (B.i % 3 === 0 ? 8 : 0)) * fog;
+        g.fillStyle = `rgb(${lum * 0.8 | 0},${lum * 0.95 | 0},${lum * 1.15 | 0})`;
+        g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.lineTo(cx2, cy2); g.lineTo(dx, dy); g.closePath(); g.fill();
+      }
+      // 区画のつなぎ目（光るふち）
+      g.strokeStyle = `rgba(120,210,255,${0.08 + B.d * 0.35 + wv * 0.3})`; g.lineWidth = Math.max(0.5, B.d * U * 0.35);
+      g.beginPath(); for (let k = 0; k <= 8; k++) { const [px, py] = pt(B.sc, k); k ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke();
+      // 床の誘導灯：奥から手前へ流れる（カウントが進むほど速い）
+      const chase = (Math.floor(S.t * (4 + ch * 14)) + B.i) % 4 === 0;
+      for (const k of [1, 2]) { const [px, py] = pt(B.sc * 0.98, k + 0.5); glowDot(px, py, Math.max(1.5, B.d * U * (chase ? 3.2 : 1.6)), chase ? "255,170,60" : "255,120,40", B.d * (chase ? 1 : 0.35)); }
+      // 天井の照明
+      if (B.i % 2 === 0) { const [px, py] = pt(B.sc * 0.97, 5.5); glowDot(px, py, Math.max(2, B.d * U * 4), "190,230,255", B.d * 0.7); }
+    }
+    // 回る警告灯（左右の上）。カウント中だけ
+    if (ch > 0 && !wv) {
+      for (const [lx, ly, ph] of [[W * 0.12, H * 0.2, 0], [W * 0.88, H * 0.2, Math.PI]]) {
+        const an = S.t * 5 + ph, ex = lx + Math.cos(an) * R * 0.6, ey = ly + Math.sin(an) * R * 0.25;
+        g.save(); g.globalCompositeOperation = "lighter";
+        const lg = g.createLinearGradient(lx, ly, ex, ey); lg.addColorStop(0, `rgba(255,140,30,${0.35 * ch})`); lg.addColorStop(1, "rgba(255,140,30,0)");
+        g.fillStyle = lg; g.beginPath(); g.moveTo(lx, ly); g.lineTo(ex - Math.sin(an) * U * 12, ey + Math.cos(an) * U * 12); g.lineTo(ex + Math.sin(an) * U * 12, ey - Math.cos(an) * U * 12); g.closePath(); g.fill();
+        glowDot(lx, ly, U * 4, "255,150,40", 0.9 * ch); g.restore();
       }
     }
-    glowDot(cx, cy, U * (16 + S.warp * 40), "200,235,255", 0.35 + S.warp * 0.6);
+    // 発進：放射状の光の筋と、奥の出口の光
+    if (wv) {
+      const wt = S.warpT >= 0 ? S.t - S.warpT : 0;
+      g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+      for (const st of S.stars) {
+        const z0 = st.z, z1 = Math.min(1.2, st.z + 0.25 + wt * 0.15);
+        const x0 = cx + st.x / z0 * U * 6, y0 = cy + st.y / z0 * U * 6, x1 = cx + st.x / z1 * U * 6, y1 = cy + st.y / z1 * U * 6;
+        g.strokeStyle = `rgba(200,235,255,${Math.min(0.9, 0.25 / z0)})`; g.lineWidth = Math.max(0.6, U * 0.25 / z0);
+        g.beginPath(); g.moveTo(x1, y1); g.lineTo(x0, y0); g.stroke();
+      }
+      glowDot(cx, cy, U * (14 + wt * 40), "235,248,255", Math.min(1, 0.5 + wt * 0.4));
+      g.restore();
+    }
   }
 
   function bgSea() {
@@ -548,6 +583,9 @@ function init(cv, opt) {
   function bossPos() {
     // 縦長の画面（スマホ）では横幅に合わせて少し小さく
     const final = S.stage === 4, tall = W < H;
+    // 画面の上に重なる札（スマホの席の札など）があれば、その下の残りに収める
+    const top = Math.max(0, Math.min(H * 0.5, (opt && opt.top && opt.top()) || 0));
+    if (top > 0) { const h = H - top; return { x: VX(), y: top + h * (final ? 0.47 : 0.45), s: Math.min(W, h) * (final ? 0.32 : 0.3) }; }
     return { x: VX(), y: H * (final ? 0.44 : 0.4), s: Math.min(W, H) * (final ? (tall ? 0.3 : 0.36) : (tall ? 0.27 : 0.32)) };
   }
   // 敵の口（漢字が出てくる場所）。画面の座標
@@ -622,50 +660,129 @@ function init(cv, opt) {
   // 操縦席の前（暗い計器の枠。ミサイルは左右の下から出る）
   function launchers() { return [[W * 0.08, H * 0.97], [W * 0.92, H * 0.97]]; }
   function drawCockpit() {
-    const top = H * 0.9, side = H * 0.78;
-    const dg = g.createLinearGradient(0, side, 0, H); dg.addColorStop(0, "#151c28"); dg.addColorStop(1, "#05070b");
-    g.fillStyle = dg; g.beginPath(); g.moveTo(0, H); g.lineTo(0, side); g.lineTo(W * 0.16, top); g.lineTo(W * 0.84, top); g.lineTo(W, side); g.lineTo(W, H); g.closePath(); g.fill();
-    g.save(); g.shadowColor = "#5fd8ff"; g.shadowBlur = U * 1.5;
-    g.strokeStyle = "rgba(110,220,255,.8)"; g.lineWidth = Math.max(1, U * 0.25);
-    g.beginPath(); g.moveTo(0, side); g.lineTo(W * 0.16, top); g.lineTo(W * 0.84, top); g.lineTo(W, side); g.stroke(); g.restore();
-    // 計器の小さな光
-    for (let i = 0; i < 12; i++) { const on = (Math.floor(S.t * 2 + i * 3) % 7) !== 0; g.fillStyle = on ? (i % 4 === 0 ? "rgba(255,120,80,.9)" : "rgba(110,220,255,.7)") : "rgba(110,220,255,.15)"; g.fillRect(W * (0.3 + i * 0.035), top + U * 1.8, U * 1.6, U * 0.4); }
-    // 上の窓枠
+    const top = H * 0.9, side = H * 0.78, ch = Math.max(S.charge, S.warp);
+    // 窓の上のふち（太い金属の枠が左右の上から斜めに）
+    const beam = (x0, x1, y1) => {
+      const mg = g.createLinearGradient(x0, 0, x1, y1); mg.addColorStop(0, "#2a3442"); mg.addColorStop(0.5, "#0d1219"); mg.addColorStop(1, "#05070b");
+      g.fillStyle = mg; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0 + (x1 - x0) * 0.35, 0); g.lineTo(x1, y1); g.lineTo(x1 - (x1 - x0) * 0.08, y1 + H * 0.05); g.closePath(); g.fill();
+    };
     g.fillStyle = "#06090f";
-    g.beginPath(); g.moveTo(0, 0); g.lineTo(W * 0.1, 0); g.lineTo(0, H * 0.18); g.closePath(); g.fill();
-    g.beginPath(); g.moveTo(W, 0); g.lineTo(W * 0.9, 0); g.lineTo(W, H * 0.18); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(W * 0.13, 0); g.lineTo(W * 0.02, H * 0.3); g.lineTo(0, H * 0.32); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(W, 0); g.lineTo(W * 0.87, 0); g.lineTo(W * 0.98, H * 0.3); g.lineTo(W, H * 0.32); g.closePath(); g.fill();
+    g.strokeStyle = "rgba(140,170,200,.35)"; g.lineWidth = Math.max(1, U * 0.2);
+    g.beginPath(); g.moveTo(W * 0.13, 0); g.lineTo(W * 0.02, H * 0.3); g.moveTo(W * 0.87, 0); g.lineTo(W * 0.98, H * 0.3); g.stroke();
+    // 窓ガラスの映り込み
+    const gl = g.createLinearGradient(0, 0, W * 0.5, H * 0.5); gl.addColorStop(0, "rgba(160,200,255,.07)"); gl.addColorStop(0.4, "rgba(160,200,255,0)");
+    g.fillStyle = gl; g.fillRect(0, 0, W, H);
+    // 計器盤（金属の面と光るふち）
+    const dg = g.createLinearGradient(0, side, 0, H); dg.addColorStop(0, "#1c2533"); dg.addColorStop(0.3, "#0d131c"); dg.addColorStop(1, "#04060a");
+    g.fillStyle = dg; g.beginPath(); g.moveTo(0, H); g.lineTo(0, side); g.lineTo(W * 0.16, top); g.lineTo(W * 0.84, top); g.lineTo(W, side); g.lineTo(W, H); g.closePath(); g.fill();
+    g.save(); g.shadowColor = ch > 0.5 ? "#ff7a3c" : "#5fd8ff"; g.shadowBlur = U * 1.5;
+    g.strokeStyle = ch > 0.5 ? "rgba(255,150,90,.9)" : "rgba(110,220,255,.8)"; g.lineWidth = Math.max(1, U * 0.25);
+    g.beginPath(); g.moveTo(0, side); g.lineTo(W * 0.16, top); g.lineTo(W * 0.84, top); g.lineTo(W, side); g.stroke(); g.restore();
+    // 左右の小さな画面（流れる棒グラフ）
+    for (const [x0, dir] of [[W * 0.03, 1], [W * 0.97, -1]]) {
+      const w = W * 0.1, h = H * 0.06, x = dir > 0 ? x0 : x0 - w, y = H - h - H * 0.02;
+      g.fillStyle = "rgba(10,30,45,.85)"; g.fillRect(x, y, w, h);
+      g.strokeStyle = "rgba(110,220,255,.5)"; g.lineWidth = 1; g.strokeRect(x, y, w, h);
+      for (let i = 0; i < 8; i++) { const v = 0.3 + 0.6 * Math.abs(Math.sin(S.t * (1.5 + ch * 6) + i * 1.7)); g.fillStyle = i === 7 && ch > 0.5 ? "rgba(255,140,80,.9)" : "rgba(110,220,255,.75)"; g.fillRect(x + w * (0.06 + i * 0.115), y + h * (0.9 - 0.75 * v), w * 0.07, h * 0.75 * v); }
+    }
+    // 計器の小さな光
+    for (let i = 0; i < 12; i++) { const on = (Math.floor(S.t * (2 + ch * 8) + i * 3) % 7) !== 0; g.fillStyle = on ? (i % 4 === 0 || ch > 0.6 ? "rgba(255,120,80,.9)" : "rgba(110,220,255,.7)") : "rgba(110,220,255,.15)"; g.fillRect(W * (0.3 + i * 0.035), top + U * 1.8, U * 1.6, U * 0.4); }
   }
 
   // ミサイル・煙・爆発・画面のひび
   function drawFx(dt) {
-    S.smoke = S.smoke.filter((p) => { p.t += dt; p.r += dt * U * 6; const a = Math.max(0, 0.35 * (1 - p.t / p.life)); g.fillStyle = `rgba(${p.c},${a})`; g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill(); return p.t < p.life; });
-    S.missiles = S.missiles.filter((m) => {
-      m.p += dt / m.dur; if (m.p < 0) return true;
-      const p = Math.min(1, m.p), e = p * p * (3 - 2 * p);
-      const cx = lerp(m.x0, m.x1, e) + m.curve * Math.sin(p * Math.PI) * U * 18, cy = lerp(m.y0, m.y1, e) - Math.sin(p * Math.PI) * U * 6;
-      const ang = Math.atan2(cy - m.py, cx - m.px); m.px = cx; m.py = cy;
-      S.smoke.push({ x: cx, y: cy, r: U * 0.6, t: 0, life: 0.9, c: "190,200,215" });
-      g.save(); g.translate(cx, cy); g.rotate(ang);
-      glowDot(-U * 1.6, 0, U * 3.5, "255,170,80", 0.9);
-      g.fillStyle = "#dfe6ef"; g.beginPath(); g.moveTo(U * 1.6, 0); g.lineTo(-U * 1.2, -U * 0.45); g.lineTo(-U * 1.2, U * 0.45); g.closePath(); g.fill();
+    // 煙（もくもく広がって上がる。出たてはあたたかい色）
+    S.smoke = S.smoke.filter((p) => {
+      p.t += dt; p.r += dt * U * (p.grow || 6); p.x += (p.vx || 0) * dt; p.y += (p.vy || 0) * dt;
+      const k = p.t / p.life, a = Math.max(0, (p.a || 0.35) * (1 - k));
+      const c = p.hot && p.t < 0.15 ? "255,190,130" : p.c;
+      const sg = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+      sg.addColorStop(0, `rgba(${c},${a})`); sg.addColorStop(1, `rgba(${c},0)`);
+      g.fillStyle = sg; g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill();
+      return p.t < p.life;
+    });
+    // 発射口の光
+    S.muzzles = S.muzzles.filter((m) => { m.t += dt; g.save(); g.globalCompositeOperation = "lighter"; glowDot(m.x, m.y, U * 9 * (1 - m.t / 0.25), "255,200,120", 1 - m.t / 0.25); g.restore(); return m.t < 0.25; });
+    // 照準：漢字に赤い枠が絞り込まれて「LOCK」
+    S.reticles = S.reticles.filter((r) => {
+      r.t += dt; const u = Math.min(1, r.t / 0.28), e = 1 - Math.pow(1 - u, 3), al = r.t < 0.6 ? 1 : Math.max(0, 1 - (r.t - 0.6) / 0.3);
+      const d = U * lerp(22, 9, e), L = U * 3, rot = (1 - e) * 0.8;
+      g.save(); g.translate(r.x, r.y); g.rotate(rot); g.strokeStyle = `rgba(255,60,60,${0.95 * al})`; g.lineWidth = Math.max(1.5, U * 0.4);
+      g.shadowColor = "#ff3030"; g.shadowBlur = U * 1.5;
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.beginPath(); g.moveTo(sx * d, sy * (d - L)); g.lineTo(sx * d, sy * d); g.lineTo(sx * (d - L), sy * d); g.stroke(); }
       g.restore();
-      if (p >= 1) { boom(m.x1, m.y1, 0.9); if (m.done) m.done(); return false; }
+      if (u >= 1 && Math.floor(r.t * 14) % 2 === 0) { g.fillStyle = `rgba(255,80,80,${al})`; g.font = `900 ${Math.round(U * 2.4)}px sans-serif`; g.textAlign = "center"; g.fillText("LOCK", r.x, r.y - d - U * 1.2); }
+      return r.t < 0.9;
+    });
+    // ミサイル：加速しながら弧をえがいて飛ぶ。噴射炎・光の尾・煙
+    S.missiles = S.missiles.filter((m) => {
+      const prev = m.p; m.p += dt / m.dur; if (m.p < 0) return true;
+      if (prev < 0) { S.muzzles.push({ x: m.x0, y: m.y0, t: 0 }); for (let i = 0; i < 5; i++) S.smoke.push({ x: m.x0 + rnd(-2, 2) * U, y: m.y0 + rnd(-1, 1) * U, r: U * rnd(1.5, 3), t: 0, life: rnd(0.8, 1.3), c: "150,155,165", vx: rnd(-12, 12) * U, vy: rnd(-6, 2) * U, a: 0.45, hot: true, grow: 9 }); }
+      const p = Math.min(1, m.p), e = Math.pow(p, 1.6);
+      const qx = m.x0 + m.curve * U * 22, qy = m.y0 - H * 0.18 - m.lift * U;
+      const cx = (1 - e) * (1 - e) * m.x0 + 2 * (1 - e) * e * qx + e * e * m.x1, cy = (1 - e) * (1 - e) * m.y0 + 2 * (1 - e) * e * qy + e * e * m.y1;
+      const ang = Math.atan2(cy - m.py, cx - m.px); m.px = cx; m.py = cy;
+      const sc = 2.3 - 1.45 * e; m.trail.push([cx, cy, sc]); if (m.trail.length > 22) m.trail.shift();
+      for (let i = 0; i < 2; i++) S.smoke.push({ x: cx + rnd(-0.6, 0.6) * U, y: cy + rnd(-0.6, 0.6) * U, r: U * rnd(0.6, 1.1) * sc, t: 0, life: rnd(0.7, 1.2), c: "170,175,185", vx: rnd(-3, 3) * U, vy: rnd(-4, 0) * U, a: 0.3, hot: true, grow: 5 });
+      g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+      for (let i = 1; i < m.trail.length; i++) { const w = i / m.trail.length, a = m.trail[i - 1], b = m.trail[i];
+        g.strokeStyle = `rgba(255,120,40,${0.35 * w})`; g.lineWidth = U * 1.9 * w * b[2]; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+        g.strokeStyle = `rgba(255,240,210,${0.85 * w * w})`; g.lineWidth = U * 0.55 * w * b[2]; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+      g.restore();
+      g.save(); g.translate(cx, cy); g.rotate(ang); g.scale(sc, sc);
+      const fl = U * (3.5 + Math.random() * 1.8);
+      g.globalCompositeOperation = "lighter";
+      glowDot(-U * 1.8, 0, U * 6, "255,150,60", 0.9); glowDot(-U * 1.6, 0, U * 1.6, "255,255,235", 1);
+      const fg = g.createLinearGradient(-U * 1.6, 0, -U * 1.6 - fl, 0); fg.addColorStop(0, "rgba(255,255,240,1)"); fg.addColorStop(0.3, "rgba(255,210,110,.95)"); fg.addColorStop(1, "rgba(255,90,30,0)");
+      g.fillStyle = fg; g.beginPath(); g.moveTo(-U * 1.5, -U * 0.42); g.quadraticCurveTo(-U * 1.6 - fl, 0, -U * 1.5, U * 0.42); g.closePath(); g.fill();
+      g.globalCompositeOperation = "source-over";
+      const bg2 = g.createLinearGradient(0, -U * 0.4, 0, U * 0.4); bg2.addColorStop(0, "#7d8896"); bg2.addColorStop(0.35, "#f1f5f9"); bg2.addColorStop(1, "#4d5662");
+      g.fillStyle = "#3a414b"; g.beginPath(); g.moveTo(-U * 1.4, -U * 0.4); g.lineTo(-U * 1.9, -U * 0.95); g.lineTo(-U * 0.9, -U * 0.4); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(-U * 1.4, U * 0.4); g.lineTo(-U * 1.9, U * 0.95); g.lineTo(-U * 0.9, U * 0.4); g.closePath(); g.fill();
+      g.fillStyle = bg2; g.fillRect(-U * 1.6, -U * 0.36, U * 2.7, U * 0.72);
+      g.beginPath(); g.moveTo(U * 1.1, -U * 0.36); g.quadraticCurveTo(U * 2.1, 0, U * 1.1, U * 0.36); g.closePath(); g.fill();
+      g.fillStyle = "#c0392b"; g.fillRect(U * 0.55, -U * 0.36, U * 0.22, U * 0.72);
+      g.restore();
+      if (p >= 1) { boom(m.x1, m.y1, m.k || 0.9); if (m.done) m.done(); return false; }
       return true;
     });
+    // 爆発：閃光 → いくつもの火の玉 → 衝撃波 → 火花・破片・残り火
     S.booms = S.booms.filter((b) => {
-      b.t += dt; const t = b.t;
-      if (t < 0.35) { const rr = (6 + t * 90) * U * b.k, gr = g.createRadialGradient(b.x, b.y, 0, b.x, b.y, rr); gr.addColorStop(0, `rgba(255,255,245,${Math.max(0, 1 - t * 2.8)})`); gr.addColorStop(0.35, `rgba(255,190,90,${Math.max(0, 0.9 - t * 2.6)})`); gr.addColorStop(1, "rgba(255,90,40,0)"); g.fillStyle = gr; g.beginPath(); g.arc(b.x, b.y, rr, 0, TAU); g.fill(); }
-      const tt = t - 0.05; if (tt > 0 && tt < 0.7) { const p = tt / 0.7; g.strokeStyle = `rgba(255,240,220,${(1 - p) * 0.7})`; g.lineWidth = (1 - p) * 1.4 * U + 0.5; g.beginPath(); g.arc(b.x, b.y, p * 45 * U * b.k, 0, TAU); g.stroke(); }
-      g.globalCompositeOperation = "lighter";
-      b.sp.forEach((p) => { if (t > p.life) return; const px = p.x, py = p.y; p.vx *= 0.95; p.vy = p.vy * 0.95 + 25 * U * dt; p.x += p.vx * dt; p.y += p.vy * dt; g.globalAlpha = 1 - t / p.life; g.strokeStyle = p.c; g.lineWidth = p.w; g.beginPath(); g.moveTo(px, py); g.lineTo(p.x + (p.x - px) * 1.5, p.y + (p.y - py) * 1.5); g.stroke(); });
-      g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
-      return t < 1.5;
+      b.t += dt; const t = b.t, k = b.k;
+      g.save(); g.globalCompositeOperation = "lighter";
+      if (t < 0.1) glowDot(b.x, b.y, U * 16 * k, "255,255,255", 1 - t / 0.1);
+      for (const f of b.balls) {
+        const tt = t - f.d; if (tt < 0 || tt > 0.75) continue;
+        const u = tt / 0.75, rr = U * k * f.r * (0.35 + 1.5 * (1 - Math.pow(1 - u, 3))), x = b.x + f.dx * U * k * (0.4 + u), y = b.y + f.dy * U * k * (0.4 + u) - u * U * 3 * k;
+        const fg = g.createRadialGradient(x, y, 0, x, y, rr);
+        fg.addColorStop(0, `rgba(255,250,225,${Math.max(0, 1 - u * 2.2)})`); fg.addColorStop(0.3, `rgba(255,190,80,${0.9 * (1 - u)})`); fg.addColorStop(0.7, `rgba(230,70,20,${0.6 * (1 - u)})`); fg.addColorStop(1, "rgba(120,20,10,0)");
+        g.fillStyle = fg; g.beginPath(); g.arc(x, y, rr, 0, TAU); g.fill();
+      }
+      const tw = t - 0.03; if (tw > 0 && tw < 0.6) { const p = tw / 0.6; g.strokeStyle = `rgba(255,235,210,${(1 - p) * 0.8})`; g.lineWidth = (1 - p) * 2.2 * U + 0.5; g.beginPath(); g.arc(b.x, b.y, (0.1 + p) * 50 * U * k, 0, TAU); g.stroke();
+        g.strokeStyle = `rgba(255,160,90,${(1 - p) * 0.35})`; g.lineWidth = (1 - p) * 6 * U; g.beginPath(); g.arc(b.x, b.y, (0.05 + p * 0.8) * 50 * U * k, 0, TAU); g.stroke(); }
+      b.sp.forEach((p) => { if (t > p.life) return; const px = p.x, py = p.y; p.vx *= 0.94; p.vy = p.vy * 0.94 + 30 * U * dt; p.x += p.vx * dt; p.y += p.vy * dt; g.globalAlpha = 1 - t / p.life; g.strokeStyle = p.c; g.lineWidth = p.w; g.beginPath(); g.moveTo(px, py); g.lineTo(p.x + (p.x - px) * 1.8, p.y + (p.y - py) * 1.8); g.stroke(); });
+      b.em.forEach((p) => { if (t > p.life) return; p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= U * 4 * dt; g.globalAlpha = (1 - t / p.life) * (0.6 + 0.4 * Math.sin(t * 30 + p.ph)); glowDot(p.x, p.y, U * 0.9, "255,170,70", 1); });
+      g.globalAlpha = 1; g.restore();
+      // 破片（暗いかけら。ふちが赤く光る）
+      b.db.forEach((p) => { if (t > p.life) return; p.vy += 60 * U * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+        g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.globalAlpha = Math.min(1, 2 * (1 - t / p.life)); g.fillStyle = "#1a1412"; g.strokeStyle = "rgba(255,120,50,.8)"; g.lineWidth = Math.max(0.5, U * 0.15);
+        g.beginPath(); g.moveTo(-p.s, -p.s * 0.4); g.lineTo(p.s * 0.8, -p.s * 0.7); g.lineTo(p.s * 0.5, p.s * 0.6); g.lineTo(-p.s * 0.6, p.s * 0.5); g.closePath(); g.fill(); g.stroke(); g.restore(); });
+      return t < 1.8;
     });
   }
   function boom(x, y, k) {
     const cols = ["#ffffff", "#ffe6b0", "#ffb35a", "#ff7a3c"];
-    for (let i = 0; i < 10 * k; i++) S.smoke.push({ x: x + rnd(-3, 3) * U * k, y: y + rnd(-3, 3) * U * k, r: U * rnd(2, 5) * k, t: 0, life: rnd(0.8, 1.6), c: "60,62,70" });
-    S.booms.push({ x, y, k, t: 0, sp: Array.from({ length: Math.round(70 * k) }, () => { const a = rnd(0, TAU), v = rnd(25, 120) * U * k; return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: rnd(0.25, 0.8) * U, c: cols[Math.floor(Math.random() * cols.length)], life: rnd(0.4, 1.1) }; }) });
+    for (let i = 0; i < 12 * k; i++) S.smoke.push({ x: x + rnd(-4, 4) * U * k, y: y + rnd(-3, 3) * U * k, r: U * rnd(3, 6) * k, t: 0, life: rnd(1.2, 2.2), c: "38,36,40", vx: rnd(-8, 8) * U * k, vy: rnd(-12, -3) * U, a: 0.55, grow: 7 });
+    S.booms.push({
+      x, y, k, t: 0,
+      balls: Array.from({ length: 7 }, (_, i) => ({ dx: i ? rnd(-5, 5) : 0, dy: i ? rnd(-4, 4) : 0, r: i ? rnd(5, 9) : 11, d: i ? rnd(0, 0.12) : 0 })),
+      sp: Array.from({ length: Math.round(80 * k) }, () => { const a = rnd(0, TAU), v = rnd(30, 150) * U * k; return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: rnd(0.25, 0.8) * U, c: cols[Math.floor(Math.random() * cols.length)], life: rnd(0.4, 1.1) }; }),
+      em: Array.from({ length: Math.round(26 * k) }, () => { const a = rnd(0, TAU), v = rnd(4, 22) * U * k; return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(0.9, 1.7), ph: rnd(0, TAU) }; }),
+      db: Array.from({ length: Math.round(12 * k) }, () => { const a = rnd(0, TAU), v = rnd(30, 90) * U * k; return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30 * U, rot: rnd(0, TAU), vr: rnd(-12, 12), s: U * rnd(0.6, 1.6) * k, life: rnd(0.8, 1.5) }; }),
+    });
+    if (k >= 1.2) { S.flashT = S.t; S.flashA = Math.min(0.55, 0.22 * k); }
   }
   // ガラスのひび（中心から放射状に、ところどころ枝分かれ）
   function crack(x, y) {
@@ -712,22 +829,32 @@ function init(cv, opt) {
     if (S.stage === 2 || S.stage === 4) { S.boltT -= dt; if (S.boltT < 0) { S.bolt = 1; S.boltX = rnd(0.1, 0.9) * W; S.boltT = rnd(1.5, 4); } S.bolt = Math.max(0, S.bolt - dt * 3); }
     g.save();
     if (S.shakeT >= 0) { const d = S.t - S.shakeT; const sk = S.shakeK || 1; if (d < 0.7 * sk) g.translate(rnd(-1, 1) * U * 2.5 * sk * (1 - d / (0.7 * sk)), rnd(-1, 1) * U * 2.5 * sk * (1 - d / (0.7 * sk))); }
+    if (S.stage === 0 && (S.charge > 0 || S.warp)) { const v = U * (S.warp ? 0.9 : 0.25 * S.charge); g.translate(rnd(-1, 1) * v, rnd(-1, 1) * v); }
     if (S.stage === 0) bgBase(); else if (S.stage === 1) bgSea(); else if (S.stage === 2) bgSky(); else bgSpace(S.stage === 4);
     drawBoss();
     drawFx(dt);
     drawCockpit();
     g.restore();
     drawCracks(dt);
+    if (S.flashT >= 0) { const d = S.t - S.flashT; if (d < 0.6) { g.fillStyle = `rgba(255,250,240,${S.flashA * (1 - d / 0.6)})`; g.fillRect(0, 0, W, H); } }
   }
   requestAnimationFrame(frame);
 
   return {
-    restage(n) { S.stage = n; S.stageT = S.t; S.defeatT = -1; S.warp = 0; },
-    warp(on) { S.warp = on ? 1 : 0; },
+    restage(n) { if (S.stage === 0 && n > 0 && S.warp) { S.flashT = S.t; S.flashA = 0.95; } S.stage = n; S.stageT = S.t; S.defeatT = -1; S.warp = 0; S.charge = 0; },
+    warp(on) { S.warp = on ? 1 : 0; S.warpT = on ? S.t : -1; if (on) { S.shakeT = S.t; S.shakeK = 1.6; } },
+    // 発進前のカウント（0〜1）。高いほど機体が震え、警告灯・計器が激しくなる
+    charge(v) { S.charge = v; },
     attack(v) { if (v > 0 && S.attackTo <= 0) { S.lungeT = S.t; S.lungeHit = false; } S.attackTo = v; },
+    // 左右から6発を時間差で。最初の1発が当たったら done()
     fire(x, y, done) {
-      let left = 2;
-      launchers().forEach(([cx, cy], i) => S.missiles.push({ x0: cx, y0: cy, px: cx, py: cy, x1: x + (i ? 1 : -1) * U, y1: y, curve: i ? 1 : -1, p: -i * 0.1, dur: 0.55, done: () => { if (--left === 0 && done) done(); } }));
+      let first = true; const L = launchers();
+      S.reticles.push({ x, y, t: 0 });
+      for (let i = 0; i < 6; i++) {
+        const side = i % 2, k = Math.floor(i / 2), [lx, ly] = L[side], x0 = lx + (side ? -1 : 1) * U * k * 3, y0 = ly - U * k * 1.2, dur = 0.5;
+        S.missiles.push({ x0, y0, px: x0, py: y0, x1: x + rnd(-1.5, 1.5) * U, y1: y + rnd(-1.5, 1.5) * U, curve: (side ? 1 : -1) * (0.5 + k * 0.6), lift: rnd(2, 14), p: -(k * 0.08 + side * 0.04) / dur, dur, trail: [], k: i ? 0.6 : 1,
+          done: () => { if (first) { first = false; if (done) done(); } } });
+      }
     },
     boom(x, y, k) { boom(x, y, k || 1.4); },
     crack(x, y) { crack(x, y); },
