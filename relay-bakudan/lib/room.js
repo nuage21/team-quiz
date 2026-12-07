@@ -45,6 +45,10 @@ const CSS = `
 .r-seats .off { color: var(--muted); }
 /* スマホ画面は中身が長いとき上下が切れて「次へ」が押せなかった（12/05 Ryotaさん）。スクロールでき、長いときは上から並べる */
 .p-screen { overflow-y: auto !important; justify-content: center; justify-content: safe center !important; padding-bottom: calc(4vh + env(safe-area-inset-bottom)) !important; }
+/* iPad の Safari は、画面をなぞるとページ全体がゴムのように上下へのびて戻る。大画面がそのたびに動いていた（12/07 Ryotaさん）。
+   ページ全体はのびないようにし、中でスクロールする画面（入口・スマホ・長いロビー）も、はしでページ全体を引っぱらない */
+html, body { overscroll-behavior: none; }
+.screen { overscroll-behavior: contain; }
 /* 部屋の親のスマホは裏で会場の画面の進行も動かしている。会場の画面（#host-game）を表示していないときは、
    会場用の大きな文字（GAME OVER・正解！）と紙吹雪を出さない。スマホの文字と重なっていた（12/06 Ryotaさん） */
 body:not(:has(#host-game.active)) #overlay, body:not(:has(#host-game.active)) .confetti { display: none !important; }
@@ -74,9 +78,7 @@ body .r-screen, body #p-join.screen {
 /* 看板（ゲームの名前） */
 .r-sign { position: relative; text-align: center; padding: 18px 16px 16px; border-radius: 22px; margin-top: 6px;
   background: linear-gradient(#1b2f9e, #0d1a63); box-shadow: 0 0 0 4px #ffd23f, 0 0 0 7px #8a5a00, 0 0 0 9px #ffe58a, 0 14px 30px rgba(0,0,0,.5), 0 0 40px rgba(255,210,63,.3); }
-.r-sign::before { content: ""; position: absolute; inset: -5px; border-radius: 26px; pointer-events: none; padding: 6px;
-  background: radial-gradient(circle, #fffbe0 0 2.5px, #ffd23f 3px 4px, transparent 4.5px) 0 0 / 18px 18px;
-  -webkit-mask: linear-gradient(#000, #000) content-box exclude, linear-gradient(#000, #000); mask: linear-gradient(#000, #000) content-box exclude, linear-gradient(#000, #000); animation: r-bulbs 1.2s steps(2) infinite; }
+/* 看板のまわりの電球（点滅）は 12/07 Ryotaさん「チカチカさせなくていい」でやめた。金のふちだけ残す */
 .r-emo { font-size: 44px; line-height: 1; filter: drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
 body .r-screen h1.r-title, body #p-join h1 { font-family: "Dela Gothic One", "Hiragino Sans", sans-serif !important; font-weight: 400 !important; letter-spacing: .02em; line-height: 1.2;
   font-size: clamp(28px, 8.6vw, 44px) !important; white-space: nowrap; margin: 6px 0 4px;
@@ -140,7 +142,6 @@ body #p-join .pseats button small { font-family: "M PLUS Rounded 1c", "Hiragino 
 body #p-join .pseats button:disabled { opacity: 1; background: rgba(255,255,255,.12); color: rgba(255,255,255,.45); box-shadow: none; }
 body #p-join .pseats button:disabled small { color: rgba(255,255,255,.6); }
 .r-back { align-self: center; width: auto !important; color: #c9d4f0; font-weight: 800; font-size: 14px; text-decoration: none; padding: 6px 14px; border-radius: 99px; border: 2px solid rgba(255,255,255,.3); }
-@keyframes r-bulbs { 50% { background-position: 9px 0; } }
 @keyframes r-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
 `;
 
