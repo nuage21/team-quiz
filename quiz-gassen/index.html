@@ -223,11 +223,9 @@
   .scoreex td:last-child { text-align: right; font-weight: 800; color: #fff; white-space: nowrap; }
   :root { --gold: #ffd23f; --muted: #b9c6f2; --panel: rgba(8,18,66,.84); --line: rgba(255,255,255,.16); }
   html, body { font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
-    background:
-      radial-gradient(circle at 12% 6%, rgba(255,215,90,.3), transparent 26%), radial-gradient(circle at 88% 4%, rgba(120,200,255,.3), transparent 24%),
-      repeating-conic-gradient(from 0deg at 50% 12%, rgba(255,255,255,.06) 0deg 7deg, transparent 7deg 18deg),
-      radial-gradient(ellipse 90% 60% at 50% 12%, #2448c8 0%, #12257a 45%, #0a1440 85%) fixed;
-    background-color: #0a1440; background-attachment: fixed; }
+    /* 背景は暗い紺の無地（12/07 光の筋とスポットライトをやめた） */
+    background: radial-gradient(ellipse 120% 70% at 50% 0%, #16215a 0%, #0c1442 45%, #070b24 100%) fixed;
+    background-color: #070b24; background-attachment: fixed; }
   h1, .dela { font-family: "Dela Gothic One", "Hiragino Sans", sans-serif; font-weight: 400; letter-spacing: .02em; }
   h1 { background: linear-gradient(180deg, #fff6b8 0%, #ffd23f 48%, #ff9f1a 52%, #c98a00 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
     -webkit-text-stroke: 1px #5a3300; filter: drop-shadow(0 .4vmin 0 #5a3300) drop-shadow(0 0 2vmin rgba(255,200,60,.5)); text-shadow: none; }

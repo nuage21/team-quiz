@@ -439,7 +439,7 @@ function victory(ms = 4300) {
       g.globalAlpha = a; g.fillStyle = "#ffd76a"; g.beginPath(); g.arc(d.x, d.y, d.s, 0, 6.3); g.fill();
       if (tw > 0.93) star(d.x, d.y, d.s * 7 * (tw - 0.9) / 0.1, fade);
     }
-    if (t < end) requestAnimationFrame(frame); else cv.remove();
+    if (t < end) requestAnimationFrame(frame); else { cv.width = cv.height = 0; cv.remove(); }
   })(t0);
 }
 function flashQuake() {

@@ -27,7 +27,8 @@ function init(cv, opt) {
     charge: 0, warpT: -1, flashT: -1, flashA: 0, reticles: [], muzzles: [],
   };
   function resize() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    // 細かさは1.5倍まで。iPad（2倍）でそのまま描くとメモリを多く使い、Safari が読み込み直すことがある（12/07「ちょいちょい再読み込み」）
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
     W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     g.setTransform(dpr, 0, 0, dpr, 0, 0); U = Math.min(W, H) / 100;
@@ -188,6 +189,8 @@ function init(cv, opt) {
   const ramp = (t, st) => { for (let i = 1; i < st.length; i++) if (t <= st[i][0]) return mixc(st[i - 1][1], st[i][1], (t - st[i - 1][0]) / (st[i][0] - st[i - 1][0] || 1)); return st[st.length - 1][1]; };
   const TEX = {};
   // fn(u, v, 横/縦) → [r, g, b]。画面の比に合わせ、約6万画素で作って引き伸ばす
+  // 作り直した絵を入れるとき、古い絵のメモリをすぐ手放す（Safari はキャンバスのメモリをなかなか返さない）
+  function keepTex(key, v) { const old = TEX[key]; if (old && old.c && old.c !== v.c) old.c.width = old.c.height = 0; TEX[key] = v; }
   function texture(key, fn) {
     const k = key + ":" + Math.round(W) + "x" + Math.round(H);
     if (TEX[key] && TEX[key].k === k) return TEX[key].c;
@@ -198,7 +201,7 @@ function init(cv, opt) {
       const o = (j * w + i) * 4, p = fn(i / w, j / h, as);
       d[o] = p[0]; d[o + 1] = p[1]; d[o + 2] = p[2]; d[o + 3] = p[3] === undefined ? 255 : p[3];
     }
-    x.putImageData(im, 0, 0); TEX[key] = { k, c }; return c;
+    x.putImageData(im, 0, 0); keepTex(key, { k, c }); return c;
   }
   const drawTex = (c) => { g.imageSmoothingEnabled = true; g.drawImage(c, 0, 0, W, H); };
   // 細かい星（画面の大きさで1回だけ描いておく）
@@ -213,7 +216,7 @@ function init(cv, opt) {
       if (m > 0.55) { const gl = x.createRadialGradient(px, py, 0, px, py, U * 2.2 * m); gl.addColorStop(0, `rgba(${col},.5)`); gl.addColorStop(1, `rgba(${col},0)`); x.fillStyle = gl; x.fillRect(px - U * 3, py - U * 3, U * 6, U * 6);
         if (m > 0.8 && big.length < 24) big.push({ x: px, y: py, m, col, ph: r() * TAU, sp: 0.6 + r() * 0.9 }); } // 光の筋は毎回動かして描く（twinkle）
     }
-    TEX[key] = { k, c, big }; return c;
+    keepTex(key, { k, c, big }); return c;
   }
   // 大きい星の「きらっ」：先へ行くほど細く消えていく光の筋（縦横の長い4本＋斜めの短い4本）と明るい芯。
   // 長さと明るさがゆっくり脈打ち、ときどき強く光る。12/07「ただの直線みたい」で作り直した
@@ -429,7 +432,7 @@ function init(cv, opt) {
       const rim = Math.pow(1 - sz, 3) * sst(-0.2, 0.4, lam);
       d[o] = Math.min(255, col[0] * sh + 120 * rim); d[o + 1] = Math.min(255, col[1] * sh + 190 * rim); d[o + 2] = Math.min(255, col[2] * sh + 255 * rim); d[o + 3] = 255;
     }
-    x.putImageData(im, 0, 0); TEX.planet = { k, c }; return c;
+    x.putImageData(im, 0, 0); keepTex("planet", { k, c }); return c;
   }
   const ROCKS3 = Array.from({ length: 7 }, (_, i) => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: 0.2 + i * 0.12, r: Math.random() * TAU, vr: (Math.random() - 0.5) * 0.8, sd: i * 13 + 5 }));
   function asteroid(px, py, s, rot, sd) {
@@ -446,23 +449,26 @@ function init(cv, opt) {
     const sk = final ? "stars4" : "stars3";
     g.drawImage(starField(sk, final ? 500 : 900, final ? ["255,200,200", "255,230,220", "255,160,150"] : ["220,235,255", "255,240,220", "180,200,255", "255,255,255"]), 0, 0, W, H);
     twinkle(TEX[sk].big, S.t);
-    // 流れる星（前へ進んでいる感じ）
-    g.lineCap = "round";
+    // 流れる星（前へ進んでいる感じ）：明るい頭と、うしろへ細く薄くなる尾。
+    // 12/07「ただの直線」で、同じ太さの線をやめた（尾は3段に重ねて先細りに見せる）
+    g.lineCap = "round"; const sc = final ? "255,215,215" : "220,235,255";
     S.stars.forEach((s) => {
       const px = cx + (s.x / s.z) * W * 0.5, py = cy + (s.y / s.z) * H * 0.5;
       const pz = s.z + 0.015 + S.speed * 0.12, qx = cx + (s.x / pz) * W * 0.5, qy = cy + (s.y / pz) * H * 0.5;
-      const a = Math.min(1, (1 - s.z) * 1.5) * (0.7 + 0.3 * Math.sin(S.t * 3 + s.tw)) * 0.8;
-      g.strokeStyle = final ? `rgba(255,215,215,${a})` : `rgba(220,235,255,${a})`; g.lineWidth = Math.max(0.6, (1 - s.z) * U * 0.35);
-      g.beginPath(); g.moveTo(qx, qy); g.lineTo(px, py); g.stroke();
+      const a = Math.min(1, (1 - s.z) * 1.5) * (0.7 + 0.3 * Math.sin(S.t * 3 + s.tw)) * 0.8, w = Math.max(0.6, (1 - s.z) * U * 0.35);
+      for (const [f, wa, aa] of [[0, 0.35, 0.18], [0.45, 0.6, 0.35], [0.8, 0.85, 0.6]]) {
+        g.strokeStyle = `rgba(${sc},${a * aa})`; g.lineWidth = w * wa;
+        g.beginPath(); g.moveTo(qx + (px - qx) * f, qy + (py - qy) * f); g.lineTo(px, py); g.stroke();
+      }
+      g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.arc(px, py, w * 0.6, 0, TAU); g.fill();
     });
     if (!final) {
-      // 右上の遠い恒星（横に伸びる光）
+      // 右上の遠い恒星：大きな光の輪と、先細りの光の筋でゆっくりきらめく（12/07 横一本の光の帯はやめた）
       const fx = W * 0.86, fy = H * 0.14;
       g.save(); g.globalCompositeOperation = "lighter";
       glowDot(fx, fy, U * 26, "255,220,180", 0.35); glowDot(fx, fy, U * 5, "255,250,240", 1);
-      const lg = g.createLinearGradient(fx - W * 0.3, 0, fx + W * 0.3, 0); lg.addColorStop(0, "rgba(255,220,190,0)"); lg.addColorStop(0.5, "rgba(255,230,200,.5)"); lg.addColorStop(1, "rgba(255,220,190,0)");
-      g.fillStyle = lg; g.fillRect(fx - W * 0.3, fy - U * 0.25, W * 0.6, U * 0.5);
       g.restore();
+      twinkle([{ x: fx, y: fy, m: 2.6, col: "255,225,190", ph: 1, sp: 0.45 }], S.t);
       // 惑星（左下）
       const r = Math.max(W, H) * 0.62, px = W * 0.06, py = H * 1.38;
       g.save(); g.beginPath(); g.arc(px, py, r, 0, TAU); g.clip(); g.imageSmoothingEnabled = true; g.drawImage(planetImg(r), px - r, py - r, r * 2, r * 2); g.restore();
@@ -770,7 +776,7 @@ function init(cv, opt) {
       const rg = x.createRadialGradient(N / 2, N / 2, N * 0.16, N / 2, N / 2, N * 0.5);
       rg.addColorStop(0, "rgba(0,0,0,1)"); rg.addColorStop(0.45, "rgba(0,0,0,.8)"); rg.addColorStop(0.75, "rgba(0,0,0,.35)"); rg.addColorStop(1, "rgba(0,0,0,0)");
       x.fillStyle = rg; x.fillRect(0, 0, N, N);
-      IMG[n].c = c;
+      IMG[n].c = c; im.src = ""; // 元の写真は使い終わったので手放す
     };
     im.src = "bosses/" + n + ".jpg";
   }

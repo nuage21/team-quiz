@@ -153,13 +153,8 @@
   @keyframes fall { to { transform: translateY(115vh) rotate(720deg); } }
 
   /* スタジオ風の演出（スポットライト・金のふち・フラッシュ） */
-  body { background: radial-gradient(ellipse 80% 60% at 50% -5%, rgba(255,255,255,.2), transparent 70%), var(--bg); }
-  body::before {
-    content: ""; position: fixed; left: 50%; top: -20vh; width: 300vmax; height: 300vmax; margin-left: -150vmax;
-    background: repeating-conic-gradient(from 0deg at 50% 0%, rgba(255,255,255,.07) 0deg 2.5deg, transparent 2.5deg 12deg);
-    -webkit-mask-image: radial-gradient(circle at 50% 0%, #000 0%, transparent 45%); mask-image: radial-gradient(circle at 50% 0%, #000 0%, transparent 45%);
-    transform-origin: 50% 0%; animation: beams 9s ease-in-out infinite alternate; pointer-events: none; z-index: 0;
-  }
+  body { background: radial-gradient(ellipse 80% 60% at 50% -5%, rgba(255,255,255,.06), transparent 70%), var(--bg); }
+  /* 光の筋（ゆれるスポットライト）は 12/07「背景は落ち着いた方がいい」でやめた */
   .screen { z-index: 1; }
   h1, h2 { text-shadow: 0 0 3vmin rgba(255,213,74,.7); }
   .clue, .pclue { border: .5vmin solid #ffd54a; box-shadow: 0 0 3vmin rgba(255,213,74,.45), inset 0 0 3vmin rgba(255,213,74,.15); }
@@ -167,7 +162,6 @@
   #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 12; }
   #flash.on { animation: flash .7s ease-out; }
   body.quake .screen { animation: quake .6s; }
-  @keyframes beams { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
   @keyframes tame { 0%,100% { transform: scale(1) rotate(0); } 20% { transform: scale(1.08) rotate(-3deg); } 40% { transform: scale(1.1) rotate(3deg); } 60% { transform: scale(1.12) rotate(-3deg); } 80% { transform: scale(1.14) rotate(3deg); } }
   @keyframes flash { 0% { opacity: .95; } 100% { opacity: 0; } }
   @keyframes quake { 0%,100% { transform: translate(0,0); } 15% { transform: translate(-3vmin,2vmin); } 30% { transform: translate(3vmin,-2vmin); } 45% { transform: translate(-2vmin,-3vmin); } 60% { transform: translate(2vmin,3vmin); } 80% { transform: translate(-1vmin,1vmin); } }

@@ -62,16 +62,14 @@ body { word-break: auto-phrase; text-wrap: balance; }
 
 /* ===== 入口・ロビー・司会・席えらびの見た目（2026-12-06 作り直し。3本共通）=====
    クイズ番組のオープニングのような紺と金。番組のロゴ・セットは写さない。
+   背景は暗い紺の無地（12/07「光の筋はいらない。落ち着いたスタイリッシュな背景に」で、光の筋とスポットライトをやめた）。
    文の途中で折り返さないよう、言葉のまとまりを .w で包む（iPhone の Safari は word-break: auto-phrase に対応していない） */
 .w { display: inline-block; }
 body .r-screen, body #p-join.screen {
   --panel: rgba(8,18,66,.84); --text: #fff; --muted: #b9c6f2; --accent: #ffd23f; --bg: #0a1440; --ng: #ff7a7a;
   color: #fff; font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
-  background:
-    radial-gradient(circle at 12% 6%, rgba(255,215,90,.3), transparent 26%), radial-gradient(circle at 88% 4%, rgba(120,200,255,.3), transparent 24%),
-    repeating-conic-gradient(from 0deg at 50% 12%, rgba(255,255,255,.06) 0deg 7deg, transparent 7deg 18deg),
-    radial-gradient(ellipse 90% 60% at 50% 12%, #2448c8 0%, #12257a 45%, #0a1440 85%);
-  background-color: #0a1440; z-index: 20 !important;
+  background: radial-gradient(ellipse 120% 70% at 50% 0%, #16215a 0%, #0c1442 45%, #070b24 100%);
+  background-color: #070b24; z-index: 20 !important;
 }
 /* 看板（ゲームの名前） */
 .r-sign { position: relative; text-align: center; padding: 18px 16px 16px; border-radius: 22px; margin-top: 6px;
