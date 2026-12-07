@@ -352,7 +352,8 @@ function loose(k) {
 function key(s) { return loose(norm(s)); }
 const readings = (q) => q.a.split("|");
 
-function overlay(kind, big, small) { $("overlay").className = "show " + kind; $("ovBig").textContent = big; $("ovSmall").textContent = small || ""; }
+// 同じ種類が続いても（3・2・1）アニメーションを最初からやり直す。12/07「3しか出ない」
+function overlay(kind, big, small) { const o = $("overlay"); o.className = ""; void o.offsetWidth; o.className = "show " + kind; $("ovBig").textContent = big; $("ovSmall").textContent = small || ""; }
 // 正解の演出（漢字の位置に「正解！」）。画面の端も金色に光らせる
 function okFx(x, y, who) {
   const o = $("okfx"); o.style.left = x + "px"; o.style.top = Math.min(y, innerHeight * 0.62) + "px";
@@ -595,17 +596,19 @@ const enterSfx = {
 const atkSfx = {
   // 海竜：うなって、噛みつく衝撃
   1(w) { growl(0, w + 0.45, 62, 0.45, 1.35); nz(w - 0.05, 0.3, "bandpass", 900, 250, 0.6, 0.01, 1.5); impact(w, 1, 0.8); },
-  // 怪鳥：翼の風切り → 落雷
+  // 怪鳥：大きな翼の羽ばたき（低い風圧）→ バチバチと電気がたまる → 割れるような雷鳴と地響き
+  // 12/07「鳴き声がかわいい」で、高いキィィーはやめた
   2(w) {
-    nz(0, w + 0.05, "bandpass", 300, 1800, 0.9, w * 0.8, 1.2); howl(0, w + 0.3, 700, 0.5, 6);
-    // 怪鳥の鳴き声（キィィー）：高いのこぎり波をふるわせて下げる
-    const a = audio(), t = a.currentTime, o = a.createOscillator(), gn = a.createGain(), bp = a.createBiquadFilter(), vb = a.createOscillator(), vg = a.createGain();
-    o.type = "sawtooth"; o.frequency.setValueAtTime(1500, t); o.frequency.linearRampToValueAtTime(2100, t + w * 0.5); o.frequency.exponentialRampToValueAtTime(900, t + w + 0.25);
-    vb.frequency.value = 28; vg.gain.value = 90; vb.connect(vg).connect(o.frequency); bp.type = "bandpass"; bp.frequency.value = 2400; bp.Q.value = 2;
-    gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.16, t + 0.06); gn.gain.exponentialRampToValueAtTime(0.0001, t + w + 0.3);
-    o.connect(bp).connect(gn).connect(bus()); o.start(t); o.stop(t + w + 0.35); vb.start(t); vb.stop(t + w + 0.35);
-    nz(w * 0.6, 0.35, "bandpass", 2500, 400, 0.8, 0.01, 1);
-    impact(w, 1.1, 0.85); thunder(w, 1.2);
+    nz(0, w * 0.5, "lowpass", 150, 700, 1.1, w * 0.4, 1); nz(w * 0.45, w * 0.55, "lowpass", 180, 900, 1.2, w * 0.45, 1); // ブワッ・ブワッ
+    sub(0, w + 0.1, 45, 70, 0.4);
+    const a = audio(), t = a.currentTime, sh = a.createWaveShaper(), lp = a.createBiquadFilter(), gn = a.createGain();
+    sh.curve = distCurve(40); lp.type = "lowpass"; lp.frequency.setValueAtTime(400, t); lp.frequency.exponentialRampToValueAtTime(3500, t + w);
+    gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.22, t + w * 0.9); gn.gain.exponentialRampToValueAtTime(0.0001, t + w + 0.05);
+    for (const f of [50, 50.7, 100.3]) { const o = a.createOscillator(); o.type = "sawtooth"; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 1.5, t + w); o.connect(sh); o.start(t); o.stop(t + w + 0.1); }
+    sh.connect(lp).connect(gn).connect(bus()); // ジジジ…と高まる電気
+    for (let i = 0; i < 10; i++) nz(Math.random() * w, 0.03, "highpass", 3000, 2500, 0.35 + Math.random() * 0.3, 0.001); // バチッ
+    nz(w, 0.06, "highpass", 5000, 2000, 1.2, 0.001); nz(w, 0.2, "bandpass", 1800, 500, 1.1, 0.002, 0.7); // 割れる雷
+    impact(w, 1.4, 0.9); thunder(w + 0.05, 1.2);
   },
   // 水晶の巨人：力がたまっていく音 → 放つ
   3(w) {

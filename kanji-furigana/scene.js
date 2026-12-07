@@ -136,17 +136,26 @@ function init(cv, opt) {
         glowDot(lx, ly, U * 4, "255,150,40", 0.9 * ch); g.restore();
       }
     }
-    // 発進：放射状の光の筋と、奥の出口の光
+    // 発進：光速に入るワープ（12/07 作り直し。前の太い光は「ピュンピュン」して見えた）
+    // 星が点から細く長い光の線に一気に伸び、まわりは暗くなって、白と青の細い筋が中心から外へ流れ続ける
     if (wv) {
-      const wt = S.warpT >= 0 ? S.t - S.warpT : 0;
+      const wt = S.warpT >= 0 ? S.t - S.warpT : 0, st1 = Math.min(1, wt / 0.5), ease = st1 * st1 * (3 - 2 * st1);
+      g.fillStyle = `rgba(1,3,10,${Math.min(0.9, wt * 1.8)})`; g.fillRect(0, 0, W, H);
       g.save(); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+      const R = Math.max(W, H);
       for (const st of S.stars) {
-        const z0 = st.z, z1 = Math.min(1.2, st.z + 0.25 + wt * 0.15);
-        const x0 = cx + st.x / z0 * U * 6, y0 = cy + st.y / z0 * U * 6, x1 = cx + st.x / z1 * U * 6, y1 = cy + st.y / z1 * U * 6;
-        g.strokeStyle = `rgba(200,235,255,${Math.min(0.9, 0.25 / z0)})`; g.lineWidth = Math.max(0.6, U * 0.25 / z0);
-        g.beginPath(); g.moveTo(x1, y1); g.lineTo(x0, y0); g.stroke();
+        const d = Math.hypot(st.x, st.y) || 0.01, ux = st.x / d, uy = st.y / d;
+        const r0 = (d / st.z) * U * 6;
+        if (r0 > R) continue;
+        const r1 = Math.min(R * 1.2, r0 * (1.02 + ease * 3.5) + ease * U * 18);
+        const a = Math.min(1, 0.25 + (1 - st.z) * 0.9), w = Math.max(0.5, Math.min(1.6, U * 0.07 / st.z));
+        const blue = st.tw % 1 < 0.35;
+        g.strokeStyle = blue ? `rgba(110,160,255,${a * 0.35})` : `rgba(180,210,255,${a * 0.25})`; g.lineWidth = w * 3;
+        g.beginPath(); g.moveTo(cx + ux * r0, cy + uy * r0 * 0.9); g.lineTo(cx + ux * r1, cy + uy * r1 * 0.9); g.stroke();
+        g.strokeStyle = `rgba(240,248,255,${a})`; g.lineWidth = w;
+        g.beginPath(); g.moveTo(cx + ux * r0, cy + uy * r0 * 0.9); g.lineTo(cx + ux * r1, cy + uy * r1 * 0.9); g.stroke();
       }
-      glowDot(cx, cy, U * (14 + wt * 40), "235,248,255", Math.min(1, 0.5 + wt * 0.4));
+      glowDot(cx, cy, U * (5 + wt * 9), "220,235,255", Math.min(0.85, 0.3 + wt * 0.4));
       g.restore();
     }
   }
@@ -387,13 +396,13 @@ function init(cv, opt) {
   function planetImg(R) {
     const k = "planet:" + Math.round(R);
     if (TEX.planet && TEX.planet.k === k) return TEX.planet.c;
-    const n = 300, c = document.createElement("canvas"); c.width = n; c.height = n;
+    const n = 360, c = document.createElement("canvas"); c.width = n; c.height = n;
     const x = c.getContext("2d"), im = x.createImageData(n, n), d = im.data;
     const L = [0.62, -0.72, 0.3]; const ln = Math.hypot(...L); L[0] /= ln; L[1] /= ln; L[2] /= ln;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const sx = (i / n) * 2 - 1, sy = (j / n) * 2 - 1, rr = sx * sx + sy * sy, o = (j * n + i) * 4;
-      if (rr > 1) { d[o + 3] = 0; continue; }
-      const sz = Math.sqrt(1 - rr), lat = Math.asin(sy), lon = Math.atan2(sx, sz);
+      // ふちの外も色を伸ばしておき、描くときに円で切り取る（ふちがガタガタにならない）
+      const sz = Math.sqrt(Math.max(0.0004, 1 - Math.min(1, rr))), lat = Math.asin(sy), lon = Math.atan2(sx, sz);
       const bands = fbm(N2, lon * 1.2, lat * 9, 4), cl = sst(0.15, 0.5, fbm(N1, lon * 3, lat * 6, 5));
       let col = mixc([40, 90, 140], [90, 140, 170], bands * 0.5 + 0.5);
       col = mixc(col, [20, 50, 90], sst(0.2, 0.5, fbm(N3, lon * 2.5, lat * 2.5, 4)));
@@ -436,7 +445,7 @@ function init(cv, opt) {
       g.restore();
       // 惑星（左下）
       const r = Math.max(W, H) * 0.62, px = W * 0.06, py = H * 1.38;
-      g.drawImage(planetImg(r), px - r, py - r, r * 2, r * 2);
+      g.save(); g.beginPath(); g.arc(px, py, r, 0, TAU); g.clip(); g.imageSmoothingEnabled = true; g.drawImage(planetImg(r), px - r, py - r, r * 2, r * 2); g.restore();
       g.save(); g.globalCompositeOperation = "lighter"; g.shadowColor = "rgba(120,200,255,.9)"; g.shadowBlur = U * 6;
       g.strokeStyle = "rgba(140,210,255,.55)"; g.lineWidth = U * 0.5; g.beginPath(); g.arc(px, py, r * 1.005, -1.55, -0.2); g.stroke(); g.restore();
       // 岩のかけら（ゆっくり回りながら手前へ）
