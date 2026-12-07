@@ -356,6 +356,51 @@ function loose(k) {
   return out;
 }
 function key(s) { return loose(norm(s)); }
+// 答えの入力欄（2026/12/07 Ryotaさん「iPhone の音声入力で答えられるように」）。カタカナは ひらがなに、日本語入力を切って打ったローマ字も
+// ひらがなに直す。iPhone の音声入力は「あずき」を「小豆」のように漢字で入れるので、漢字は消さずに残す（問題の漢字と同じなら正解。judge）。
+// 英数字・記号・「。」は消す。打ちかけのローマ字（k など）は、続きが来るまで残す
+const ROMA = (() => {
+  const t = { a: "あ", i: "い", u: "う", e: "え", o: "お", "-": "ー", nn: "ん", "n'": "ん", xn: "ん",
+    shi: "し", si: "し", chi: "ち", ti: "ち", tsu: "つ", tu: "つ", fu: "ふ", hu: "ふ", ji: "じ", zi: "じ", di: "ぢ", du: "づ",
+    sha: "しゃ", shu: "しゅ", sho: "しょ", she: "しぇ", cha: "ちゃ", chu: "ちゅ", cho: "ちょ", che: "ちぇ",
+    ja: "じゃ", ju: "じゅ", jo: "じょ", je: "じぇ", fa: "ふぁ", fi: "ふぃ", fe: "ふぇ", fo: "ふぉ",
+    wa: "わ", wo: "を", wi: "うぃ", we: "うぇ", ya: "や", yu: "ゆ", yo: "よ", ye: "いぇ", va: "ゔぁ", vi: "ゔぃ", vu: "ゔ", ve: "ゔぇ", vo: "ゔぉ",
+    xa: "ぁ", xi: "ぃ", xu: "ぅ", xe: "ぇ", xo: "ぉ", xya: "ゃ", xyu: "ゅ", xyo: "ょ", xtu: "っ", xtsu: "っ", xwa: "ゎ" };
+  const rows = { k: "かきくけこ", s: "さしすせそ", t: "たちつてと", n: "なにぬねの", h: "はひふへほ", m: "まみむめも", r: "らりるれろ",
+    g: "がぎぐげご", z: "ざじずぜぞ", d: "だぢづでど", b: "ばびぶべぼ", p: "ぱぴぷぺぽ", c: "かしくせこ", q: "くぁくぃくくぇくぉ" };
+  for (const [c, row] of Object.entries(rows)) {
+    if (c === "q") continue;
+    "aiueo".split("").forEach((v, i) => { if (!t[c + v]) t[c + v] = row[i]; });
+    if (c !== "c") ["a", "u", "o"].forEach((v, i) => { if (!t[c + "y" + v]) t[c + "y" + v] = row[1] + "ゃゅょ"[i]; });
+  }
+  for (const k of Object.keys(t)) if (k[0] === "x") t["l" + k.slice(1)] = t[k];
+  return t;
+})();
+function toHira(v) {
+  v = v.normalize("NFKC").toLowerCase().replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  let out = "", i = 0;
+  while (i < v.length) {
+    const c = v[i];
+    if (/[ぁ-ゖー々〆ヶ]|\p{sc=Han}/u.test(c)) { out += c; i++; continue; }
+    if (!/[a-z'-]/.test(c)) { i++; continue; }
+    const n2 = v[i + 1] || "";
+    if (/[bcdfghjkmpqrstvwxyz]/.test(c) && c === n2) { out += "っ"; i++; continue; } // kk → っk
+    if (c === "n" && n2 && !/[aiueoyn']/.test(n2)) { out += "ん"; i++; continue; } // n の次が子音 → ん
+    let hit = "";
+    for (let L = 4; L >= 1; L--) { const k = v.slice(i, i + L); if (k.length === L && ROMA[k]) { hit = k; break; } }
+    if (hit) { out += ROMA[hit]; i += hit.length; continue; }
+    // 打ちかけ（この先が来ればローマ字になる）は残す。なり得ない字は消す
+    const rest = v.slice(i);
+    if (/^[a-z']+$/.test(rest) && rest.length < 4 && Object.keys(ROMA).some((k) => k.startsWith(rest))) { out += rest; break; }
+    i++;
+  }
+  return out;
+}
+function hiraOnly(el) {
+  const fix = () => { const v = toHira(el.value); if (v !== el.value) el.value = v; };
+  el.addEventListener("input", (e) => { if (!e.isComposing) fix(); });
+  el.addEventListener("compositionend", () => setTimeout(fix, 0));
+}
 const readings = (q) => q.a.split("|");
 // 漢字を画面に出すとき用：FULL_FORM の字だけ、点まで入った形で出す
 const FULL_FORM = /[鰯]/g;
@@ -1029,8 +1074,9 @@ function ask() {
 
 function judge(text) {
   if (H.phase !== "answering") return;
-  const k = key(text), r = readings(curQ()).find((x) => key(x) === k);
-  if (r) hit(r); else wrong(text);
+  const q = curQ(), k = key(text), r = readings(q).find((x) => key(x) === k);
+  // 音声入力で、問題と同じ漢字が入ったら正解（読みを言えたから、その漢字に変わった）。読みは一覧の最初のものを出す
+  if (r) hit(r); else if (norm(text) === norm(q.k)) hit(readings(q)[0]); else wrong(text);
 }
 // まちがい：ブブーと鳴らして、同じ人がやり直す。時間は止めない
 function wrong(text) {
@@ -1277,9 +1323,9 @@ function renderPlay() {
     if (mine) {
       const k = "q" + s.qNo + "-" + s.ans;
       if (P.lastKey !== k) typing = "";
-      $("pText").value = typing;
+      $("pText").value = typing; hiraOnly($("pText"));
       const send = () => {
-        const v = $("pText").value.trim();
+        const v = toHira($("pText").value).replace(/[a-z']+$/, (r) => (r === "n" ? "ん" : "")); // 送るときは打ちかけの字を消す（最後の n は ん）
         if (!v) { $("pSent").textContent = "よみがなを入れてください"; return; }
         $("pSend").disabled = true; $("pSent").textContent = "発射！";
         P.conn.send({ t: "answer", text: v });
