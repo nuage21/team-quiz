@@ -180,6 +180,18 @@ function exitFullscreen() {
 addEventListener("pagehide", exitFullscreen);
 addEventListener("pageshow", (e) => { if (e.persisted) { exitFullscreen(); location.reload(); } });
 // 指で触る端末（iPad・スマホ）では、映すときに自動で全画面にしない
+// 指で触る端末（iPad など）で映したときは、自動の全画面のかわりに「全画面にする」ボタンを出す（2026-12-07）。
+// 押せば全画面になり、全画面のあいだは隠れる。全画面の仕組みがない端末（iPhone）では出さない
+function fullBtn() {
+  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req || document.getElementById("btnFull") || document.getElementById("rFull")) return;
+  const b = document.createElement("button"); b.id = "rFull"; b.type = "button"; b.textContent = "⛶ 全画面にする";
+  b.style.cssText = "position:fixed;top:10px;right:10px;z-index:45;font:800 16px 'M PLUS Rounded 1c',sans-serif;padding:10px 18px;border-radius:99px;border:2px solid rgba(255,210,63,.9);background:rgba(6,12,36,.85);color:#fff;cursor:pointer";
+  b.addEventListener("click", () => { try { const p = req.call(el); if (p && p.catch) p.catch(() => {}); } catch (e) {} });
+  const upd = () => { b.style.display = document.fullscreenElement || document.webkitFullscreenElement ? "none" : ""; };
+  document.addEventListener("fullscreenchange", upd); document.addEventListener("webkitfullscreenchange", upd);
+  document.body.appendChild(b);
+}
 function isTouchDevice() { return navigator.maxTouchPoints > 0 || "ontouchstart" in window; }
 
 function peerOptions() {
@@ -537,6 +549,7 @@ R.viewStart = function (room) {
   try { R.app.audio && R.app.audio(); } catch (e) {}
   keepAwake();
   if (!isTouchDevice()) try { const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen; if (req) { const p = req.call(el); if (p && p.catch) p.catch(() => {}); } } catch (e) {}
+  else fullBtn();
   R.app.viewPrepare(room);
   show("host-lobby");
   R.app.viewMsg("部屋につないでいます…");
