@@ -426,7 +426,9 @@ function bus() {
   const len = Math.floor(a.sampleRate * 2.2), ir = a.createBuffer(2, len, a.sampleRate);
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
   rev.buffer = ir;
-  dry.connect(comp); dry.connect(rev); rev.connect(wet).connect(comp); comp.connect(out).connect(a.destination);
+  // 最後に、大きすぎる山だけを丸めて割れないようにする（0.6 まではそのまま、それより上をゆるく丸めて 0.8 で頭打ち）
+  const lim = a.createWaveShaper(), lc = new Float32Array(4096); for (let i = 0; i < 4096; i++) { const x = (i / 4095) * 2 - 1, ax = Math.abs(x); lc[i] = ax < 0.6 ? x : Math.sign(x) * (0.6 + 0.2 * Math.tanh((ax - 0.6) / 0.2)); } lim.curve = lc;
+  dry.connect(comp); dry.connect(rev); rev.connect(wet).connect(comp); comp.connect(out).connect(lim).connect(a.destination);
   fxBus = dry; return fxBus;
 }
 let noiseBuf = null;
@@ -538,37 +540,73 @@ function pad(when, f, dur, vol, atk = 0.4, type = "sine", to = 0) {
 }
 // ティンパニの連打（だんだん強く）
 function timpRoll(when, dur, f, v0, v1) { const n = Math.round(dur / 0.09); for (let i = 0; i < n; i++) timp(when + i * 0.09, f, v0 + (v1 - v0) * (i / n)); }
-// ステージごとの登場音
+// 低い鐘（ゴーン）：倍音をずらして不気味に長く残る
+function toll(when, f, vol, dur = 4) {
+  const a = audio(), t = a.currentTime + when;
+  [[0.5, 0.7], [1, 1], [1.19, 0.5], [1.5, 0.35], [2, 0.45], [2.74, 0.2], [3.76, 0.12]].forEach(([m, v], i) => {
+    const o = a.createOscillator(), gn = a.createGain(); o.type = "sine"; o.frequency.value = f * m * (1 + (Math.random() - 0.5) * 0.004);
+    env(gn, t, vol * v, 0.004, dur / (1 + i * 0.35)); o.connect(gn).connect(bus()); o.start(t); o.stop(t + dur + 0.05);
+  });
+}
+// 風のうなり：雑音の通り道（フィルター）を ゆらして「ヒュオォォ」
+function howl(when, dur, f, vol, q = 8) {
+  const a = audio(), t = a.currentTime + when, s = a.createBufferSource(), bp = a.createBiquadFilter(), gn = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
+  s.buffer = nbuf(); bp.type = "bandpass"; bp.Q.value = q; bp.frequency.setValueAtTime(f, t);
+  bp.frequency.linearRampToValueAtTime(f * 1.6, t + dur * 0.45); bp.frequency.linearRampToValueAtTime(f * 0.8, t + dur);
+  lfo.frequency.value = 0.9 + Math.random() * 0.6; lg.gain.value = f * 0.25; lfo.connect(lg).connect(bp.frequency);
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + dur * 0.4); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(bp).connect(gn).connect(bus()); s.start(t, Math.random()); s.stop(t + dur + 0.05); lfo.start(t); lfo.stop(t + dur + 0.05);
+}
+// ステージごとの登場音（音楽ではなく、その場所らしい効果音）
 const enterSfx = {
-  // 海：波が2回寄せて、水中の探知音（ピーン）が響き、低い角笛
+  // 海：遠くから波がふくらんで、大きく砕ける「ザパーン」→ しぶきが散って、引き波
   1() {
-    nz(0, 1.9, "lowpass", 250, 1500, 0.55, 0.9, 0.7); nz(1.0, 1.9, "lowpass", 300, 1800, 0.5, 0.8, 0.7);
-    for (const [d, v] of [[0.1, 0.16], [0.55, 0.07], [1.0, 0.035]]) { pad(d, 1180, 1.3, v, 0.005); pad(d, 2360, 0.5, v * 0.25, 0.005); }
-    for (let i = 0; i < 7; i++) pad(0.2 + Math.random() * 1.4, 300 + Math.random() * 300, 0.09, 0.07, 0.01, "sine", 1100 + Math.random() * 600);
-    timp(0, 49, 0.8); brass(0.15, 73, 1.6, 0.1, 0.5); brass(0.15, 110, 1.6, 0.07, 0.5); brass(0.9, 98, 1.2, 0.07, 0.5);
+    nz(0, 1.1, "lowpass", 200, 1600, 0.5, 1.0, 0.8);
+    nz(1.0, 0.25, "highpass", 1500, 600, 0.9, 0.01);
+    nz(1.0, 1.4, "lowpass", 4000, 300, 1.1, 0.02, 0.7);
+    nz(1.0, 2.2, "bandpass", 1800, 500, 0.6, 0.05, 0.6);
+    sub(1.0, 1.0, 90, 35, 0.8);
+    for (let i = 0; i < 14; i++) nz(1.15 + Math.random() * 1.1, 0.06 + Math.random() * 0.08, "bandpass", 2500 + Math.random() * 3500, 1500, 0.25, 0.005, 3);
+    nz(2.4, 1.6, "highpass", 2500, 6000, 0.3, 0.6, 0.7);
   },
-  // 空：強い風が吹き抜け、遠くで雷。角笛が勇ましく上がる
+  // 空：強い風が吹きつけ、ヒュオォォとうなりながら通り過ぎる
   2() {
-    nz(0, 2.4, "bandpass", 350, 1700, 0.75, 1.0, 1.6); nz(0.4, 1.8, "bandpass", 1500, 450, 0.45, 0.6, 2.2);
-    thunder(0.7, 0.4);
-    brass(0, 196, 0.32, 0.1, 1); brass(0.34, 262, 0.32, 0.1, 1); brass(0.68, 392, 1.2, 0.1, 1.1);
-    chord(0.68, [196, 262, 330], 1.2, 0.06, 0.9); timp(0.68, 65, 0.8); cymbal(0.68, 1.8, 0.22);
+    nz(0, 2.6, "bandpass", 250, 900, 1.3, 0.9, 0.8);
+    howl(0, 2.6, 520, 1.0, 10); howl(0.4, 2.2, 880, 0.7, 14); howl(0.8, 1.8, 1350, 0.45, 18);
+    nz(0.9, 0.9, "bandpass", 800, 4000, 1.1, 0.35, 1.5);
+    nz(1.6, 1.0, "bandpass", 3500, 700, 0.7, 0.1, 1.5);
   },
-  // 宇宙：低い響きの上に、不思議な鐘と合唱。音の高さがゆっくり落ちる電子音
+  // 宇宙：吸いこまれるような音のうねり、不思議な電子音のさざめき、遠くの響き
   3() {
-    sub(0, 2.6, 41, 36, 0.5);
-    nz(0, 2.4, "bandpass", 6000, 600, 0.3, 1.2, 3);
-    [523, 659, 740, 932, 1047, 1319].forEach((f, i) => bell(0.1 + i * 0.16, f, 0.09, 2.2));
-    choirChord(0.3, [220, 247, 330], 2.2, 0.05, 0.9, "o");
-    pad(0.2, 1760, 2.2, 0.05, 0.5, "sine", 880); pad(0.2, 1765, 2.2, 0.04, 0.5, "triangle", 870);
-    timp(0, 41, 0.7);
+    const a = audio(), t = a.currentTime;
+    for (const [f0, f1, v] of [[60, 900, 0.12], [62, 905, 0.08]]) { // ヒュイーン（上がっていく音）
+      const o = a.createOscillator(), gn = a.createGain(), m = a.createOscillator(), mg = a.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + 1.4); o.frequency.exponentialRampToValueAtTime(f1 * 0.5, t + 2.6);
+      m.frequency.setValueAtTime(3, t); m.frequency.linearRampToValueAtTime(40, t + 2.6); mg.gain.value = 120; m.connect(mg).connect(o.frequency);
+      gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(v, t + 0.8); gn.gain.exponentialRampToValueAtTime(0.0001, t + 2.7);
+      o.connect(gn).connect(bus()); o.start(t); o.stop(t + 2.8); m.start(t); m.stop(t + 2.8);
+    }
+    for (let i = 0; i < 16; i++) { const f = 1200 + Math.random() * 2400; pad(0.3 + i * 0.12, f, 0.35, 0.05, 0.005, "sine", f * (Math.random() < 0.5 ? 1.5 : 0.66)); }
+    pad(0, 41, 3, 0.35, 0.6); pad(0, 41.6, 3, 0.25, 0.6);
+    nz(0, 2.8, "bandpass", 9000, 300, 0.25, 1.4, 6);
+    choirChord(0.6, [330, 349, 494], 2.2, 0.025, 1, "o");
   },
 };
 const atkSfx = {
   // 海竜：うなって、噛みつく衝撃
-  1(w) { growl(0, w + 0.45, 62, 0.45, 1.35); nz(w - 0.05, 0.3, "bandpass", 900, 250, 0.6, 0.01, 1.5); impact(w, 1, 0.9); },
+  1(w) { growl(0, w + 0.45, 62, 0.45, 1.35); nz(w - 0.05, 0.3, "bandpass", 900, 250, 0.6, 0.01, 1.5); impact(w, 1, 0.8); },
   // 怪鳥：翼の風切り → 落雷
-  2(w) { nz(0, w + 0.05, "bandpass", 300, 1800, 0.7, w * 0.8, 1.2); nz(w * 0.6, 0.35, "bandpass", 2500, 400, 0.6, 0.01, 1); thunder(w, 1); },
+  2(w) {
+    nz(0, w + 0.05, "bandpass", 300, 1800, 0.9, w * 0.8, 1.2); howl(0, w + 0.3, 700, 0.5, 6);
+    // 怪鳥の鳴き声（キィィー）：高いのこぎり波をふるわせて下げる
+    const a = audio(), t = a.currentTime, o = a.createOscillator(), gn = a.createGain(), bp = a.createBiquadFilter(), vb = a.createOscillator(), vg = a.createGain();
+    o.type = "sawtooth"; o.frequency.setValueAtTime(1500, t); o.frequency.linearRampToValueAtTime(2100, t + w * 0.5); o.frequency.exponentialRampToValueAtTime(900, t + w + 0.25);
+    vb.frequency.value = 28; vg.gain.value = 90; vb.connect(vg).connect(o.frequency); bp.type = "bandpass"; bp.frequency.value = 2400; bp.Q.value = 2;
+    gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.16, t + 0.06); gn.gain.exponentialRampToValueAtTime(0.0001, t + w + 0.3);
+    o.connect(bp).connect(gn).connect(bus()); o.start(t); o.stop(t + w + 0.35); vb.start(t); vb.stop(t + w + 0.35);
+    nz(w * 0.6, 0.35, "bandpass", 2500, 400, 0.8, 0.01, 1);
+    impact(w, 1.1, 0.85); thunder(w, 1.2);
+  },
   // 水晶の巨人：力がたまっていく音 → 放つ
   3(w) {
     const a = audio(), t = a.currentTime;
@@ -593,7 +631,7 @@ const atkSfx = {
       const a = audio(), t = a.currentTime + w + d;
       for (const f of [2350, 3530, 5210]) { const o = a.createOscillator(), gn = a.createGain(); o.type = "sine"; o.frequency.value = f; env(gn, t, 0.06, 0.002, 0.9); o.connect(gn).connect(bus()); o.start(t); o.stop(t + 0.95); }
     }
-    impact(w, 2, 1.2); thunder(w + 0.15, 0.8);
+    impact(w, 2, 0.8); thunder(w + 0.15, 0.6);
   },
 };
 const sfx = {
@@ -632,34 +670,34 @@ const sfx = {
     chord(0.2, [523, 659, 784, 1047], 0.45, 0.08, 1.3);
     nz(0, 0.6, "bandpass", 3000, 9000, 0.25, 0.2, 2); cymbal(0.2, 1.2, 0.18);
   },
-  // ラスボス登場の曲（オリジナル。ニ短調）：低い弦のきざみとティンパニの連打の上で、合唱が
-  // ニ短調 → 変ロ長調 → ト短調 → イ長調と進み、2.6秒（ボスが姿を見せる瞬間）に全員で爆発する。3.4秒にもう一撃
+  // ラスボス登場の曲（オリジナル）：まがまがしく。地の底のうなりと心臓の鼓動、低い鐘が鳴り、
+  // 半音でぶつかる合唱（ニとミ♭、増4度のラ♭）がせり上がり、2.6秒（ボスが姿を見せる瞬間）に不協和音で爆発。3.4秒に鐘
   bossTheme() {
     if (Room.mute()) return; audio();
-    strings(0, 73.4, 2.6, 0.07, 0.4); strings(0, 110, 2.6, 0.05, 0.4);
-    timpRoll(0, 2.5, 37, 0.15, 0.75); sub(0, 2.6, 30, 45, 0.35);
-    const prog = [[146.8, 174.6, 220], [146.8, 174.6, 233.1], [146.8, 196, 233.1], [138.6, 164.8, 220]];
-    prog.forEach((c, i) => choirChord(i * 0.62, c, 0.6, 0.045, 0.12, "o"));
-    [[0, 440, 0.6], [0.62, 466.2, 0.6], [1.24, 392, 0.3], [1.55, 466.2, 0.3], [1.86, 554.4, 0.72]].forEach(([d, f, l]) => choir(d, f, l, 0.05, 0.08, "a"));
-    [[1.24, [73.4, 98, 116.5]], [1.55, [73.4, 98, 116.5]], [1.86, [55, 69.3, 82.4, 110]], [2.17, [55, 69.3, 82.4, 110]]].forEach(([d, c]) => chord(d, c, 0.22, 0.07, 0.9));
-    nz(2.1, 0.5, "highpass", 3000, 9000, 0.35, 0.45, 0.7);
-    // 2.6秒：ボスがあらわれる。合唱と金管が全員で
-    timp(2.6, 37, 1); cymbal(2.6, 2.6, 0.4);
-    choirChord(2.6, [146.8, 220, 293.7, 349.2, 440, 587.3], 1.5, 0.045, 0.05, "a");
-    chord(2.6, [73.4, 110, 146.8, 174.6], 1.3, 0.07, 1);
-    strings(2.6, 293.7, 1.5, 0.035, 0.05); strings(2.6, 349.2, 1.5, 0.03, 0.05);
-    // 3.4秒：もう一撃（変ロ長調）
-    timp(3.4, 41, 0.9); chord(3.4, [58.3, 116.5, 146.8, 174.6], 0.6, 0.07, 1);
-    choirChord(3.4, [233.1, 293.7, 349.2, 466.2], 0.7, 0.045, 0.05, "a");
-    timpRoll(3.7, 0.5, 37, 0.3, 0.8);
+    growl(0, 2.6, 36, 0.35, 1.3); sub(0, 2.6, 28, 40, 0.4);
+    [0, 0.5, 1.0, 1.4, 1.75, 2.05, 2.3].forEach((d, i) => { timp(d, 37, 0.45 + i * 0.07); timp(d + 0.14, 37, 0.3 + i * 0.05); }); // 速くなる鼓動
+    toll(0, 73.4, 0.18, 3); toll(1.3, 69.3, 0.16, 2.5);
+    strings(0, 73.4, 2.6, 0.06, 0.5); strings(0.6, 77.8, 2.0, 0.05, 0.6);
+    choirChord(0, [146.8, 155.6], 2.6, 0.04, 1.4, "o");
+    choirChord(1.2, [207.7, 220], 1.4, 0.04, 0.9, "o");
+    [[0.9, 293.7, 0.6], [1.5, 311.1, 0.5], [2.0, 415.3, 0.6]].forEach(([d, f, l]) => choir(d, f, l, 0.045, 0.15, "a"));
+    nz(1.4, 1.2, "bandpass", 300, 5000, 0.5, 1.1, 3); // せり上がる音
+    // 2.6秒：ボスがあらわれる。不協和音の全員で
+    timp(2.6, 33, 1); cymbal(2.6, 2.4, 0.35); toll(2.6, 55, 0.3, 4);
+    choirChord(2.6, [146.8, 155.6, 207.7, 293.7, 311.1, 415.3], 1.6, 0.04, 0.05, "a");
+    chord(2.6, [36.7, 73.4, 77.8, 103.8], 1.4, 0.07, 0.8);
+    strings(2.6, 293.7, 1.5, 0.03, 0.05); strings(2.6, 311.1, 1.5, 0.03, 0.05);
+    // 3.4秒：低い鐘がもう一度
+    toll(3.4, 51.9, 0.28, 3); timp(3.4, 31, 0.9); growl(3.4, 0.8, 30, 0.3, 0.8);
+    timpRoll(3.7, 0.5, 33, 0.3, 0.8);
   },
-  // 「最後の1問」：イ長調の一撃からニ短調へ。合唱・金管・ティンパニで長く伸ばす
+  // 「最後の1問」：半音でずり落ちる重い和音（ミ♭ → ニ）。合唱・金管・鐘で長く
   finale() {
     if (Room.mute()) return; audio();
-    timp(0, 37, 1); cymbal(0, 3, 0.4); impact(0, 1, 0.5);
-    chord(0, [55, 110, 138.6, 164.8, 220], 0.45, 0.07, 1.1); choirChord(0, [220, 277.2, 329.6, 440], 0.45, 0.045, 0.04, "a");
-    timp(0.5, 37, 1);
-    chord(0.5, [73.4, 110, 146.8, 174.6, 220], 1.8, 0.07, 1); choirChord(0.5, [146.8, 220, 293.7, 349.2, 440, 587.3], 1.9, 0.045, 0.05, "a");
+    timp(0, 39, 1); cymbal(0, 3, 0.35); impact(0, 1, 0.45);
+    chord(0, [38.9, 77.8, 92.5, 116.5], 0.45, 0.07, 1); choirChord(0, [233.1, 311.1, 370], 0.45, 0.04, 0.04, "a");
+    timp(0.5, 37, 1); toll(0.5, 73.4, 0.25, 3.5);
+    chord(0.5, [36.7, 73.4, 87.3, 103.8], 1.8, 0.07, 0.9); choirChord(0.5, [146.8, 174.6, 207.7, 293.7, 349.2, 415.3], 1.9, 0.04, 0.05, "a");
     strings(0.5, 73.4, 1.9, 0.06, 0.05);
   },
   appear() { tone(200, 0.35, "sawtooth", 0.1, 0, 520); },
@@ -820,7 +858,8 @@ function placeKanji(p) {
 }
 (function kanjiLoop() {
   requestAnimationFrame(kanjiLoop);
-  if (H.phase === "answering" && $("kanji").classList.contains("on")) placeKanji(1 - fuseRemain() / (LIMIT * 1000));
+  // 正解のあと（ミサイルが飛んでいるあいだ）も置き直す。画面の大きさが変わっても、ミサイルが漢字を追える
+  if ((H.phase === "answering" || H.phase === "hit") && $("kanji").classList.contains("on")) placeKanji(1 - fuseRemain() / (LIMIT * 1000));
 })();
 // fresh：問題を出した直後（ボスが撃つ動きのあとで漢字を出す）
 function showKanji(fresh) {
@@ -935,7 +974,7 @@ function hit(reading) {
     okFx(x, y, `${H.ans + 1}番 ${(H.seats[H.owner[H.ans]] && H.seats[H.owner[H.ans]].name) || ""}`.trim());
     setTimeout(() => el.classList.add("gone"), 1100);
   };
-  if (SC) SC.fire(x, y, burst); else burst();
+  if (SC) SC.fire(x, y, burst, kanjiCenter); else burst();
   const last = H.qi >= H.order.length - 1, bossEnd = !last && PLAN[H.qi + 1] !== PLAN[H.qi];
   if (last) {
     H.outcome = "clear";

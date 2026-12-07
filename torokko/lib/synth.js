@@ -16,7 +16,9 @@
     const len = Math.floor(a.sampleRate * 1.8), ir = a.createBuffer(2, len, a.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
     rev.buffer = ir;
-    dry.connect(comp); dry.connect(rev); rev.connect(wet).connect(comp); comp.connect(out).connect(a.destination);
+    // 最後に、大きすぎる山だけを丸めて割れないようにする（0.6 まではそのまま、それより上をゆるく丸めて 0.8 で頭打ち）
+    const lim = a.createWaveShaper(), lc = new Float32Array(4096); for (let i = 0; i < 4096; i++) { const x = (i / 4095) * 2 - 1, ax = Math.abs(x); lc[i] = ax < 0.6 ? x : Math.sign(x) * (0.6 + 0.2 * Math.tanh((ax - 0.6) / 0.2)); } lim.curve = lc;
+    dry.connect(comp); dry.connect(rev); rev.connect(wet).connect(comp); comp.connect(out).connect(lim).connect(a.destination);
     fx = dry; return fx;
   }
   function noiseBuf(a) {

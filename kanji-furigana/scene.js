@@ -918,6 +918,8 @@ function init(cv, opt) {
   }
 
   // 操縦席の前（暗い計器の枠。ミサイルは左右の下から出る）
+  // ページの座標 → この canvas の中の座標
+  function toCanvas(p) { if (!p || !isFinite(p[0]) || !isFinite(p[1])) return null; const r = cv.getBoundingClientRect(); return [p[0] - r.left, p[1] - r.top]; }
   function launchers() { return [[W * 0.08, H * 0.97], [W * 0.92, H * 0.97]]; }
   function drawCockpit() {
     const top = H * 0.9, side = H * 0.78, ch = Math.max(S.charge, S.warp);
@@ -978,7 +980,10 @@ function init(cv, opt) {
     });
     // ミサイル：加速しながら弧をえがいて飛ぶ。噴射炎・光の尾・煙
     S.missiles = S.missiles.filter((m) => {
-      const prev = m.p; m.p += dt / m.dur; if (m.p < 0) return true;
+      const prev = m.p; m.p += dt / m.dur;
+      // 漢字の今の位置へ向かい直す（飛んでいるあいだに画面の大きさが変わっても外れない）
+      if (m.track) { const q = toCanvas(m.track()); if (q) { m.x1 = q[0] + m.jx; m.y1 = q[1] + m.jy; } }
+      if (m.p < 0) return true;
       if (prev < 0) { S.muzzles.push({ x: m.x0, y: m.y0, t: 0 }); for (let i = 0; i < 5; i++) S.smoke.push({ x: m.x0 + rnd(-2, 2) * U, y: m.y0 + rnd(-1, 1) * U, r: U * rnd(1.5, 3), t: 0, life: rnd(0.8, 1.3), c: "150,155,165", vx: rnd(-12, 12) * U, vy: rnd(-6, 2) * U, a: 0.45, hot: true, grow: 9 }); }
       const p = Math.min(1, m.p), e = Math.pow(p, 1.6);
       const qx = m.x0 + m.curve * U * 22, qy = m.y0 - H * 0.18 - m.lift * U;
@@ -1107,12 +1112,15 @@ function init(cv, opt) {
     charge(v) { S.charge = v; },
     attack(v) { if (v > 0 && S.attackTo <= 0) { S.lungeT = S.t; S.lungeHit = false; } S.attackTo = v; },
     // 左右から6発を時間差で。最初の1発が当たったら done()
-    fire(x, y, done) {
+    // track：漢字の今の位置（ページの座標）を返す関数。あれば飛びながら追いかける
+    fire(x, y, done, track) {
       let first = true; const L = launchers();
+      [x, y] = toCanvas([x, y]);
       S.reticles.push({ x, y, t: 0 });
       for (let i = 0; i < 6; i++) {
         const side = i % 2, k = Math.floor(i / 2), [lx, ly] = L[side], x0 = lx + (side ? -1 : 1) * U * k * 3, y0 = ly - U * k * 1.2, dur = 0.5;
-        S.missiles.push({ x0, y0, px: x0, py: y0, x1: x + rnd(-1.5, 1.5) * U, y1: y + rnd(-1.5, 1.5) * U, curve: (side ? 1 : -1) * (0.5 + k * 0.6), lift: rnd(2, 14), p: -(k * 0.08 + side * 0.04) / dur, dur, trail: [], k: i ? 0.6 : 1,
+        const jx = rnd(-1.5, 1.5) * U, jy = rnd(-1.5, 1.5) * U;
+        S.missiles.push({ x0, y0, px: x0, py: y0, jx, jy, track, x1: x + jx, y1: y + jy, curve: (side ? 1 : -1) * (0.5 + k * 0.6), lift: rnd(2, 14), p: -(k * 0.08 + side * 0.04) / dur, dur, trail: [], k: i ? 0.6 : 1,
           done: () => { if (first) { first = false; if (done) done(); } } });
       }
     },
