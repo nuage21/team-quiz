@@ -1,5 +1,5 @@
 // クイズ番組のスタジオ風の背景（2026-12-06、5文字完成クイズと同じもの）。WebGL で描く。番組のセットそのものは写さない
-// 奥に青いガラスのパネルの壁、両わきに銀色の柱、上に梁、つやのある床。スポットライトがゆっくり動く
+// 奥に青いガラスのパネルの壁、両わきに銀色の柱、上に梁、つやのある床（スポットライトは12/07にやめた）
 // Studio.init(canvas) → { set(mode) }。mode：0 ふだん・1 残りわずか（赤く点滅）・2 正解（金の光）・3 ミス（赤く暗く）
 window.Studio = (function () {
   const VS = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
@@ -33,14 +33,7 @@ void main(){
   // 上の梁
   float top=smoothstep(.885,.895,uv.y);
   col=mix(col,vec3(.5,.55,.64)*(.75+.25*step(.5,fract(p.x*10.)))*(1.-.4*smoothstep(.96,1.,uv.y)),top);
-  // スポットライト（上から4本）
-  for(int i=0;i<4;i++){
-    float fi=float(i); vec2 o=vec2((fi-1.5)*.32*max(asp,.8),1.08);
-    float a=.32*sin(uT*.45+fi*1.9); vec2 d=p-o;
-    float ang=atan(d.x,-d.y)-a;
-    float cone=smoothstep(.13,.0,abs(ang))*smoothstep(1.5,.15,length(d));
-    col+=vec3(.95,.97,1.)*cone*.16;
-  }
+  // 上から動くスポットライト4本は、12/07 Ryotaさん「背景は落ち着いた方がいい」でやめた
   // 床：壁がうつる白っぽいつやのある床
   if(fl){ col=col*.42+vec3(.82,.86,.95)*.28*(1.-uv.y/floorY); col+=vec3(1.)*.06*sin(p.x*3.+uT*.3); }
   float rim=smoothstep(.006,0.,abs(uv.y-floorY)); col+=vec3(.9,.95,1.)*rim*.35;
