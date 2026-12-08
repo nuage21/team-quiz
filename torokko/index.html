@@ -1135,7 +1135,7 @@ function renderPlay() {
       <div class="pclue">${esc(s.clue)}</div>
       <div class="pcount" id="pCount"></div>
       <div class="ptime" id="pTime"><i id="pTimeBar"></i></div>
-      <div class="pchoices">${s.choices.map((c, k) => `<button data-k="${k}" class="${s.myVote === k ? "sel" : ""}${s.flags ? " fl" : ""}"><span class="l">${["◀ 左", "右 ▶"][k]}</span>${s.flags ? flagImg(s.flags[k], "pflag") + (s.flagNames ? `<span style="font-size:${Math.min(5.6, 34 / Array.from(c).length).toFixed(1)}vw">${esc(c)}</span>` : "") : `<span>${esc(c)}</span>`}</button>`).join("")}</div>
+      <div class="pchoices">${s.choices.map((c, k) => `<button data-k="${k}" class="${s.myVote === k ? "sel" : ""}${s.flags ? " fl" : ""}"><span class="l">${["◀ 左", "右 ▶"][k]}</span>${s.flags ? flagImg(s.flags[k], "pflag") + (s.flagNames ? `<span style="font-size:calc(var(--u) * ${Math.min(5.6, 34 / Array.from(c).length).toFixed(1)})">${esc(c)}</span>` : "") : `<span>${esc(c)}</span>`}</button>`).join("")}</div>
       <div class="sub">${s.myVote === null ? "左か右を選んでください" : "選びました。時間までは変えられます"}</div>`;
     body.querySelectorAll(".pchoices button").forEach((b) => b.addEventListener("click", () => {
       P.conn.send({ t: "vote", idx: Number(b.dataset.k) });
