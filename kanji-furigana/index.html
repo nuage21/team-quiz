@@ -356,9 +356,8 @@ function loose(k) {
   return out;
 }
 function key(s) { return loose(norm(s)); }
-// 答えの入力欄（2026/12/07 Ryotaさん「iPhone の音声入力で答えられるように」）。カタカナは ひらがなに、日本語入力を切って打ったローマ字も
-// ひらがなに直す。漢字・英数字・記号・「。」は消して、入力欄には ひらがなしか残さない（12/08 Ryotaさん「ひらがな以外も入る」）。
-// iPhone の音声入力は「あずき」を「小豆」のように漢字で入れる。問題と同じ漢字が入ったら、消す前にそのまま答えとして送る（hiraOnly。判定は judge）。
+// 答えの入力欄は ひらがなだけ。カタカナは ひらがなに、日本語入力を切って打ったローマ字も ひらがなに直す。
+// 漢字・英数字・記号・「。」は消す。漢字は正解にしない（12/08 Ryotaさん。漢字を入れれば読めなくても正解になる不正を防ぐ。音声入力にはこだわらない）。
 // 打ちかけのローマ字（k など）は、続きが来るまで残す
 const ROMA = (() => {
   const t = { a: "あ", i: "い", u: "う", e: "え", o: "お", "-": "ー", nn: "ん", "n'": "ん", xn: "ん",
@@ -397,11 +396,8 @@ function toHira(v) {
   }
   return out;
 }
-function hiraOnly(el, kanji, onKanji) {
-  const fix = () => {
-    if (kanji && onKanji && norm(el.value).includes(norm(kanji))) { el.value = ""; onKanji(); return; }
-    const v = toHira(el.value); if (v !== el.value) el.value = v;
-  };
+function hiraOnly(el) {
+  const fix = () => { const v = toHira(el.value); if (v !== el.value) el.value = v; };
   el.addEventListener("input", (e) => { if (!e.isComposing) fix(); });
   el.addEventListener("compositionend", () => setTimeout(fix, 0));
 }
@@ -1078,9 +1074,8 @@ function ask() {
 
 function judge(text) {
   if (H.phase !== "answering") return;
-  const q = curQ(), k = key(text), r = readings(q).find((x) => key(x) === k);
-  // 音声入力で、問題と同じ漢字が入ったら正解（読みを言えたから、その漢字に変わった）。読みは一覧の最初のものを出す
-  if (r) hit(r); else if (norm(text) === norm(q.k)) hit(readings(q)[0]); else wrong(text);
+  const k = key(text), r = readings(curQ()).find((x) => key(x) === k);
+  if (r) hit(r); else wrong(text);
 }
 // まちがい：ブブーと鳴らして、同じ人がやり直す。時間は止めない
 function wrong(text) {
@@ -1328,8 +1323,7 @@ function renderPlay() {
       const k = "q" + s.qNo + "-" + s.ans;
       if (P.lastKey !== k) typing = "";
       $("pText").value = typing;
-      // 音声入力・変換で問題と同じ漢字が入ったら、その場で発射する（読みを言えたから、その漢字に変わった）
-      hiraOnly($("pText"), s.kanji, () => { if ($("pSend").disabled) return; $("pSend").disabled = true; $("pSent").textContent = "発射！"; P.conn.send({ t: "answer", text: s.kanji }); });
+      hiraOnly($("pText"));
       const send = () => {
         const v = toHira($("pText").value).replace(/[a-z']+$/, (r) => (r === "n" ? "ん" : "")); // 送るときは打ちかけの字を消す（最後の n は ん）
         if (!v) { $("pSent").textContent = "よみがなを入れてください"; return; }
