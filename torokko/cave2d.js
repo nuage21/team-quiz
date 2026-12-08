@@ -120,6 +120,32 @@ window.Cave2D = (function () {
   const AOV = texture(1, 128, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "rgba(0,0,0,.6)"); g.addColorStop(0.3, "rgba(0,0,0,0)"); g.addColorStop(0.72, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.7)"); x.fillStyle = g; x.fillRect(0, 0, w, h); });
   const AOH = texture(128, 1, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, "rgba(0,0,0,.65)"); g.addColorStop(0.22, "rgba(0,0,0,0)"); g.addColorStop(0.78, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.65)"); x.fillStyle = g; x.fillRect(0, 0, w, h); });
   // フィルムのような細かい粒（3D と同じ）
+  // 宝の部屋の石積みの壁（切り石を互い違いに積む）と、床の敷石
+  const STONE = texture(512, 512, (x, w, h) => {
+    x.fillStyle = "#241b13"; x.fillRect(0, 0, w, h);
+    for (let r = 0; r < 8; r++) {
+      const y = r * 64; let bx = -Math.random() * 80;
+      while (bx < w) {
+        const bw = 90 + Math.random() * 80, t = 0.72 + Math.random() * 0.42;
+        for (const X of [bx, bx - w, bx + w]) {
+          const g = x.createLinearGradient(0, y, 0, y + 64); g.addColorStop(0, `rgb(${158 * t | 0},${134 * t | 0},${100 * t | 0})`); g.addColorStop(1, `rgb(${98 * t | 0},${80 * t | 0},${58 * t | 0})`);
+          x.fillStyle = g; x.fillRect(X + 3, y + 3, bw - 6, 58);
+          x.fillStyle = "rgba(255,235,200,.2)"; x.fillRect(X + 3, y + 3, bw - 6, 3); x.fillStyle = "rgba(0,0,0,.35)"; x.fillRect(X + 3, y + 56, bw - 6, 5);
+        }
+        bx += bw;
+      }
+    }
+    x.globalCompositeOperation = "multiply"; x.globalAlpha = 0.6; x.drawImage(ROCK, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
+  });
+  const TILE = texture(512, 512, (x, w, h) => {
+    x.fillStyle = "#1a130c"; x.fillRect(0, 0, w, h);
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+      const t = 0.7 + Math.random() * 0.38, X = i * 128, Y = j * 128, g = x.createLinearGradient(X, Y, X + 128, Y + 128);
+      g.addColorStop(0, `rgb(${150 * t | 0},${124 * t | 0},${92 * t | 0})`); g.addColorStop(1, `rgb(${100 * t | 0},${80 * t | 0},${58 * t | 0})`);
+      x.fillStyle = g; x.fillRect(X + 3, Y + 3, 122, 122); x.fillStyle = "rgba(255,240,210,.18)"; x.fillRect(X + 3, Y + 3, 122, 3);
+    }
+    x.globalCompositeOperation = "multiply"; x.globalAlpha = 0.45; x.drawImage(ROCK, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
+  });
   const GRAIN = pixels(128, 128, (D) => { for (let i = 0; i < D.length; i += 4) { const v = Math.random() * 255; D[i] = D[i + 1] = D[i + 2] = v; D[i + 3] = 255; } });
 
   function init(canvas) {
@@ -427,72 +453,200 @@ window.Cave2D = (function () {
       ctx.globalCompositeOperation = "source-over";
     }
 
-    // 宝の部屋（全問正解）：金の紋章の扉が開き、金貨の山の光の中へ進む
-    const GOLD = [];
-    for (let i = 0; i < 46; i++) GOLD.push({ x: 400 + Math.random() * 800, y: 520 + Math.random() * 170, t: Math.random() * 7 });
+    // ---- 宝の部屋（全問正解）（12/09 作り直し：Ryotaさん「最後のお宝の間だけ しょぼい」） ----
+    // 石の広間を奥へ進む。左右に たいまつの柱が並び、奥の金の扉が左右に開くと、金貨の山・宝石・王冠・宝箱が光の中に見える
+    const TR = { hw: 4.4, h: 6.6, zD: 16, dw: 1.9, dh: 3.4 }; // 広間の半分の幅・高さ、扉までの奥行き、扉の半分の幅・まっすぐな部分の高さ
+    let tz0 = 0, TREAS = null;
+    const SPARK = [];
+    for (let i = 0; i < 60; i++) SPARK.push({ u: 0.06 + Math.random() * 0.88, v: 0.35 + Math.random() * 0.6, t: Math.random() * 7 });
+    // 扉の奥の宝（はじめて宝の部屋に来たときに一度だけ描いておく）。幅 6、高さ 2.6 ぶん。1 = 200 画素
+    function makeTreasure() {
+      return texture(1200, 520, (x, w, h) => {
+        const mounds = [[300, 250, 250], [900, 270, 280], [600, 330, 380]]; // 中心・半分の幅・高さ（画素）
+        const inMound = (px, py) => mounds.some(([cx, rw, rh]) => ((px - cx) / rw) ** 2 + ((py - h) / rh) ** 2 < 1);
+        for (const [cx, rw, rh] of mounds) { // 山の下地
+          const g = x.createLinearGradient(0, h - rh, 0, h); g.addColorStop(0, "#f7c94a"); g.addColorStop(1, "#7a4a0c");
+          x.fillStyle = g; x.beginPath(); x.ellipse(cx, h, rw, rh, 0, Math.PI, 0); x.fill();
+        }
+        const coins = [];
+        for (let i = 0; i < 2600; i++) { const px = Math.random() * w, py = h - Math.random() * 400; if (inMound(px, py)) coins.push([px, py]); }
+        coins.sort((a, b) => a[1] - b[1]);
+        for (const [px, py] of coins) { // 金貨を1枚ずつ。下（手前）ほどあとに描く
+          const rx = 11 + Math.random() * 5, ry = rx * (0.35 + Math.random() * 0.35), rot = (Math.random() - 0.5) * 0.8, t = 0.75 + Math.random() * 0.35;
+          x.save(); x.translate(px, py); x.rotate(rot);
+          x.fillStyle = "#6b4208"; x.beginPath(); x.ellipse(0, 2, rx, ry, 0, 0, 7); x.fill();
+          const g = x.createLinearGradient(-rx, -ry, rx, ry); g.addColorStop(0, `rgb(255,${246 * t | 0},${170 * t | 0})`); g.addColorStop(0.5, `rgb(${236 * t | 0},${170 * t | 0},${40 * t | 0})`); g.addColorStop(1, `rgb(${150 * t | 0},${96 * t | 0},20)`);
+          x.fillStyle = g; x.beginPath(); x.ellipse(0, 0, rx, ry, 0, 0, 7); x.fill();
+          x.strokeStyle = "rgba(120,72,8,.8)"; x.lineWidth = 1.2; x.beginPath(); x.ellipse(0, 0, rx * 0.68, ry * 0.68, 0, 0, 7); x.stroke();
+          x.restore();
+        }
+        const gem = (px, py, r, col) => { // 宝石：面ごとに明るさを変える
+          const pts = [[0, -r], [r * 0.8, -r * 0.2], [r * 0.5, r * 0.8], [-r * 0.5, r * 0.8], [-r * 0.8, -r * 0.2]];
+          for (let k = 0; k < 5; k++) { const a = pts[k], b = pts[(k + 1) % 5], l = 0.55 + 0.45 * Math.cos(k * 1.3);
+            x.fillStyle = `rgb(${col[0] * l | 0},${col[1] * l | 0},${col[2] * l | 0})`; x.beginPath(); x.moveTo(px, py); x.lineTo(px + a[0], py + a[1]); x.lineTo(px + b[0], py + b[1]); x.closePath(); x.fill(); }
+          x.fillStyle = "rgba(255,255,255,.85)"; x.beginPath(); x.ellipse(px - r * 0.25, py - r * 0.4, r * 0.22, r * 0.12, -0.5, 0, 7); x.fill();
+        };
+        const cols = [[230, 30, 50], [40, 110, 240], [30, 190, 90], [170, 60, 220]];
+        for (let i = 0; i < 34; i++) { const px = 80 + Math.random() * 1040, py = h - 20 - Math.random() * 330; if (inMound(px, py + 10)) gem(px, py, 9 + Math.random() * 9, cols[i % 4]); }
+        // 王冠（まん中の山の上）
+        x.save(); x.translate(600, h - 330);
+        const cg = x.createLinearGradient(0, -90, 0, 10); cg.addColorStop(0, "#fff3b0"); cg.addColorStop(0.5, "#e9b23a"); cg.addColorStop(1, "#8a5a10");
+        x.fillStyle = cg; x.beginPath(); x.moveTo(-70, 10); x.lineTo(-80, -70); x.lineTo(-40, -30); x.lineTo(0, -95); x.lineTo(40, -30); x.lineTo(80, -70); x.lineTo(70, 10); x.closePath(); x.fill();
+        x.strokeStyle = "#6b4208"; x.lineWidth = 4; x.stroke();
+        x.fillStyle = "#c98a1c"; x.fillRect(-72, -8, 144, 18);
+        for (const [gx, c] of [[-40, 0], [0, 1], [40, 2]]) gem(gx, 1, 9, cols[c]);
+        for (const px of [-80, 0, 80]) { x.fillStyle = "#fff6d0"; x.beginPath(); x.arc(px, px ? -72 : -97, 7, 0, 7); x.fill(); }
+        x.restore();
+        // 宝箱（手前のまん中。ふたが開いて中が光る）
+        x.save(); x.translate(600, h - 30);
+        const glow = x.createRadialGradient(0, -110, 5, 0, -110, 170); glow.addColorStop(0, "rgba(255,250,210,.95)"); glow.addColorStop(1, "rgba(255,200,80,0)");
+        x.fillStyle = glow; x.fillRect(-200, -290, 400, 300);
+        x.fillStyle = "#3a200c"; x.beginPath(); x.moveTo(-120, -110); x.lineTo(-105, -205); x.lineTo(105, -205); x.lineTo(120, -110); x.closePath(); x.fill(); // ふた（うしろへ開く）
+        x.fillStyle = "#c89030"; x.fillRect(-112, -205, 224, 14);
+        x.fillStyle = "#fff0a0"; x.beginPath(); x.ellipse(0, -112, 112, 22, 0, 0, 7); x.fill(); // 中の金貨
+        const bg = x.createLinearGradient(0, -110, 0, 0); bg.addColorStop(0, "#7a4a1c"); bg.addColorStop(1, "#3c2010");
+        x.fillStyle = bg; x.fillRect(-120, -110, 240, 110);
+        x.strokeStyle = "rgba(20,10,4,.6)"; x.lineWidth = 3; for (let y = -80; y < 0; y += 30) { x.beginPath(); x.moveTo(-118, y); x.lineTo(118, y); x.stroke(); }
+        const gb = x.createLinearGradient(-120, 0, 120, 0); gb.addColorStop(0, "#8a5a10"); gb.addColorStop(0.5, "#ffe07a"); gb.addColorStop(1, "#8a5a10");
+        x.fillStyle = gb; for (const bx of [-110, -10, 90]) x.fillRect(bx, -110, 20, 110); x.fillRect(-120, -114, 240, 12);
+        x.fillStyle = "#2a1606"; x.fillRect(-12, -80, 24, 30); x.fillStyle = "#ffe07a"; x.beginPath(); x.arc(0, -70, 6, 0, 7); x.fill();
+        x.restore();
+      });
+    }
+    function treasureLight(x, y, z, open) {
+      let L = 0.12;
+      for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const pz = tz0 + 3 + i * 3.2, d2 = (x - s * (TR.hw - 1.0)) ** 2 + (y - 2.7) ** 2 + (z - pz) ** 2; L += (2.2 * flick(i * 2 + s)) / (1 + d2 * 0.35); }
+      const zd = tz0 + TR.zD; L += (open * 3.2) / (1 + ((zd - z) ** 2) * 0.05 + x * x * 0.08);
+      return L * Math.exp(-Math.max(0, z - cam.z) * 0.03);
+    }
+    // 床・天井：奥から手前へ細い帯に分け、帯ごとに模様を遠近に合わせて貼る
+    function planeT(pat, T, y, z0, z1, Lf) {
+      for (let zb = z1; zb > z0;) {
+        const za = Math.max(z0, zb - (0.04 + (zb - cam.z) * 0.03) / quality), zm = (za + zb) / 2, zr = zm - cam.z;
+        const ya = SY(y, za), yb = SY(y, zb), y0 = Math.min(ya, yb), hh = Math.abs(ya - yb) + 1;
+        const sa = (T * f) / zr, e = cx + ((0 - cam.x) / zr - cam.yaw) * f, d = (ya - yb) / ((za - zb) / T), fy = ya - (d * za) / T;
+        pat.setTransform(new DOMMatrix([sa, 0, 0, d, e, fy]));
+        const x0 = SX(-TR.hw, za), x1 = SX(TR.hw, za);
+        ctx.fillStyle = pat; ctx.fillRect(x0, y0, x1 - x0, hh); lit(x0, y0, x1 - x0, hh, Lf(zm));
+        zb = za;
+      }
+    }
+    // 左右の壁：画面の縦の列ごとに奥行きを求めて貼る（坑道の壁と同じ作り）
+    function wallT(wx, z0, z1, open) {
+      z0 = Math.max(z0, cam.z + NEAR);
+      const xa = SX(wx, z0), xb = SX(wx, z1), x0 = Math.max(-W * 0.1, Math.min(xa, xb)), x1 = Math.min(W * 1.1, Math.max(xa, xb));
+      for (let c = Math.floor(x0 / CW); c * CW < x1; c++) {
+        const den = ((c + 0.5) * CW - cx) / f + cam.yaw; if (Math.abs(den) < 1e-4) continue;
+        const z = clamp(cam.z + (wx - cam.x) / den, z0, z1), yt = SY(TR.h, z), yb = SY(0, z);
+        ctx.drawImage(STONE, Math.min(511, u(z, 3, 512)), 0, 1, 512, c * CW, yt, CW + 0.6, yb - yt);
+        lit(c * CW, yt, CW + 0.6, yb - yt, treasureLight(wx, 2.4, z, open) * 0.9);
+        ctx.drawImage(AOV, c * CW, yt, CW + 0.6, yb - yt);
+      }
+    }
+    // 柱：手前の面と内側の面。上と下に飾りの帯。内側に たいまつ
+    function pillarT(s, pz, i, open) {
+      const xi = s * (TR.hw - 0.9), xo = s * TR.hw, zf = pz - 0.45, zk = pz + 0.45;
+      if (zf - cam.z < 0.6) return;
+      const L = Math.min(1.6, treasureLight(xi, 2.4, zf, open) * 0.8);
+      // 内側の面（奥行き）
+      ctx.save(); poly([P(xi, 0, zf), P(xi, TR.h, zf), P(xi, TR.h, zk), P(xi, 0, zk)], "#000"); ctx.clip();
+      const ia = SX(xi, zf), ib = SX(xi, zk);
+      ctx.drawImage(STONE, 0, 0, 90, 512, Math.min(ia, ib), SY(TR.h, zf), Math.abs(ib - ia) + 1, SY(0, zf) - SY(TR.h, zf));
+      lit(Math.min(ia, ib), SY(TR.h, zf), Math.abs(ib - ia) + 1, SY(0, zf) - SY(TR.h, zf), L * 0.75);
+      ctx.restore();
+      // 手前の面
+      const x0 = Math.min(SX(xi, zf), SX(xo, zf)), ww = Math.abs(SX(xo, zf) - SX(xi, zf)), yt = SY(TR.h, zf), yb = SY(0, zf), hh = yb - yt;
+      ctx.drawImage(STONE, 100 + i * 60, 0, 120, 512, x0, yt, ww, hh); lit(x0, yt, ww, hh, L);
+      const sh = ctx.createLinearGradient(x0, 0, x0 + ww, 0); sh.addColorStop(0, s < 0 ? "rgba(0,0,0,.45)" : "rgba(255,220,160,.12)"); sh.addColorStop(1, s < 0 ? "rgba(255,220,160,.12)" : "rgba(0,0,0,.45)");
+      ctx.fillStyle = sh; ctx.fillRect(x0, yt, ww, hh); // 角の丸み
+      for (const [y0, y1] of [[0, 0.45], [TR.h - 0.7, TR.h - 0.45]]) { // 台座と柱頭
+        const a = SY(y1, zf), b = SY(y0, zf), g = ctx.createLinearGradient(0, a, 0, b); g.addColorStop(0, rgb([190, 160, 112], Math.min(1.2, L * 0.55))); g.addColorStop(1, rgb([80, 62, 42], Math.min(1.2, L * 0.55)));
+        ctx.fillStyle = g; ctx.fillRect(x0 - ww * 0.08, a, ww * 1.16, b - a);
+      }
+      // たいまつ
+      const zr = pz - cam.z, p = P(xi - s * 0.08, 2.7, pz), sz = (0.12 * f) / zr, fl = flick(i * 2 + s);
+      ctx.fillStyle = "#1e140a"; ctx.fillRect(p[0] - sz * 0.35, p[1], sz * 0.7, sz * 2.4); ctx.fillRect(p[0] - sz * 0.8, p[1] - sz * 0.2, sz * 1.6, sz * 0.5);
+      ctx.globalCompositeOperation = "lighter";
+      for (const [k, col] of [[1, "rgba(255,120,20,.85)"], [0.65, "rgba(255,200,80,.9)"], [0.35, "rgba(255,250,220,.95)"]]) {
+        const hf = sz * 2.6 * k * (0.85 + 0.3 * fl), wf = sz * 0.9 * k, sw = Math.sin(now / 120 + i) * sz * 0.2 * k;
+        ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(p[0] - wf, p[1]); ctx.quadraticCurveTo(p[0] - wf, p[1] - hf * 0.6, p[0] + sw, p[1] - hf); ctx.quadraticCurveTo(p[0] + wf, p[1] - hf * 0.6, p[0] + wf, p[1]); ctx.closePath(); ctx.fill();
+      }
+      ctx.globalCompositeOperation = "source-over";
+      glows.push([p[0], p[1] - sz, (2.6 * f) / zr, 0.75 * fl]);
+    }
+    function archPath(s, open) { // 扉の形（下の左右の角から上の半円まで）
+      const zd = tz0 + TR.zD, c = P(0, TR.dh, zd), r = TR.dw * s;
+      ctx.beginPath(); ctx.moveTo(c[0] - r, SY(0, zd)); ctx.lineTo(c[0] - r, c[1]); ctx.arc(c[0], c[1], r, Math.PI, 0); ctx.lineTo(c[0] + r, SY(0, zd)); ctx.closePath();
+      return c;
+    }
     function drawTreasure() {
-      const t = (now - tre) / 1000, door = smooth((t - 0.5) / 2.3), push = 1 + 0.5 * (1 - Math.pow(1 - clamp(t / 7, 0, 1), 2));
-      const k = Math.max(W / 1600, H / 900);
-      ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(k * push, k * push); ctx.translate(-800, -500);
-      // 石の広間
-      const bg = ctx.createRadialGradient(800, 430, 60, 800, 430, 900); bg.addColorStop(0, "#3b2a18"); bg.addColorStop(1, "#090604");
-      ctx.fillStyle = bg; ctx.fillRect(-800, -600, 3200, 2100);
-      ctx.fillStyle = "#160e08"; ctx.fillRect(-800, 700, 3200, 900);
-      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { // 柱
-        const x = 800 + s * (430 + i * 210), w = 90 - i * 10;
-        const pg = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); pg.addColorStop(0, "#1b130b"); pg.addColorStop(s < 0 ? 0.8 : 0.2, "#6d5236"); pg.addColorStop(1, "#1b130b");
-        ctx.fillStyle = pg; ctx.fillRect(x - w / 2, 40 - i * 40, w, 720 + i * 60);
+      if (!TREAS) TREAS = makeTreasure();
+      const t = (now - tre) / 1000, open = smooth((t - 0.5) / 2.3), zd = tz0 + TR.zD;
+      cam.z = tz0 + 10.8 * (1 - Math.pow(1 - clamp(t / 8, 0, 1), 2)); cam.x = 0; cam.y = 1.6; cam.yaw = cam.pitch = cam.roll = 0; hy = H * 0.5;
+      const zr = zd - cam.z, s = f / zr;
+      const stone = ctx.createPattern(STONE, "repeat"), tile = ctx.createPattern(TILE, "repeat");
+      // 天井・床・左右の壁
+      planeT(stone, 3 / 512, TR.h, cam.z + NEAR, zd, (z) => treasureLight(0, TR.h, z, open) * 0.45);
+      planeT(tile, 4 / 512, 0, cam.z + NEAR, zd, (z) => treasureLight(0, 0, z, open));
+      wallT(-TR.hw, cam.z, zd, open); wallT(TR.hw, cam.z, zd, open);
+      // 奥の壁（石積み）
+      const bl = SX(-TR.hw, zd), br = SX(TR.hw, zd), bt = SY(TR.h, zd), bb = SY(0, zd);
+      stone.setTransform(new DOMMatrix([(3 / 512) * s, 0, 0, (3 / 512) * s, cx, bb])); ctx.fillStyle = stone; ctx.fillRect(bl, bt, br - bl, bb - bt);
+      lit(bl, bt, br - bl, bb - bt, treasureLight(0, 2, zd, 0) * 0.8 + open * 0.6);
+      // 扉の奥：光と宝
+      ctx.save(); const dc = archPath(s, open); ctx.clip();
+      const r = TR.dw * s, top = dc[1] - r;
+      const lg = ctx.createRadialGradient(dc[0], dc[1], 0, dc[0], dc[1], r * 2.4); lg.addColorStop(0, "#fff8dc"); lg.addColorStop(0.4, "#ffcf63"); lg.addColorStop(1, "#a8601a");
+      ctx.fillStyle = lg; ctx.fillRect(dc[0] - r, top, r * 2, bb - top);
+      const zc = zd + 1.2, a = P(-2.6, 2.6 * 0.87, zc), b = P(2.6, -0.15, zc);
+      ctx.drawImage(TREAS, a[0], a[1], b[0] - a[0], b[1] - a[1]);
+      ctx.globalCompositeOperation = "lighter"; // きらめき
+      for (const g of SPARK) {
+        const k = Math.max(0, Math.sin(now / 260 + g.t * 3)); if (k < 0.45) continue;
+        const px = a[0] + (b[0] - a[0]) * g.u, py = a[1] + (b[1] - a[1]) * g.v, q = (b[0] - a[0]) * 0.012 * k;
+        ctx.fillStyle = `rgba(255,255,235,${k})`;
+        ctx.beginPath(); ctx.moveTo(px, py - q * 2); ctx.lineTo(px + q * 0.3, py); ctx.lineTo(px, py + q * 2); ctx.lineTo(px - q * 0.3, py); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(px - q * 2, py); ctx.lineTo(px, py + q * 0.3); ctx.lineTo(px + q * 2, py); ctx.lineTo(px, py - q * 0.3); ctx.closePath(); ctx.fill();
       }
-      // 扉の奥の光と宝
-      const open = door;
-      ctx.save(); ctx.beginPath(); ctx.moveTo(550, 760); ctx.lineTo(550, 330); ctx.arc(800, 330, 250, Math.PI, 0); ctx.lineTo(1050, 760); ctx.closePath(); ctx.clip();
-      const lg = ctx.createRadialGradient(800, 420, 10, 800, 420, 520); lg.addColorStop(0, `rgba(255,244,200,${open})`); lg.addColorStop(0.35, `rgba(240,170,60,${open})`); lg.addColorStop(1, `rgba(90,45,10,${open})`);
-      ctx.fillStyle = "#0b0703"; ctx.fillRect(500, 60, 600, 720); ctx.fillStyle = lg; ctx.fillRect(500, 60, 600, 720);
-      if (open > 0) {
-        ctx.globalAlpha = open;
-        for (const [x, w, h] of [[640, 230, 120], [940, 260, 140], [800, 320, 90]]) { // 金貨の山
-          const mg = ctx.createLinearGradient(0, 760 - h, 0, 760); mg.addColorStop(0, "#ffe27a"); mg.addColorStop(0.35, "#d99a1e"); mg.addColorStop(1, "#5a3206");
-          ctx.fillStyle = mg; ctx.beginPath(); ctx.ellipse(x, 760, w / 2, h, 0, Math.PI, 0); ctx.fill();
-          ctx.strokeStyle = "rgba(70,35,5,.8)"; ctx.lineWidth = 4; ctx.stroke();
-          for (let c = 0; c < 14; c++) { // 山の表面の金貨
-            const a = Math.PI + (hash(x, c) * 0.9 + 0.05) * Math.PI, rr = 0.55 + hash(c, x) * 0.4;
-            const px = x + Math.cos(a) * (w / 2) * rr, py = 760 + Math.sin(a) * h * rr;
-            ctx.fillStyle = "#ffd955"; ctx.beginPath(); ctx.ellipse(px, py, 13, 6, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "#8a5a10"; ctx.lineWidth = 2; ctx.stroke();
-          }
+      ctx.globalCompositeOperation = "source-over";
+      // 扉（左右に すべって、壁の中に入る）
+      for (const sd of [-1, 1]) {
+        ctx.save(); ctx.translate(sd * open * r * 1.02, 0);
+        const x0 = sd < 0 ? dc[0] - r : dc[0], x1 = sd < 0 ? dc[0] : dc[0] + r;
+        const dg = ctx.createLinearGradient(x0, 0, x1, 0); dg.addColorStop(0, "#6b4410"); dg.addColorStop(0.45, "#f0c050"); dg.addColorStop(1, "#7a4c12");
+        ctx.fillStyle = dg; ctx.fillRect(x0, top, r, bb - top);
+        ctx.strokeStyle = "rgba(60,32,4,.9)"; ctx.lineWidth = Math.max(1, s * 0.05);
+        for (let k = 0; k < 3; k++) { // 浮き彫りの板
+          const py = dc[1] + (bb - dc[1]) * (0.08 + k * 0.31), ph = (bb - dc[1]) * 0.24;
+          ctx.strokeStyle = "rgba(60,32,4,.85)"; ctx.strokeRect(x0 + r * 0.14, py, r * 0.72, ph);
+          ctx.strokeStyle = "rgba(255,240,180,.55)"; ctx.strokeRect(x0 + r * 0.14 + 2, py + 2, r * 0.72, ph);
         }
-        ctx.fillStyle = "#5a3412"; ctx.fillRect(700, 640, 120, 70); ctx.fillStyle = "#e9b43a"; ctx.fillRect(700, 630, 120, 14); ctx.fillRect(752, 640, 16, 70); // 宝箱
-        for (const g of GOLD) { // きらめき
-          const a = Math.max(0, Math.sin(now / 260 + g.t * 3)); if (a < 0.4) continue;
-          const s = 10 * a; ctx.fillStyle = `rgba(255,255,235,${a})`;
-          ctx.beginPath(); ctx.moveTo(g.x, g.y - s); ctx.lineTo(g.x + s * 0.25, g.y); ctx.lineTo(g.x, g.y + s); ctx.lineTo(g.x - s * 0.25, g.y); ctx.closePath(); ctx.fill();
-          ctx.beginPath(); ctx.moveTo(g.x - s, g.y); ctx.lineTo(g.x, g.y + s * 0.25); ctx.lineTo(g.x + s, g.y); ctx.lineTo(g.x, g.y - s * 0.25); ctx.closePath(); ctx.fill();
-        }
-        ctx.globalAlpha = 1;
-      }
-      // 扉（左右に開く）
-      for (const s of [-1, 1]) {
-        const off = s * open * 260;
-        ctx.save(); ctx.translate(off, 0);
-        ctx.beginPath();
-        if (s < 0) { ctx.moveTo(550, 760); ctx.lineTo(550, 330); ctx.arc(800, 330, 250, Math.PI, Math.PI * 1.5); ctx.lineTo(800, 760); }
-        else { ctx.moveTo(800, 760); ctx.lineTo(800, 80); ctx.arc(800, 330, 250, Math.PI * 1.5, 0); ctx.lineTo(1050, 760); }
-        ctx.closePath();
-        const dg = ctx.createLinearGradient(550, 0, 1050, 0); dg.addColorStop(0, "#6b4410"); dg.addColorStop(0.5, "#d9a531"); dg.addColorStop(1, "#6b4410");
-        ctx.fillStyle = dg; ctx.fill(); ctx.strokeStyle = "#3a2206"; ctx.lineWidth = 8; ctx.stroke();
-        ctx.strokeStyle = "rgba(255,236,160,.5)"; ctx.lineWidth = 3;
-        for (let y = 420; y < 760; y += 85) { ctx.beginPath(); ctx.moveTo(s < 0 ? 570 : 820, y); ctx.lineTo(s < 0 ? 780 : 1030, y); ctx.stroke(); }
+        ctx.fillStyle = "#4a2c06"; for (let k = 0; k < 9; k++) { const py = top + r * 0.5 + ((bb - top - r * 0.6) * k) / 8; for (const px of [x0 + r * 0.06, x1 - r * 0.06]) { ctx.beginPath(); ctx.arc(px, py, s * 0.035, 0, 7); ctx.fill(); } }
         ctx.restore();
       }
-      // 紋章（閉じているときは扉の合わせ目に）
-      ctx.globalAlpha = 1 - open;
-      ctx.fillStyle = "#ffe48a"; ctx.beginPath(); ctx.arc(800, 400, 70, 0, 7); ctx.fill();
-      ctx.fillStyle = "#a8701a"; ctx.beginPath(); ctx.arc(800, 400, 52, 0, 7); ctx.fill();
-      ctx.fillStyle = "#ffe48a"; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + now / 2000; ctx.beginPath(); ctx.moveTo(800 + Math.cos(a) * 18, 400 + Math.sin(a) * 18); ctx.lineTo(800 + Math.cos(a + 0.2) * 48, 400 + Math.sin(a + 0.2) * 48); ctx.lineTo(800 + Math.cos(a - 0.2) * 48, 400 + Math.sin(a - 0.2) * 48); ctx.fill(); }
-      ctx.globalAlpha = 1;
+      // 紋章（閉じているあいだ、扉の合わせ目に）
+      if (open < 1) {
+        ctx.globalAlpha = 1 - open; const er = s * 0.42, ey = dc[1] + s * 0.4;
+        ctx.fillStyle = "#ffe48a"; ctx.beginPath(); ctx.arc(dc[0], ey, er, 0, 7); ctx.fill();
+        ctx.fillStyle = "#a8701a"; ctx.beginPath(); ctx.arc(dc[0], ey, er * 0.75, 0, 7); ctx.fill();
+        ctx.fillStyle = "#ffe48a"; for (let i = 0; i < 8; i++) { const an = (i / 8) * Math.PI * 2 + now / 2000; ctx.beginPath(); ctx.moveTo(dc[0] + Math.cos(an) * er * 0.25, ey + Math.sin(an) * er * 0.25); ctx.lineTo(dc[0] + Math.cos(an + 0.2) * er * 0.68, ey + Math.sin(an + 0.2) * er * 0.68); ctx.lineTo(dc[0] + Math.cos(an - 0.2) * er * 0.68, ey + Math.sin(an - 0.2) * er * 0.68); ctx.fill(); }
+        ctx.globalAlpha = 1;
+      }
       ctx.restore();
-      ctx.restore();
-      // 扉のすきまからあふれる光
-      if (open > 0) { const fl = ctx.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, Math.max(W, H) * 0.8); fl.addColorStop(0, `rgba(255,220,140,${0.18 * open})`); fl.addColorStop(1, "rgba(255,200,80,0)"); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = fl; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "source-over"; }
+      // 扉のまわりの金の飾り枠
+      archPath(s, open); const fg = ctx.createLinearGradient(0, top, 0, bb); fg.addColorStop(0, "#fff0a0"); fg.addColorStop(0.5, "#c8901e"); fg.addColorStop(1, "#6b4208");
+      ctx.strokeStyle = fg; ctx.lineWidth = s * 0.22; ctx.stroke(); ctx.strokeStyle = "rgba(40,20,2,.8)"; ctx.lineWidth = s * 0.04; ctx.stroke();
+      // 柱（奥から手前へ）
+      for (let i = 3; i >= 0; i--) for (const sd of [-1, 1]) pillarT(sd, tz0 + 3 + i * 3.2, i, open);
+      // 扉からあふれる光：床に落ちる光だまりと、光の筋
+      if (open > 0) {
+        const pc = P(0, 0, zd - 1.6), pr = s * 3.2;
+        ctx.save(); ctx.translate(pc[0], pc[1]); ctx.scale(1, 0.28);
+        const pg = ctx.createRadialGradient(0, 0, 0, 0, 0, pr); pg.addColorStop(0, `rgba(255,225,150,${0.35 * open})`); pg.addColorStop(1, "rgba(255,190,90,0)");
+        ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = pg; ctx.fillRect(-pr, -pr, pr * 2, pr * 2); ctx.restore();
+        ctx.globalCompositeOperation = "source-over";
+        endPt = [dc[0], dc[1] + r * 0.3];
+      } else endPt = null;
     }
 
     // ---- 動き ----
@@ -533,16 +687,16 @@ window.Cave2D = (function () {
       hy = H * 0.5 + cam.pitch * f;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
-      if (mode === "treasure") { drawTreasure(); return; }
       const roll = cam.roll + (run ? 0.006 * Math.sin(now / 1300) : 0);
       ctx.translate(W / 2, H / 2); ctx.rotate(roll); ctx.scale(1.05, 1.05); ctx.translate(-W / 2, -H / 2);
       glows = [];
       const ax = mode === "side" || mode === "cliff" ? (side ? AX : -AX) : 0;
-      if (mode === "cliff") cavern();
+      if (mode === "treasure") drawTreasure();
+      else if (mode === "cliff") cavern();
       if (mode === "fork") { forkAhead(); tunnel(0, cam.z, zF, true); lamp(-AX - TW + 0.15, 2.1, zF - 3.5, 51); lamp(AX + TW - 0.15, 2.1, zF - 3.5, 52); }
       else if (mode === "side") { sideEnd(); tunnel(ax, cam.z, zEnd, true); }
       else if (mode === "cliff") tunnel(ax, cam.z, zEnd, true);
-      else tunnel(0, cam.z, cam.z + VIEW, true);
+      else if (mode !== "treasure") tunnel(0, cam.z, cam.z + VIEW, true);
       // ランタン・光は重ねて明るく
       ctx.globalCompositeOperation = "lighter";
       for (const g of glows) {
@@ -553,7 +707,7 @@ window.Cave2D = (function () {
         ctx.fillStyle = gr; ctx.fillRect(x - r, y - r, r * 2, r * 2);
       }
       ctx.globalCompositeOperation = "source-over";
-      drawDust(run, ax);
+      if (mode !== "treasure") drawDust(run, ax);
       if (mode === "side" && endRect) { // 出口のふちからあふれる光（ぼかしの代わりに、少しずつ大きい四角を重ねる。手前の柱や壁にもかかる）
         const [x0, y0, x1, y1] = endRect; ctx.globalCompositeOperation = "lighter";
         for (const [k, a] of [[0.04, 0.22], [0.1, 0.14], [0.2, 0.08], [0.35, 0.05]]) {
@@ -562,6 +716,7 @@ window.Cave2D = (function () {
         ctx.globalCompositeOperation = "source-over";
       }
       if (mode === "side" && endPt) drawRays(endPt[0], endPt[1], endLight * 0.9);
+      if (mode === "treasure" && endPt) drawRays(endPt[0], endPt[1], smooth(((now - tre) / 1000 - 0.5) / 2.3) * 0.75);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       if (mode === "cliff") { drawEmbers(dt); if (fallK > 0) { ctx.fillStyle = `rgba(255,90,10,${0.4 * fallK})`; ctx.fillRect(0, 0, W, H); } }
       // セピアの色合いと、まわりの暗さ（3D と同じ）
@@ -609,9 +764,10 @@ window.Cave2D = (function () {
         mode = "cliff"; cruise = false; cam.x = side ? AX : -AX; zEnd = cam.z + 10;
         return new Promise((res) => { anim = { type: "edge", t0: performance.now(), z0: cam.z, done: res }; });
       },
-      treasure() { anim = null; cruise = false; mode = "treasure"; tre = performance.now(); return true; },
+      treasure() { anim = null; cruise = false; mode = "treasure"; tre = performance.now(); tz0 = cam.z; cam.x = cam.yaw = cam.pitch = cam.roll = 0; fallK = -1; endPt = null; white = 0; whiteFrom = 0; return true; },
       _cam: cam,
     };
+    setTimeout(() => { if (!TREAS) TREAS = makeTreasure(); }, 4000); // 宝の絵は、ゲームの途中で前もって作っておく（宝の部屋に入った瞬間に止まらないよう）
     requestAnimationFrame(frameLoop);
     return api;
   }
