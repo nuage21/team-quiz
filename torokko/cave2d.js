@@ -1,253 +1,275 @@
 // 坑道の背景を canvas の2Dで描く（2026/12/08 Ryotaさん「パソコンでも ちゃんと出るように、漢字ふりがなクイズと同じ作り方で」）。
 // 3D（cave3d.js）は Windows のパソコンだと準備に30秒ほどかかり、その間は平面の絵が出ていた。
 // そこで、3D が すぐ用意できない端末ではこちらを使う（index.html の initCave）。iPad・スマホは今までどおり 3D。
+// 見た目は 3D に寄せる（12/08 2回目）：四角い木の枠が並ぶ坑道。壁と天井はでこぼこの岩、床は砂利。セピアの色
+//   描き方：壁・床・天井を奥行きの細い帯に分け、帯ごとに岩・砂利の模様（はじめに一度だけ作る）を貼って、光の強さで暗くする
 // 動き・時間は 3D と同じ：run（まっすぐ走る）→ approach（分かれ道へ。2.1秒で曲がり始め、4.8秒で光の中へ）
-// → reveal（正解：道が続く／まちがい：1.25秒で崖のふち、1.1秒で溶岩へ落ちる）。treasure（全問正解の宝の部屋）。
-// 絵はすべてここで一から描く。木の坑道を、ランタンとトロッコの前照灯の光で照らす
+// → reveal（正解：道が続く／まちがい：1.25秒で崖のふち、1.1秒で溶岩へ落ちる）。treasure（全問正解の宝の部屋）
 window.Cave2D = (function () {
-  const V = 8, SP = 1.5, FRAME = 4, NEAR = 0.35, VIEW = 50;
+  const V = 8, NEAR = 0.3, VIEW = 46, FS = 2.2; // FS：木の枠の間隔
   const LIGHT_MS = 4808, CURVE_MS = 2125, EDGE_MS = 1250, FALL_MS = 1100;
-  const HALF = [[2.3, 0], [2.65, 1.0], [2.5, 2.2], [1.75, 3.05], [0.6, 3.45]]; // 断面の右半分（床から天井へ）
+  const TW = 2.05, TH = 2.9, PIN = 1.72, POUT = 2.0, BEAM = 2.5; // 坑道の半分の幅・天井の高さ・柱の内側と外側・梁の下の高さ
+  const AX = 2.3; // 分かれ道の先の2本の坑道の中心（左右）
   const LAVA_Y = -14;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
   function hash(a, b) { let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 
+  // ---- 模様（はじめに一度だけ作る） ----
+  function texture(w, h, paint) { const c = document.createElement("canvas"); c.width = w; c.height = h; paint(c.getContext("2d"), w, h); return c; }
+  // つなぎ目が見えないよう、はみ出した分は反対側にも描く
+  function wrapDraw(x, w, h, cx, cy, r, fn) { for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { const X = cx + dx, Y = cy + dy; if (X + r < 0 || X - r > w || Y + r < 0 || Y - r > h) continue; fn(X, Y); } }
+  const ROCK = texture(256, 256, (x, w, h) => {
+    x.fillStyle = "#4a3c2e"; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 320; i++) { // でこぼこの岩：左上から光が当たったこぶ
+      const cx = Math.random() * w, cy = Math.random() * h, r = 6 + Math.random() * 22, tone = 0.7 + Math.random() * 0.55;
+      wrapDraw(x, w, h, cx, cy, r, (X, Y) => {
+        const g = x.createRadialGradient(X - r * 0.35, Y - r * 0.35, r * 0.1, X, Y, r);
+        g.addColorStop(0, `rgb(${168 * tone | 0},${146 * tone | 0},${116 * tone | 0})`); g.addColorStop(0.55, `rgb(${112 * tone | 0},${94 * tone | 0},${72 * tone | 0})`); g.addColorStop(1, "rgba(28,22,16,.9)");
+        x.fillStyle = g; x.beginPath(); x.ellipse(X, Y, r * (0.8 + Math.random() * 0.6), r * (0.45 + Math.random() * 0.4), Math.random() * 3, 0, 7); x.fill();
+      });
+    }
+    for (let i = 0; i < 40; i++) { // 岩のひび
+      let px = Math.random() * w, py = Math.random() * h; x.strokeStyle = "rgba(15,10,6,.55)"; x.lineWidth = 1 + Math.random() * 1.5; x.beginPath(); x.moveTo(px, py);
+      for (let k = 0; k < 5; k++) { px += (Math.random() - 0.5) * 30; py += Math.random() * 18; x.lineTo(px, py); } x.stroke();
+    }
+    const d = x.getImageData(0, 0, w, h); for (let i = 0; i < d.data.length; i += 4) { const n = (Math.random() - 0.5) * 22; d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n; } x.putImageData(d, 0, 0);
+  });
+  const GRAVEL = texture(256, 256, (x, w, h) => {
+    x.fillStyle = "#4b4034"; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) {
+      const cx = Math.random() * w, cy = Math.random() * h, r = 1 + Math.random() * 3.2, t = 0.55 + Math.random() * 0.8;
+      wrapDraw(x, w, h, cx, cy, r, (X, Y) => { x.fillStyle = `rgb(${120 * t | 0},${104 * t | 0},${84 * t | 0})`; x.beginPath(); x.ellipse(X, Y, r, r * 0.7, Math.random() * 3, 0, 7); x.fill(); x.fillStyle = "rgba(0,0,0,.35)"; x.fillRect(X - r * 0.4, Y + r * 0.5, r, r * 0.4); });
+    }
+  });
+  const WOODT = texture(64, 256, (x, w, h) => {
+    x.fillStyle = "#7a5f40"; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) { const px = Math.random() * w; x.strokeStyle = `rgba(${Math.random() < 0.5 ? "40,28,16" : "170,140,100"},${0.15 + Math.random() * 0.25})`; x.lineWidth = 1 + Math.random() * 2; x.beginPath(); x.moveTo(px, 0); x.bezierCurveTo(px + 3, h * 0.3, px - 3, h * 0.7, px, h); x.stroke(); }
+    for (let i = 0; i < 4; i++) { const y = Math.random() * h; x.fillStyle = "rgba(40,26,14,.5)"; x.beginPath(); x.ellipse(w / 2, y, 5, 9, 0, 0, 7); x.fill(); }
+  });
+
   function init(canvas) {
     const ctx = canvas.getContext && canvas.getContext("2d");
     if (!ctx) return null;
-    const cam = { x: 0, y: 1.5, z: 0, yaw: 0, pitch: 0, roll: 0 };
+    const cam = { x: 0, y: 1.45, z: 0, yaw: 0, pitch: 0, roll: 0 };
     let W = 0, H = 0, f = 1, cx = 0, hy = 0, now = 0, last = 0;
     let mode = "tunnel", cruise = false, anim = null;
     let zF = 0, zEnd = 0, side = 1, portalGlow = 0, endLight = 0, white = 0, whiteFrom = 0;
     let tre = 0, fallK = -1; // fallK：溶岩へ落ちる進み（0〜1）。落ちていないときは -1
+    let glows = [];
+    let quality = 1, slow = 0; // 重いパソコンでは描く細かさを落とす（3D と同じ考え方）
     const dust = [];
-    for (let i = 0; i < 70; i++) dust.push({ x: 0, y: 0, z: -1e9, s: Math.random() });
+    for (let i = 0; i < 60; i++) dust.push({ x: 0, y: 0, z: -1e9, s: Math.random() });
 
     function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25) * quality;
       const w = Math.max(2, Math.round(canvas.clientWidth * dpr)), h = Math.max(2, Math.round(canvas.clientHeight * dpr));
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-      W = w; H = h; f = Math.max(H * 0.82, W * 0.5); cx = W / 2;
+      W = w; H = h; f = Math.max(H * 0.9, W * 0.52); cx = W / 2;
     }
-    // 3D の点 → 画面の点。カメラより後ろ（zr が小さい）は呼ぶ側でよける
-    function P(x, y, z) { const zr = z - cam.z; return [cx + ((x - cam.x) / zr - cam.yaw) * f, hy - ((y - cam.y) / zr) * f]; }
+    const SX = (x, z) => cx + ((x - cam.x) / (z - cam.z) - cam.yaw) * f;
+    const SY = (y, z) => hy - ((y - cam.y) / (z - cam.z)) * f;
+    const P = (x, y, z) => [SX(x, z), SY(y, z)];
 
     // ---- 光 ----
-    const flick = (i) => 0.82 + 0.18 * Math.sin(now / 90 + i * 1.7) * Math.sin(now / 53 + i * 2.3);
-    const lanternSide = (fi) => (fi & 1 ? 1 : -1);
-    function lanternOn(fi) {
-      const z = fi * FRAME * SP;
-      if (mode === "fork" && z > zF - 10) return false;
-      if ((mode === "side" || mode === "cliff") && z > zEnd - 1) return false;
-      return true;
-    }
-    function lightAt(x, y, z) {
+    const flick = (i) => 0.84 + 0.16 * Math.sin(now / 90 + i * 1.7) * Math.sin(now / 53 + i * 2.3);
+    // ランタンは2つおきの枠に、左右かわりばんこ。ax はその坑道の中心
+    const lampOf = (k) => (k % 2 === 0 ? ((k / 2) & 1 ? 1 : -1) : 0);
+    function lightAt(ax, x, y, z, zLo, zHi) {
       const zr = z - cam.z;
-      let L = 0.025;
-      const fi0 = Math.floor(z / (FRAME * SP));
-      for (let fi = fi0 - 1; fi <= fi0 + 2; fi++) {
-        if (!lanternOn(fi)) continue;
-        const lx = lanternSide(fi) * 1.6, lz = fi * FRAME * SP + 0.15;
-        const d2 = (x - lx) * (x - lx) + (y - 2.5) * (y - 2.5) + (z - lz) * (z - lz);
-        L += (2.6 * flick(fi)) / (1 + d2 * 0.7);
+      let L = 0.07;
+      const k0 = Math.round(z / FS);
+      for (let k = k0 - 3; k <= k0 + 3; k++) {
+        const s = lampOf(k), lz = k * FS; if (!s || lz < zLo || lz > zHi) continue;
+        const d2 = (x - (ax + s * (PIN - 0.1))) ** 2 + (y - 2.05) ** 2 + (z - lz) ** 2;
+        L += (2.3 * flick(k)) / (1 + d2 * 0.55);
       }
-      if (mode === "fork") for (const s of [-1, 1]) { const d2 = (x - s * 2.1) * (x - s * 2.1) + (y - 3.2) * (y - 3.2) + (z - zF + 0.6) * (z - zF + 0.6); L += (2.4 * flick(40 + s)) / (1 + d2 * 0.45); }
-      if (zr > 0) L += 0.7 * Math.exp(-zr * 0.11) * Math.max(0, 1 - Math.abs(x - cam.x) * 0.3) * (y < 1 ? 1 : 0.3); // 前照灯
-      if (mode === "side" && endLight > 0) L += endLight * 3 / (1 + Math.max(0, zEnd - z) * 0.25);
-      if (mode === "cliff") L += 0.5 / (1 + Math.max(0, zEnd - z) * 0.3); // 崖の下の溶岩の照り返し
+      if (mode === "fork") for (const [lx, lz] of [[0, zF - 0.1], [-AX - TW + 0.15, zF - 3.5], [AX + TW - 0.15, zF - 3.5]]) { const d2 = (x - lx) ** 2 + (y - 2.1) ** 2 + (z - lz) ** 2; L += (2.6 * flick(lz + lx)) / (1 + d2 * 0.4); }
+      if (zr > 0) L += 0.75 * Math.exp(-zr * 0.1) * Math.max(0, 1 - Math.abs(x - cam.x) * 0.35) * (y < 0.8 ? 1 : 0.35); // 前照灯
+      if (mode === "side" && endLight > 0) L += (endLight * 3.5) / (1 + Math.max(0, zEnd - z) * 0.35);
+      if (mode === "cliff") L += 0.6 / (1 + Math.max(0, zEnd - z) * 0.35); // 崖の下の溶岩の照り返し
       return L * Math.exp(-Math.max(0, zr) * 0.06);
     }
-    function shade(base, L, tint) {
-      const r = base[0] * L * (tint ? tint[0] : 1), g = base[1] * L * 0.86 * (tint ? tint[1] : 1), b = base[2] * L * 0.66 * (tint ? tint[2] : 1);
-      return `rgb(${clamp(r, 0, 255) | 0},${clamp(g, 0, 255) | 0},${clamp(b, 0, 255) | 0})`;
-    }
-    const LAVA_TINT = [1.25, 0.7, 0.5];
-
-    // ---- 坑道の形 ----
-    function widen(z) { return mode === "fork" ? 1 + 1.0 * smooth((z - (zF - 9)) / 9) : 1; }
-    function ring(r, z) {
-      const w = widen(z), pts = [];
-      for (let i = 0; i < HALF.length; i++) { const jx = i ? (hash(r, i) - 0.5) * 0.4 : 0, jy = i ? (hash(r, i + 9) - 0.5) * 0.3 : 0; pts.push([-(HALF[i][0] + jx) * w, HALF[i][1] + jy]); }
-      for (let i = HALF.length - 1; i >= 0; i--) { const jx = i ? (hash(r, i + 20) - 0.5) * 0.4 : 0, jy = i ? (hash(r, i + 29) - 0.5) * 0.3 : 0; pts.push([(HALF[i][0] + jx) * w, HALF[i][1] + jy]); }
-      return pts;
-    }
-    // 線路の中心（分かれ道では左右2本に分かれる）
-    function tracks(z) {
-      if (mode === "fork" && z > zF - 10) { const k = 2.1 * smooth((z - (zF - 10)) / 10); return [-k, k]; }
-      return [0];
+    // 明るさ L で暗くする（L>1 は暖かい色を足す）
+    function lit(x0, y0, w, h, L, warm) {
+      if (L < 1) { ctx.fillStyle = `rgba(0,0,0,${1 - Math.max(0, L)})`; ctx.fillRect(x0, y0, w, h); }
+      else if (L > 1) { ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = warm ? `rgba(255,120,40,${Math.min(0.5, (L - 1) * 0.3)})` : `rgba(255,190,120,${Math.min(0.45, (L - 1) * 0.22)})`; ctx.fillRect(x0, y0, w, h); ctx.globalCompositeOperation = "source-over"; }
     }
     function poly(pts, fill) {
       ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
       for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
       ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
-      ctx.strokeStyle = fill; ctx.lineWidth = 1.2; ctx.stroke();
     }
-    const ROCK = [118, 88, 62], FLOOR = [84, 66, 50], WOOD = [118, 74, 38], TIE = [96, 64, 36], STEEL = [118, 116, 122];
+    const rgb = (c, L) => `rgb(${clamp(c[0] * L, 0, 255) | 0},${clamp(c[1] * L, 0, 255) | 0},${clamp(c[2] * L, 0, 255) | 0})`;
+    const TIE = [96, 74, 52], STEEL = [175, 170, 165], WOOD = [122, 96, 66];
+    const u = (z, per, tw) => { const a = (((z / per) % 1) + 1) % 1; return a * tw; };
 
-    function segment(r, zEndCut) {
-      let z1 = r * SP, z2 = (r + 1) * SP;
-      if (zEndCut != null && z2 > zEndCut) z2 = zEndCut;
-      if (z2 <= cam.z + NEAR) return;
-      let A = ring(r, z1), B = ring(r + 1, z2);
-      if (z1 < cam.z + NEAR) {
-        const zc = cam.z + NEAR, t = (zc - z1) / (z2 - z1);
-        A = A.map((a, i) => [a[0] + (B[i][0] - a[0]) * t, a[1] + (B[i][1] - a[1]) * t]); z1 = zc;
-      }
-      const zm = (z1 + z2) / 2, n = A.length;
-      for (let i = 0; i < n; i++) {
-        const j = (i + 1) % n, floor = i === n - 1;
-        const mx = (A[i][0] + A[j][0]) / 2, my = (A[i][1] + A[j][1]) / 2;
-        const v = floor ? 1 : 0.9 + hash(r, i + 50) * 0.22, base = floor ? FLOOR : ROCK, tint = mode === "cliff" ? LAVA_TINT : null;
-        const L = lightAt(mx * 0.85, my, zm) * v, L1 = lightAt(mx * 0.85, my, z1) * v, L2 = lightAt(mx * 0.85, my, z2) * v;
-        const q = [P(A[i][0], A[i][1], z1), P(A[j][0], A[j][1], z1), P(B[j][0], B[j][1], z2), P(B[i][0], B[i][1], z2)];
-        const g = ctx.createLinearGradient((q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2, (q[2][0] + q[3][0]) / 2, (q[2][1] + q[3][1]) / 2);
-        g.addColorStop(0, shade(base, L1, tint)); g.addColorStop(1, shade(base, L2, tint));
-        poly(q, g);
-        // 岩のひび
-        if (!floor && hash(r, i + 70) > 0.55) {
-          const u = 0.2 + hash(r, i + 80) * 0.6, a = [A[i][0] + (A[j][0] - A[i][0]) * u, A[i][1] + (A[j][1] - A[i][1]) * u], b = [B[i][0] + (B[j][0] - B[i][0]) * (1 - u), B[i][1] + (B[j][1] - B[i][1]) * (1 - u)];
-          const p1 = P(a[0], a[1], z1), p2 = P(b[0], b[1], z2);
-          ctx.strokeStyle = `rgba(0,0,0,${0.35 * clamp(L, 0, 1)})`; ctx.lineWidth = Math.max(1, (0.04 * f) / (z1 - cam.z)); ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke();
+    // 線路の中心。分かれ道では左右2本に分かれ、それぞれの坑道へ入る
+    function tracks(z) {
+      if (mode === "fork" && z > zF - 9) { const k = AX * smooth((z - (zF - 9)) / 9); return [-k, k]; }
+      if (mode === "fork" || mode === "tunnel") return [0];
+      return [side ? AX : -AX];
+    }
+    // 分かれ道の手前は、2本分の広さまで広がる
+    function halfW(z, ax) { return mode === "fork" && ax === 0 ? TW + (AX + TW - TW) * smooth((z - (zF - 8)) / 7) : TW; }
+
+    // ---- 坑道1本を描く（奥から手前へ）。ax：中心、z0〜z1：描く範囲 ----
+    function tunnel(ax, z0, z1, frames) {
+      const zn = Math.max(z0, cam.z + NEAR);
+      if (z1 <= zn) return;
+      // 帯の境目：手前ほど細かく
+      const zs = [];
+      for (let z = zn; z < z1; z += 0.05 + 0.06 * (z - cam.z)) zs.push(z);
+      zs.push(z1);
+      const lampLo = z0 - 0.01, lampHi = mode === "fork" && ax === 0 ? Math.min(z1, zF - 8) : z1 + 0.01;
+      for (let i = zs.length - 2; i >= 0; i--) {
+        const za = zs[i], zb = zs[i + 1], zm = (za + zb) / 2;
+        const w = halfW(zm, ax), wl = ax - w - (hash(Math.floor(zm * 3), 7) - 0.5) * 0.12, wr = ax + w + (hash(Math.floor(zm * 3), 9) - 0.5) * 0.12;
+        const yT = SY(TH, zm), yB = SY(0, zm), yTa = SY(TH, za), yBa = SY(0, za), yTb = SY(TH, zb), yBb = SY(0, zb);
+        // 床（砂利）
+        const xl = SX(wl, za), xr = SX(wr, za);
+        let v0 = u(zb, 3, 256), dv = Math.max(1, ((zb - za) / 3) * 256); if (v0 + dv > 256) dv = 256 - v0;
+        ctx.drawImage(GRAVEL, 0, v0, 256, Math.max(1, dv), xl, yBb, xr - xl, yBa - yBb + 1);
+        lit(xl, yBb, xr - xl, yBa - yBb + 1, lightAt(ax, ax, 0, zm, lampLo, lampHi));
+        // 天井（岩）
+        ctx.drawImage(ROCK, 0, v0, 256, Math.max(1, dv), xl, yTa, xr - xl, yTb - yTa + 1);
+        lit(xl, yTa, xr - xl, yTb - yTa + 1, lightAt(ax, ax, TH, zm, lampLo, lampHi) * 0.7);
+        // 左右の壁（岩）
+        let u0 = u(zm, 4, 256), du = Math.max(1, ((zb - za) / 4) * 256); if (u0 + du > 256) du = 256 - u0;
+        for (const [wx, k] of [[wl, -1], [wr, 1]]) {
+          const xa = SX(wx, za), xb = SX(wx, zb), x0 = Math.min(xa, xb), ww = Math.abs(xb - xa) + 1;
+          ctx.drawImage(ROCK, u0, 0, du, 256, x0, yT, ww, yB - yT);
+          lit(x0, yT, ww, yB - yT, lightAt(ax, wx - k * 0.2, 1.3, zm, lampLo, lampHi));
         }
-      }
-      // 枕木と線路
-      for (const c0 of tracks(zm)) {
-        const sgn = Math.sign(c0);
-        for (let s = Math.ceil(z1 / 0.75); s * 0.75 < z2; s++) {
-          const zs = s * 0.75, ze = Math.min(zs + 0.22, z2), c = sgn ? tracks(zs)[sgn > 0 ? 1 : 0] : 0;
-          if (zs < cam.z + NEAR) continue;
-          poly([P(c - 0.95, 0.04, zs), P(c + 0.95, 0.04, zs), P(c + 0.95, 0.04, ze), P(c - 0.95, 0.04, ze)], shade(TIE, lightAt(c, 0, zs)));
-        }
-        for (const off of [-0.55, 0.55]) {
-          const steps = 3;
-          for (let k = 0; k < steps; k++) {
-            const za = z1 + ((z2 - z1) * k) / steps, zb = z1 + ((z2 - z1) * (k + 1)) / steps;
-            const ca = sgn ? tracks(za)[sgn > 0 ? 1 : 0] : 0, cb = sgn ? tracks(zb)[sgn > 0 ? 1 : 0] : 0;
-            const L = lightAt(ca + off, 0.1, za);
-            poly([P(ca + off - 0.05, 0.11, za), P(ca + off + 0.05, 0.11, za), P(cb + off + 0.05, 0.11, zb), P(cb + off - 0.05, 0.11, zb)], shade(STEEL, L * 1.05));
+        // 枕木と線路
+        for (const c0 of tracks(zm)) {
+          if (Math.abs(c0 - ax) > w + 0.5) continue;
+          for (let s = Math.ceil(za / 0.62); s * 0.62 < zb; s++) {
+            const z = s * 0.62, ze = z + 0.2, c = trackAt(c0, z);
+            const L = lightAt(ax, c, 0, z, lampLo, lampHi);
+            poly([P(c - 0.8, 0.05, z), P(c + 0.8, 0.05, z), P(c + 0.8, 0.05, ze), P(c - 0.8, 0.05, ze)], rgb(TIE, L * 0.9));
+          }
+          for (const off of [-0.5, 0.5]) {
+            const ca = trackAt(c0, za), cb = trackAt(c0, zb), L = lightAt(ax, ca + off, 0.1, zm, lampLo, lampHi);
+            poly([P(ca + off - 0.045, 0.13, za), P(ca + off + 0.045, 0.13, za), P(cb + off + 0.045, 0.13, zb), P(cb + off - 0.045, 0.13, zb)], rgb(STEEL, Math.min(1.4, L * 1.1)));
           }
         }
+        // 木の枠
+        if (frames) for (let k = Math.ceil(za / FS); k * FS < zb; k++) frame(ax, k, lampLo, lampHi);
       }
     }
-    // 木の枠（柱2本と梁）。ランタンをつるす
-    function frame(r) {
-      const z = r * SP, zr = z - cam.z;
-      if (zr < NEAR + 0.3) return;
-      if (mode === "fork" && z > zF - 10) return;
-      if ((mode === "side" || mode === "cliff") && z > zEnd - 1) return;
-      const L = lightAt(0, 1.5, z), Lin = L * 1.15, d = 0.28;
-      for (const s of [-1, 1]) {
-        const xo = s * 2.28, xi = s * 2.0;
-        poly([P(xi, 0, z), P(xi, 2.9, z), P(xi, 2.9, z + d), P(xi, 0, z + d)], shade(WOOD, Lin * 0.8)); // 内側の面
-        poly([P(xo, 0, z), P(xi, 0, z), P(xi, 2.9, z), P(xo, 2.9, z)], shade(WOOD, L)); // 手前の面
-        const a = P(xi, 0.05, z), b = P(xi, 2.85, z);
-        ctx.strokeStyle = shade([255, 200, 140], L * 0.55); ctx.lineWidth = Math.max(1, (0.03 * f) / zr); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-      }
-      poly([P(-2.35, 2.85, z), P(2.35, 2.85, z), P(2.35, 2.85, z + d), P(-2.35, 2.85, z + d)], shade(WOOD, L * 0.6)); // 梁の下の面
-      poly([P(-2.35, 2.85, z), P(2.35, 2.85, z), P(2.35, 3.12, z), P(-2.35, 3.12, z)], shade(WOOD, L * 0.95));
-      const fi = r / FRAME;
-      if (lanternOn(fi)) {
-        const s = lanternSide(fi), lx = s * 1.6, lz = z + 0.15;
-        const top = P(lx, 2.85, lz), bot = P(lx, 2.62, lz), body = P(lx, 2.5, lz), sz = (0.13 * f) / (lz - cam.z);
-        ctx.strokeStyle = "rgba(40,30,20,.9)"; ctx.lineWidth = Math.max(1, sz * 0.12); ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(bot[0], bot[1]); ctx.stroke();
-        ctx.fillStyle = "#2a1c10"; ctx.fillRect(body[0] - sz, body[1] - sz * 1.3, sz * 2, sz * 2.6);
-        ctx.fillStyle = `rgba(255,${(200 + 40 * flick(fi)) | 0},120,${0.75 + 0.25 * flick(fi)})`; ctx.fillRect(body[0] - sz * 0.62, body[1] - sz * 0.9, sz * 1.24, sz * 1.8);
-        glows.push([body[0], body[1], (2.6 * f) / (lz - cam.z), 0.75 * flick(fi) * Math.exp(-(lz - cam.z) * 0.03)]);
-      }
-    }
-    let glows = [];
-    // 画面のざらつき（フィルムの粒）。一度だけ作る
-    const grain = (() => { const g = document.createElement("canvas"); g.width = g.height = 128; const x = g.getContext("2d"), d = x.createImageData(128, 128);
-      for (let i = 0; i < d.data.length; i += 4) { const v = (Math.random() * 255) | 0; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
-      x.putImageData(d, 0, 0); return ctx.createPattern(g, "repeat"); })();
+    // 分かれ道で2本に分かれる線路：z の位置での中心
+    function trackAt(c0, z) { if (mode !== "fork" || c0 === 0 || z <= zF - 9) return c0; const k = AX * smooth((z - (zF - 9)) / 9); return Math.sign(c0) * k; }
 
-    // 分かれ道の奥の岩の壁と、左右2つのトンネルの入口
-    function forkWall() {
-      const r = Math.round(zF / SP), pts = ring(r, zF);
-      if (zF - cam.z < NEAR) return;
-      poly(pts.map((p) => P(p[0], p[1], zF)), shade(ROCK, lightAt(0, 1.5, zF - 1) * 0.9));
+    // 木の枠：左右の柱と梁。2つおきにランタン
+    function frame(ax, k, lo, hi) {
+      const z = k * FS, zr = z - cam.z, d = 0.26;
+      if (zr < NEAR + 0.05) return;
+      if (mode === "fork" && ax === 0 && z > zF - 8) return;
+      const L = lightAt(ax, ax, 1.4, z, lo, hi);
       for (const s of [-1, 1]) {
-        const k = s < 0 ? 0 : 1, cxw = s * 2.1, hw = 1.15, top = 2.35;
-        const path = [];
-        for (let a = 0; a <= 12; a++) { const t = Math.PI - (a / 12) * Math.PI; path.push([cxw + Math.cos(t) * hw, top + Math.sin(t) * hw * 0.75]); }
-        const scr = [P(cxw - hw, 0, zF)].concat(path.map((p) => P(p[0], p[1], zF)), [P(cxw + hw, 0, zF)]);
-        // 入口の中：暗いトンネル。選んだ側は奥が光る
-        const g = k === side ? portalGlow : 0, c = P(cxw, 1.4, zF + 14), rr = Math.abs(scr[0][0] - scr[scr.length - 1][0]);
-        ctx.save(); ctx.beginPath(); scr.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.clip();
-        ctx.fillStyle = "#070403"; ctx.fill();
-        for (let q = 1; q <= 4; q++) { // 奥へ続く木の枠の影
-          const zq = zF + q * 2.6; if (zq - cam.z < NEAR) continue;
-          const ia = path.map((p) => P(cxw + (p[0] - cxw) * 0.85, p[1] * 0.92, zq));
-          ctx.strokeStyle = `rgba(${(70 + 150 * g) | 0},${(45 + 110 * g) | 0},${(25 + 50 * g) | 0},${0.55 - q * 0.1})`; ctx.lineWidth = Math.max(1, (0.14 * f) / (zq - cam.z));
-          const b0 = P(cxw - hw * 0.85, 0, zq), b1 = P(cxw + hw * 0.85, 0, zq);
-          ctx.beginPath(); ctx.moveTo(b0[0], b0[1]); ia.forEach((p) => ctx.lineTo(p[0], p[1])); ctx.lineTo(b1[0], b1[1]); ctx.stroke();
-        }
-        if (g > 0) { const gr = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], rr * (0.5 + g)); gr.addColorStop(0, `rgba(255,250,225,${g})`); gr.addColorStop(0.4, `rgba(255,205,120,${g * 0.6})`); gr.addColorStop(1, "rgba(255,160,60,0)"); ctx.fillStyle = gr; ctx.fillRect(c[0] - rr * 2, c[1] - rr * 2, rr * 4, rr * 4); }
-        ctx.restore();
-        // 入口の木の枠
-        ctx.strokeStyle = shade(WOOD, lightAt(cxw, 1.5, zF - 0.5)); ctx.lineWidth = Math.max(2, (0.22 * f) / (zF - cam.z)); ctx.lineJoin = "round";
-        ctx.beginPath(); scr.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke();
-        // 入口の上のランタン
-        const lz = zF - 0.6, body = P(cxw, 3.2, lz), sz = (0.13 * f) / (lz - cam.z);
-        if (lz - cam.z > NEAR) {
-          ctx.fillStyle = "#2a1c10"; ctx.fillRect(body[0] - sz, body[1] - sz * 1.3, sz * 2, sz * 2.6);
-          ctx.fillStyle = `rgba(255,${(200 + 40 * flick(40 + s)) | 0},120,${0.8 + 0.2 * flick(40 + s)})`; ctx.fillRect(body[0] - sz * 0.62, body[1] - sz * 0.9, sz * 1.24, sz * 1.8);
-          glows.push([body[0], body[1], (3 * f) / (lz - cam.z), 0.75 * flick(40 + s)]);
+        const xi = ax + s * PIN, xo = ax + s * POUT;
+        // 内側の面（奥行き）
+        poly([P(xi, 0, z), P(xi, BEAM, z), P(xi, BEAM, z + d), P(xi, 0, z + d)], rgb(WOOD, L * 0.55));
+        // 手前の面（模様を貼る）
+        const x0 = Math.min(SX(xi, z), SX(xo, z)), ww = Math.abs(SX(xo, z) - SX(xi, z)), y0 = SY(BEAM + 0.3, z), hh = SY(0, z) - y0;
+        ctx.drawImage(WOODT, 0, 0, 64, 256, x0, y0, ww, hh); lit(x0, y0, ww, hh, L * 0.95);
+        const lamp = lampOf(k);
+        if (lamp === s && lightOn(ax, z)) { // 柱にかけたランタン
+          const p = P(xi - s * 0.05, 2.05, z - 0.02), sz = (0.1 * f) / zr;
+          ctx.fillStyle = "#1c140c"; ctx.fillRect(p[0] - sz, p[1] - sz * 1.4, sz * 2, sz * 2.8);
+          ctx.fillStyle = `rgba(255,${(205 + 40 * flick(k)) | 0},130,${0.8 + 0.2 * flick(k)})`; ctx.fillRect(p[0] - sz * 0.6, p[1] - sz, sz * 1.2, sz * 2);
+          glows.push([p[0], p[1], (2.4 * f) / zr, 0.7 * flick(k) * Math.exp(-zr * 0.03)]);
         }
       }
+      // 梁（下の面と手前の面）
+      poly([P(ax - POUT, BEAM, z), P(ax + POUT, BEAM, z), P(ax + POUT, BEAM, z + d), P(ax - POUT, BEAM, z + d)], rgb(WOOD, L * 0.45));
+      const x0 = SX(ax - POUT, z), x1 = SX(ax + POUT, z), y0 = SY(BEAM + 0.3, z), y1 = SY(BEAM, z);
+      ctx.save(); ctx.translate(x0, y1); ctx.rotate(-Math.PI / 2); ctx.drawImage(WOODT, 0, 0, 64, 256, 0, 0, y1 - y0, x1 - x0); ctx.restore();
+      lit(x0, y0, x1 - x0, y1 - y0, L);
     }
-    // トンネルの先の光（正解でもまちがいでも、ここで光に突っ込む）
-    function endGlow() {
-      if (zEnd - cam.z < NEAR) return;
-      const r = Math.round(zEnd / SP), pts = ring(r, zEnd), e = endLight;
-      poly(pts.map((p) => P(p[0], p[1], zEnd)), `rgb(${(60 + 195 * e) | 0},${(40 + 205 * e) | 0},${(20 + 200 * e) | 0})`);
-      const c = P(0, 1.5, zEnd), rr = (6 * f) / Math.max(0.5, zEnd - cam.z);
-      const gr = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], rr * (1 + e * 2)); gr.addColorStop(0, `rgba(255,252,235,${e})`); gr.addColorStop(1, "rgba(255,200,120,0)");
-      glows.push(gr);
+    // ランタン1つ（分かれ道の広場用）
+    function lamp(x, y, z, i) {
+      const zr = z - cam.z; if (zr < NEAR) return;
+      const p = P(x, y, z), sz = (0.1 * f) / zr;
+      ctx.fillStyle = "#1c140c"; ctx.fillRect(p[0] - sz, p[1] - sz * 1.4, sz * 2, sz * 2.8);
+      ctx.fillStyle = `rgba(255,${(205 + 40 * flick(i)) | 0},130,${0.8 + 0.2 * flick(i)})`; ctx.fillRect(p[0] - sz * 0.6, p[1] - sz, sz * 1.2, sz * 2);
+      glows.push([p[0], p[1], (2.6 * f) / zr, 0.75 * flick(i) * Math.exp(-zr * 0.03)]);
     }
+    const lightOn = (ax, z) => !((mode === "side" || mode === "cliff") && z > zEnd - 0.5);
 
-    // 崖の向こう：大きな空洞と、下の溶岩
+    // ---- 場面 ----
     function cavern() {
-      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#080302"); g.addColorStop(0.55, "#3a0d04"); g.addColorStop(1, "#8a2306");
+      // 崖の向こうの大きな空洞。奥の岩壁と、下の溶岩
+      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0a0503"); g.addColorStop(0.6, "#2c0e05"); g.addColorStop(1, "#5a1a06");
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      const z0 = Math.max(zEnd + 1, cam.z + NEAR), far = cam.z + 160;
-      const a = P(-90, LAVA_Y, z0), b = P(90, LAVA_Y, z0), c = P(90, LAVA_Y, far), d = P(-90, LAVA_Y, far);
-      const lg = ctx.createLinearGradient(0, c[1], 0, Math.max(a[1], c[1] + 2));
-      lg.addColorStop(0, "#6e1a04"); lg.addColorStop(0.5, "#e2520c"); lg.addColorStop(1, "#ffc040");
+      ctx.globalAlpha = 0.35; ctx.fillStyle = ctx.createPattern(ROCK, "repeat"); ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+      const z0 = Math.max(zEnd + 0.5, cam.z + NEAR), far = cam.z + 200;
+      const a = P(-120, LAVA_Y, z0), b = P(120, LAVA_Y, z0), c = P(120, LAVA_Y, far), d = P(-120, LAVA_Y, far);
+      const top = Math.min(c[1], d[1]), bot = Math.max(a[1], b[1]);
+      const lg = ctx.createLinearGradient(0, top, 0, Math.max(bot, top + 2));
+      lg.addColorStop(0, "#c8400a"); lg.addColorStop(0.25, "#ffa526"); lg.addColorStop(1, "#fff4b0");
       poly([a, b, c, d], lg);
-      // 溶岩の上の固まった岩の板。すきまが光る
+      // 溶岩の上に浮かぶ、固まりかけの赤黒い板。すきまが黄色く光る
       const G = 5, vx = (i, j) => [i * G + (hash(i * 13 + 5, j) - 0.5) * G * 0.9, j * G + (hash(i, j * 17 + 3) - 0.5) * G * 0.9];
-      const j0 = Math.floor(z0 / G), j1 = Math.floor((cam.z + 120) / G);
+      const j0 = Math.floor(z0 / G), j1 = Math.floor((cam.z + 150) / G);
+      ctx.lineJoin = "round";
       for (let j = j1; j >= j0; j--) {
-        for (let i = -18; i < 18; i++) {
+        for (let i = -22; i < 22; i++) {
           const h1 = hash(i * 31 + 900, j * 7), h2 = hash(i * 5, j * 29 + 11);
-          if (h1 < 0.1) continue; // 板の無いところ（溶けた溶岩が見える）
+          if (h1 < 0.15) continue;
           const c4 = [vx(i, j), vx(i + 1, j), vx(i + 1, j + 1), vx(i, j + 1)];
-          const mx = (c4[0][0] + c4[2][0]) / 2, mz = (c4[0][1] + c4[2][1]) / 2, k = 0.8 + h2 * 0.12;
+          const mx = (c4[0][0] + c4[2][0]) / 2, mz = (c4[0][1] + c4[2][1]) / 2, k = 0.5 + h2 * 0.16;
           const pts = c4.map((p) => [mx + (p[0] - mx) * k, mz + (p[1] - mz) * k]);
           if (pts.some((p) => p[1] - cam.z < NEAR)) continue;
-          const fog = Math.exp(-(mz - cam.z) * 0.012), hot = 0.5 + 0.5 * Math.sin(now / 500 + h1 * 9);
-          poly(pts.map((p) => P(p[0], LAVA_Y, p[1])), `rgb(${(40 + 50 * h2 * hot + 90 * (1 - fog)) | 0},${(12 + 8 * h1 + 25 * (1 - fog)) | 0},${(6 + 6 * (1 - fog)) | 0})`);
+          const fog = Math.exp(-(mz - cam.z) * 0.01), hot = 0.5 + 0.5 * Math.sin(now / 600 + h1 * 9);
+          const col = `rgb(${(105 + 60 * h2 * hot + 50 * (1 - fog)) | 0},${(22 + 22 * h1 * hot + 15 * (1 - fog)) | 0},${(6 + 6 * h2) | 0})`;
+          const sp = pts.map((p) => P(p[0], LAVA_Y, p[1]));
+          ctx.beginPath(); sp.forEach((p, n) => (n ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath();
+          ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, (0.9 * f) / (mz - cam.z)); ctx.stroke();
         }
       }
-      // 立ちのぼる熱のもや
-      const hz = ctx.createLinearGradient(0, 0, 0, H); hz.addColorStop(0, "rgba(255,90,20,0)"); hz.addColorStop(0.6, "rgba(255,110,30,.10)"); hz.addColorStop(1, "rgba(255,150,50,.25)");
+      const hz = ctx.createLinearGradient(0, 0, 0, H); hz.addColorStop(0, "rgba(255,90,20,0)"); hz.addColorStop(0.6, "rgba(255,120,30,.12)"); hz.addColorStop(1, "rgba(255,170,60,.3)");
       ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = hz; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "source-over";
     }
+    // 分かれ道の先の2本の坑道。入口の形に切り抜いて描き、間の岩の柱と、入口の上の岩を描く
+    function forkAhead() {
+      if (zF - cam.z < NEAR) return;
+      for (const s of [-1, 1]) {
+        const ax = s * AX, x0 = SX(ax - TW, zF), x1 = SX(ax + TW, zF), y0 = SY(TH, zF), y1 = SY(0, zF);
+        ctx.save(); ctx.beginPath(); ctx.rect(Math.min(x0, x1), y0, Math.abs(x1 - x0), y1 - y0); ctx.clip();
+        ctx.fillStyle = "#000"; ctx.fillRect(Math.min(x0, x1), y0, Math.abs(x1 - x0), y1 - y0);
+        tunnel(ax, zF, zF + 30, true);
+        // 選んだ側の奥は光る
+        const g = (s > 0 ? 1 : 0) === side ? portalGlow : 0;
+        if (g > 0) { const c = P(ax, 1.3, zF + 30), r = Math.abs(x1 - x0) * (0.4 + g); const gr = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], r); gr.addColorStop(0, `rgba(255,248,220,${g})`); gr.addColorStop(0.35, `rgba(255,200,120,${g * 0.5})`); gr.addColorStop(1, "rgba(255,160,60,0)"); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = gr; ctx.fillRect(c[0] - r, c[1] - r, r * 2, r * 2); ctx.globalCompositeOperation = "source-over"; }
+        ctx.restore();
+      }
+      // 間の岩の柱（正面）と、入口の上の岩
+      const L = lightAt(0, 0, 1.4, zF - 0.3, zF - 3, zF + 3);
+      const xa = SX(-AX + TW, zF), xb = SX(AX - TW, zF), yT = SY(TH + 0.6, zF), yB = SY(0, zF);
+      ctx.drawImage(ROCK, 40, 0, 50, 256, xa, SY(TH, zF), xb - xa, yB - SY(TH, zF)); lit(xa, SY(TH, zF), xb - xa, yB - SY(TH, zF), L * 0.8);
+      lamp(0, 2.1, zF - 0.1, 50);
+    }
+    function sideEnd() {
+      // 坑道の先の光（正解でもまちがいでも、ここで光に突っ込む）
+      if (zEnd - cam.z < NEAR) return;
+      const ax = side ? AX : -AX, x0 = SX(ax - TW, zEnd), x1 = SX(ax + TW, zEnd), y0 = SY(TH, zEnd), y1 = SY(0, zEnd), e = endLight;
+      ctx.fillStyle = `rgb(${(40 + 215 * e) | 0},${(30 + 220 * e) | 0},${(20 + 210 * e) | 0})`; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      const c = P(ax, 1.4, zEnd), r = (5 * f) / Math.max(0.6, zEnd - cam.z) * (1 + e);
+      glows.push({ grad: [c[0], c[1], r, e] });
+    }
 
-    function drawDust(run) {
+    function drawDust(run, ax) {
       for (const m of dust) {
-        if (m.z < cam.z + 0.6 || m.z > cam.z + 40) { m.z = cam.z + 3 + Math.random() * 30; m.x = cam.x + (Math.random() - 0.5) * 4; m.y = 0.3 + Math.random() * 2.8; }
-        if (mode === "fork" && m.z > zF) continue;
-        const zr = m.z - cam.z, p = P(m.x, m.y, m.z), L = clamp(lightAt(m.x, m.y, m.z) * 0.9, 0, 1);
+        if (m.z < cam.z + 0.6 || m.z > cam.z + 36) { m.z = cam.z + 3 + Math.random() * 28; m.x = cam.x + (Math.random() - 0.5) * 3.4; m.y = 0.3 + Math.random() * 2.3; }
+        const zr = m.z - cam.z, p = P(m.x, m.y, m.z), L = clamp(lightAt(ax, m.x, m.y, m.z, -1e9, 1e9) * 0.8, 0, 1);
         const sz = Math.max(0.5, (0.01 * f) / zr);
-        ctx.strokeStyle = ctx.fillStyle = `rgba(255,${(190 + 50 * m.s) | 0},140,${0.35 * L})`;
+        ctx.strokeStyle = ctx.fillStyle = `rgba(255,${(200 + 40 * m.s) | 0},150,${0.3 * L})`;
         if (run && zr > 0.8) { const q = P(m.x, m.y, m.z - 0.3); ctx.lineWidth = sz; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
         else { ctx.beginPath(); ctx.arc(p[0], p[1], sz, 0, 7); ctx.fill(); }
       }
     }
-    // 落ちるときの火の粉
     const embers = [];
     function drawEmbers(dt) {
       if (embers.length < 90) embers.push({ x: Math.random(), y: 1.1, v: 0.15 + Math.random() * 0.35, s: 1 + Math.random() * 2.5, w: Math.random() * 6 });
@@ -336,74 +358,63 @@ window.Cave2D = (function () {
         const t = (now - anim.t0) / 1000;
         cam.z = anim.z0 + V * Math.min(t, LIGHT_MS / 1000);
         portalGlow = 0.6 * smooth((t - 1.4) / 1.6);
-        if (cam.z < zF) {
-          mode = "fork";
-          const u = (cam.z - (zF - 10)) / 10, s = side ? 1 : -1;
-          cam.x = s * 2.1 * smooth(u);
-          const du = u > 0 && u < 1 ? 6 * u * (1 - u) : 0; // smooth の傾き
-          cam.yaw = s * 2.1 * du / 10 * 1.4;
-          cam.roll = s * 0.07 * Math.sin(Math.PI * clamp(u, 0, 1));
-        } else {
-          if (mode !== "side") { mode = "side"; zEnd = zF + 13; }
-          cam.x = 0; cam.yaw *= 0.85; cam.roll *= 0.85;
-          endLight = smooth((t - 3.1) / 1.6);
-        }
+        const s = side ? 1 : -1, uu = (cam.z - (zF - 9)) / 9;
+        cam.x = s * AX * smooth(uu);
+        const du = uu > 0 && uu < 1 ? 6 * uu * (1 - uu) : 0;
+        cam.yaw = (s * AX * du / 9) * 0.6;
+        cam.roll = s * 0.06 * Math.sin(Math.PI * clamp(uu, 0, 1));
+        if (cam.z >= zF && mode === "fork") { mode = "side"; zEnd = zF + 13; }
+        if (mode === "side") endLight = smooth((t - 3.1) / 1.6);
         white = smooth((t - 4.2) / 0.6) * 0.9;
-        if (t > LIGHT_MS / 1000) { anim = null; }
+        if (t > LIGHT_MS / 1000) anim = null;
       } else if (anim && anim.type === "edge") {
         const t = (now - anim.t0) / 1000;
         if (t < EDGE_MS / 1000) { cam.z = anim.z0 + V * t; cam.pitch = -0.16 * smooth(t / (EDGE_MS / 1000)); }
         else {
-          const u = Math.min(t - EDGE_MS / 1000, FALL_MS / 1000);
-          cam.z = anim.z0 + V * (EDGE_MS / 1000 + u); cam.y = 1.35 - 0.5 * 8.2 * u * u;
-          const k = u / (FALL_MS / 1000); fallK = k; cam.pitch = -0.16 - 0.7 * k; cam.roll = (side ? 1 : -1) * 0.12 * k;
+          const uu = Math.min(t - EDGE_MS / 1000, FALL_MS / 1000);
+          cam.z = anim.z0 + V * (EDGE_MS / 1000 + uu); cam.y = 1.3 - 0.5 * 8.2 * uu * uu;
+          const k = uu / (FALL_MS / 1000); fallK = k; cam.pitch = -0.16 - 0.7 * k; cam.roll = (side ? 1 : -1) * 0.12 * k;
           if (t > (EDGE_MS + FALL_MS) / 1000 + 0.05) { anim.done(); anim = null; }
         }
       }
-      if (white > 0 && whiteFrom) white = Math.max(0, 1 - (now - whiteFrom) / 500);
+      if (whiteFrom) white = Math.max(0, 1 - (now - whiteFrom) / 500);
       return run;
     }
 
     function draw(run, dt) {
       resize();
-      const bob = mode === "cliff" && anim ? 0 : run ? 0.012 * Math.sin(now / 60) : 0.006 * Math.sin(now / 900);
-      if (fallK < 0) cam.y = (mode === "cliff" ? 1.35 : 1.5) + bob;
-      hy = H * 0.52 + cam.pitch * f;
+      const bob = run && fallK < 0 ? 0.014 * Math.sin(now / 60) : 0.006 * Math.sin(now / 900);
+      if (fallK < 0) cam.y = (mode === "cliff" ? 1.3 : 1.45) + bob;
+      hy = H * 0.5 + cam.pitch * f;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = "#050302"; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
       if (mode === "treasure") { drawTreasure(); return; }
       const roll = cam.roll + (run ? 0.006 * Math.sin(now / 1300) : 0);
-      ctx.translate(W / 2, H / 2); ctx.rotate(roll); ctx.scale(1.04, 1.04); ctx.translate(-W / 2, -H / 2);
+      ctx.translate(W / 2, H / 2); ctx.rotate(roll); ctx.scale(1.05, 1.05); ctx.translate(-W / 2, -H / 2);
       glows = [];
+      const ax = mode === "side" || mode === "cliff" ? (side ? AX : -AX) : 0;
       if (mode === "cliff") cavern();
-      const rNear = Math.floor((cam.z + NEAR) / SP) - 1;
-      let rFar = Math.floor((cam.z + VIEW) / SP), cut = null;
-      if (mode === "fork") { forkWall(); rFar = Math.min(rFar, Math.round(zF / SP) - 1); }
-      if (mode === "side") { endGlow(); rFar = Math.min(rFar, Math.round(zEnd / SP) - 1); }
-      if (mode === "cliff") { rFar = Math.min(rFar, Math.round(zEnd / SP) - 1); }
-      for (let r = rFar; r >= rNear; r--) { segment(r, cut); if (r % FRAME === 0) frame(r); }
+      if (mode === "fork") { forkAhead(); tunnel(0, cam.z, zF, true); lamp(-AX - TW + 0.15, 2.1, zF - 3.5, 51); lamp(AX + TW - 0.15, 2.1, zF - 3.5, 52); }
+      else if (mode === "side") { sideEnd(); tunnel(ax, cam.z, zEnd, true); }
+      else if (mode === "cliff") tunnel(ax, cam.z, zEnd, true);
+      else tunnel(0, cam.z, cam.z + VIEW, true);
       // ランタン・光は重ねて明るく
       ctx.globalCompositeOperation = "lighter";
       for (const g of glows) {
-        if (g instanceof CanvasGradient) { ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); continue; }
-        const [x, y, r, a] = g; if (a <= 0.01) continue;
-        const gr = ctx.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(255,190,110,${a})`); gr.addColorStop(0.35, `rgba(255,140,50,${a * 0.35})`); gr.addColorStop(1, "rgba(255,120,40,0)");
+        const [x, y, r, a] = g.grad || g; if (a <= 0.01) continue;
+        const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
+        if (g.grad) { gr.addColorStop(0, `rgba(255,252,235,${a})`); gr.addColorStop(1, "rgba(255,200,120,0)"); }
+        else { gr.addColorStop(0, `rgba(255,200,120,${a})`); gr.addColorStop(0.3, `rgba(255,150,60,${a * 0.35})`); gr.addColorStop(1, "rgba(255,120,40,0)"); }
         ctx.fillStyle = gr; ctx.fillRect(x - r, y - r, r * 2, r * 2);
       }
-      // 前照灯が照らす床
-      const hl = ctx.createRadialGradient(W / 2, H * 0.95, 0, W / 2, H * 0.95, H * 0.7); hl.addColorStop(0, "rgba(255,220,160,.16)"); hl.addColorStop(1, "rgba(255,200,120,0)");
-      ctx.fillStyle = hl; ctx.fillRect(0, 0, W, H);
       ctx.globalCompositeOperation = "source-over";
-      drawDust(run);
+      drawDust(run, ax);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      if (mode === "cliff") {
-        drawEmbers(dt);
-        if (fallK > 0) { ctx.fillStyle = `rgba(255,90,10,${0.45 * fallK})`; ctx.fillRect(0, 0, W, H); }
-      }
-      // まわりを暗く（漢字ふりがなクイズと同じ、奥へ目が行く絵）
-      const vg = ctx.createRadialGradient(W / 2, H * 0.52, Math.min(W, H) * 0.25, W / 2, H * 0.52, Math.max(W, H) * 0.75);
-      vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.85)"); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
-      if (grain) { ctx.globalAlpha = 0.09; ctx.globalCompositeOperation = "overlay"; ctx.fillStyle = grain; ctx.save(); ctx.translate((Math.random() * 128) | 0, (Math.random() * 128) | 0); ctx.fillRect(-128, -128, W + 256, H + 256); ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
+      if (mode === "cliff") { drawEmbers(dt); if (fallK > 0) { ctx.fillStyle = `rgba(255,90,10,${0.4 * fallK})`; ctx.fillRect(0, 0, W, H); } }
+      // セピアの色合いと、まわりの暗さ（3D と同じ）
+      ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = mode === "cliff" ? "rgb(255,215,190)" : "rgb(255,236,205)"; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "source-over";
+      const vg = ctx.createRadialGradient(W / 2, H * 0.5, Math.min(W, H) * 0.3, W / 2, H * 0.5, Math.max(W, H) * 0.75);
+      vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.7)"); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
       if (white > 0) { ctx.fillStyle = `rgba(255,250,235,${white})`; ctx.fillRect(0, 0, W, H); }
     }
 
@@ -411,6 +422,7 @@ window.Cave2D = (function () {
       requestAnimationFrame(frameLoop);
       if (api.stopped || document.hidden || !canvas.offsetWidth) { last = t; return; }
       const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t; now = t;
+      if (dt > 0.045) { if (++slow > 12 && quality > 0.6) { quality = Math.max(0.6, quality - 0.1); slow = 0; } } else slow = Math.max(0, slow - 1);
       const run = step(dt);
       draw(run, dt);
     }
@@ -419,11 +431,11 @@ window.Cave2D = (function () {
       ok: true, ready: Promise.resolve(true), treasureOk: true, stopped: false, kind: "2d",
       LIGHT_MS, CURVE_MS, EDGE_MS, FALL_MS,
       stop() { api.stopped = true; },
-      reset() { anim = null; cruise = false; mode = "tunnel"; cam.x = 0; cam.y = 1.5; cam.yaw = cam.pitch = cam.roll = 0; portalGlow = endLight = 0; white = 0; whiteFrom = 0; embers.length = 0; fallK = -1; },
+      reset() { anim = null; cruise = false; mode = "tunnel"; cam.x = 0; cam.y = 1.45; cam.yaw = cam.pitch = cam.roll = 0; portalGlow = endLight = 0; white = 0; whiteFrom = 0; embers.length = 0; fallK = -1; },
       run() { anim = null; cruise = true; if (mode !== "tunnel") { mode = "tunnel"; cam.x = 0; } },
       approach(s) {
         api.reset(); side = s ? 1 : 0;
-        zF = Math.ceil((cam.z + 26) / SP) * SP;
+        zF = Math.ceil((cam.z + 26) / (FS * 2)) * FS * 2; // 分かれ道の入口の枠にランタンが来るように
         anim = { type: "approach", t0: performance.now(), z0: zF - 26 };
         cam.z = anim.z0; mode = "fork";
         return new Promise((res) => setTimeout(res, LIGHT_MS));
@@ -432,8 +444,8 @@ window.Cave2D = (function () {
         side = s ? 1 : 0; whiteFrom = performance.now(); white = 1; endLight = 0;
         cam.x = 0; cam.yaw = 0; cam.roll = 0;
         if (ok) { anim = null; mode = "tunnel"; cruise = true; return Promise.resolve(); }
-        mode = "cliff"; cruise = false; zEnd = Math.ceil((cam.z + 10) / SP) * SP;
-        return new Promise((res) => { anim = { type: "edge", t0: performance.now(), z0: zEnd - 10, done: res }; cam.z = anim.z0; });
+        mode = "cliff"; cruise = false; cam.x = side ? AX : -AX; zEnd = cam.z + 10;
+        return new Promise((res) => { anim = { type: "edge", t0: performance.now(), z0: cam.z, done: res }; });
       },
       treasure() { anim = null; cruise = false; mode = "treasure"; tre = performance.now(); return true; },
       _cam: cam,

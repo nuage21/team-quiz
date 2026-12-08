@@ -754,6 +754,8 @@ function initCave() {
   const c2 = (window.Cave2D && Cave2D.init($("cave2d"))) || false;
   CAVE = c2;
   if (c2) $("scene").style.display = "none"; else $("cave2d").remove();
+  // 1問目が先に始まっていたら（initCave はスマホの準備のあとに呼ばれる）、ここから走り出す（12/08 「1問目だけ止まっていた」）
+  if (c2 && (H.phase === "ready" || H.phase === "answering")) { c2.reset(); c2.run(); }
   if (!window.Cave3D || (c2 && slow3D())) { $("cave").remove(); return; }
   const c3 = Cave3D.init($("cave"));
   if (!c3) { $("cave").remove(); if (!c2) CAVE = false; return; }
