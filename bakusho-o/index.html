@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1a0000">
+<title>爆唱王</title>
+<!-- 演出の見た目・炎・BGM は GAS 版（gas/爆唱王）から make-assets.js でそのまま写したもの。手で直さない -->
+<link rel="stylesheet" href="stage.css">
+<link rel="stylesheet" href="sparkle.css">
+<style>
+  html, body { overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  input { -webkit-user-select: text; user-select: text; }
+  .hide { display: none !important; }
+
+  /* ---- 大画面（iPad） ---- */
+  body.stage-mode { background: #000; }
+  #stage-panel { display: none; }
+  #stage-panel.on { display: block; }
+  #setup { position: fixed; inset: 0; z-index: 100; background: radial-gradient(circle at top center, #2a0000 0%, #0a0000 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 20px; box-sizing: border-box; }
+  #setup h1 { margin: 0; color: var(--gold); font-size: 44px; font-weight: 900; text-shadow: 0 0 12px rgba(219,178,5,.6); }
+  #setup .code { font-size: 64px; font-weight: 900; letter-spacing: .12em; color: #fff; }
+  #setup .qr { background: #fff; padding: 10px; border-radius: 10px; line-height: 0; }
+  #setup .note { color: #ccc; font-size: 18px; line-height: 1.6; }
+  #setup .btn { max-width: 520px; font-size: 24px; padding: 22px; }
+  #hint { position: fixed; right: 14px; bottom: 14px; z-index: 90; display: flex; align-items: center; gap: 10px;
+    background: rgba(0,0,0,.75); border: 1px solid #555; border-radius: 10px; padding: 8px 12px; color: #ccc; font-size: 15px; }
+  #hint .qr { background: #fff; padding: 4px; border-radius: 6px; line-height: 0; }
+
+  /* ---- 司会（スマホ） ---- */
+  body.remote-mode { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .remote { padding-bottom: 60px !important; }
+  .remote h2 { margin: 0 0 6px; color: var(--gold); font-size: 22px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; color: #ccc; margin-bottom: 16px; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: 0; background: #888; }
+  .dot.ok { background: #2ecc71; } .dot.ng { background: #e74c3c; } .dot.warn { background: #f1c40f; }
+  .card { border: 1px solid var(--gold-dark); border-radius: 12px; padding: 16px; margin-bottom: 18px; background: rgba(40,0,0,.6); }
+  .card .nm { font-size: 24px; font-weight: 900; color: var(--gold); margin-bottom: 10px; }
+  .chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
+  .chip { border-radius: 8px; padding: 8px 2px; text-align: center; font-size: 12px; background: #333; color: #aaa; }
+  .chip b { display: block; font-size: 20px; margin-top: 2px; }
+  .chip.done { background: linear-gradient(135deg, #00b09b, #96c93d); color: #000; }
+  .say { font-size: 15px; margin: 4px 0 12px; }
+  .say.ok { color: #7CFC9A; } .say.wait { color: #f9d423; }
+  .row { display: flex; gap: 8px; } .row .btn { margin-bottom: 8px; }
+  .btn.sub { background: linear-gradient(to bottom, #444, #222); color: #FFD700; border: 1px solid #FFD700; font-size: 16px; }
+  .btn.big { font-size: 22px; padding: 20px; }
+  .list { border: 1px solid #555; border-radius: 10px; overflow: hidden; }
+  .item { padding: 12px 14px; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; }
+  .item:last-child { border-bottom: 0; }
+  .item.sel { background: rgba(219,178,5,.18); }
+  .item .n { font-size: 16px; font-weight: bold; }
+  .item .s { font-size: 12px; color: #aaa; margin-top: 3px; }
+  .badge { flex: none; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+  .b-done { background: #28a745; color: #fff; } .b-wait { background: #ffc107; color: #333; } .b-shown { background: #555; color: #ddd; }
+  .rk { padding: 10px 12px; background: rgba(255,255,255,.05); margin-bottom: 6px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .rk .t { color: #FFD700; font-weight: bold; font-size: 20px; }
+  .muted { color: #999; font-size: 14px; }
+  /* 画面の中に出すお知らせ・確認（ブラウザ標準の alert／confirm は使わない） */
+  .dlg-back { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+  .dlg { background: #fff; color: #1f2937; border-radius: 14px; max-width: 420px; width: 100%; padding: 20px 18px 14px; }
+  .dlg p { white-space: pre-wrap; margin: 0 0 16px; font-size: 15px; line-height: 1.6; }
+  .dlg .bs { display: flex; gap: 8px; justify-content: flex-end; }
+  .dlg button { border: 0; border-radius: 8px; padding: 9px 20px; font-size: 14px; font-weight: 600; }
+  .dlg .ok { background: #2563eb; color: #fff; } .dlg .cc { background: #e5e7eb; color: #374151; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: rgba(31,41,55,.92); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 1001; }
+</style>
+</head>
+<body>
+
+<!-- 入口 -->
+<div id="home" class="mobile-container hide">
+  <h3>爆唱王</h3>
+  <button class="btn big" onclick="go('stage')">大画面（iPad）で開く</button>
+  <p class="muted">会場に映す端末で押します。部屋番号とQRコードが出ます。</p>
+  <div style="height:16px"></div>
+  <button class="btn sub big" onclick="go('remote')">司会（スマホ）で開く</button>
+  <p class="muted">大画面のQRコードを読んでも開けます。</p>
+</div>
+
+<!-- 大画面（iPad）：演出は GAS 版の Control.html の演出画面と同じ作り -->
+<div id="stage-panel" class="stage-container">
+  <div class="fire-bg"></div>
+  <div class="ranking-bg"></div>
+  <div id="screen-judge" style="width:100%; height:100%; position:absolute;">
+    <div class="contestant-name-container" id="stg-name" style="z-index: 20;"></div>
+    <div class="total-score-container" id="stg-total"></div>
+    <div class="scores-wrapper" id="stg-scores"></div>
+  </div>
+  <div id="screen-ranking">
+    <div class="ranking-list" id="stg-ranking-list"></div>
+  </div>
+</div>
+<div id="setup" class="hide">
+  <h1>爆唱王 大画面</h1>
+  <div class="code" id="setupCode">----</div>
+  <div class="qr" id="setupQr"></div>
+  <div class="note">司会のスマホでQRコードを読むか、部屋番号を入れてください。<br>準備ができたら下のボタンを押します（音を出せるようにします）。</div>
+  <button class="btn" id="btnReady">準備完了（この画面で音を出す）</button>
+</div>
+<div id="hint" class="hide"><div class="qr" id="hintQr"></div><div>部屋 <b id="hintCode"></b><br><span id="hintMsg">司会のスマホがつながっていません</span></div></div>
+<audio id="bgm-audio" preload="auto"></audio>
+
+<!-- 司会（スマホ） -->
+<div id="remote" class="mobile-container remote hide">
+  <h2>爆唱王 司会</h2>
+  <div class="bar">
+    <span><span class="dot" id="dStage"></span>大画面：<span id="tStage">未接続</span></span>
+    <span><span class="dot" id="dSheet"></span>スプシ：<span id="tSheet">読み込み中</span></span>
+  </div>
+  <div id="joinBox" class="card hide">
+    <div class="say">大画面（iPad）に出ている部屋番号を入れてください。</div>
+    <input class="input-field" id="roomIn" inputmode="numeric" maxlength="4" placeholder="部屋番号（4けた）">
+    <button class="btn" onclick="joinFromInput()">つなぐ</button>
+  </div>
+  <div id="selCard" class="card hide">
+    <div class="nm" id="selName"></div>
+    <div class="chips" id="selChips"></div>
+    <div class="say" id="selSay"></div>
+    <button class="btn sub" id="btnPrepare" onclick="sendPrepare()">大画面に名前を出す</button>
+    <button class="btn btn-success big" id="btnStart" onclick="sendStart()">▶ 演出スタート</button>
+    <button class="btn sub" onclick="sendStandby()">大画面を暗くする</button>
+  </div>
+  <h3>出場者</h3>
+  <div class="list" id="list"><div class="item muted">読み込み中…</div></div>
+  <h3 style="margin-top:30px">現在のトップ5</h3>
+  <div id="top5" class="muted">読み込み中…</div>
+  <h3 style="margin-top:30px">審査員用URL</h3>
+  <button class="btn sub" onclick="copyJudgeUrls()">📋 全員のURLをまとめてコピー</button>
+  <button class="btn sub" style="margin-top:20px" onclick="clearShown()">「演出済み」の印をすべて消す</button>
+  <button class="btn sub" onclick="changeRoom()">部屋番号を変える（今：<span id="roomNow"></span>）</button>
+</div>
+
+<script src="lib/peerjs.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="sparkle.js"></script>
+<script src="audio.js"></script>
+<script>
+"use strict";
+// 爆唱王 司会・大画面（2026/12/10〜）
+// ・大画面（iPad）が部屋の親。司会のスマホが PeerJS で直接つながり、合図を送る
+// ・出場者・点数はスプレッドシート「爆唱王」。GAS（下の GAS_API）が JSON で返す。点数を書くのは今までの審査員画面
+// ・演出（秒数・ランキングの炎）は GAS 版 ControlJs.html の startPerformance／renderRankingRows と同じ
+const GAS_API = "https://script.google.com/macros/s/AKfycbyywKuYez2rUs0LgW_zcjcgzZ2oIc7ToJqXTi1TEnqUHy3d9rc5m6_Xo4cGJaFTMv7lzA/exec"; // 新しい公開先（読むだけの口）。?api= で差し替えて試せる
+const JUDGE_BASE = "https://script.google.com/macros/s/AKfycbx2i1iILty8cPt1LhwFodbdKZQFb0J16z2pG7xeTOWXEogZp7FnnHlxTrgOl8RHK_H6ig/exec"; // 今までの審査員画面
+const ID_PREFIX = "bakushoo-v1-";
+const params = new URLSearchParams(location.search);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function apiUrl() { return params.get("api") || GAS_API; }
+function peerOptions() {
+  const o = { debug: 1 };
+  if (params.get("ph")) { o.host = params.get("ph"); o.port = Number(params.get("pp") || 443); o.secure = params.get("ps") !== "0"; o.path = params.get("pt") || "/"; }
+  return o;
+}
+function keepQuery() { return ["api", "ph", "pp", "ps", "pt"].filter((k) => params.get(k)).map((k) => `&${k}=${encodeURIComponent(params.get(k))}`).join(""); }
+function baseUrl() { return `${location.origin}${location.pathname}`; }
+function remoteUrl(code) { return `${baseUrl()}?room=${code}${keepQuery()}`; }
+function qrImg(url, cell) { const qr = qrcode(0, "M"); qr.addData(url); qr.make(); return qr.createImgTag(cell, 0); }
+
+function dialog(msg, buttons) {
+  return new Promise((resolve) => {
+    const back = document.createElement("div"); back.className = "dlg-back";
+    back.innerHTML = `<div class="dlg"><p></p><div class="bs"></div></div>`;
+    back.querySelector("p").textContent = msg;
+    buttons.forEach(([label, val, cls]) => {
+      const b = document.createElement("button"); b.textContent = label; b.className = cls;
+      b.onclick = () => { back.remove(); resolve(val); }; back.querySelector(".bs").appendChild(b);
+    });
+    document.body.appendChild(back);
+  });
+}
+const uiAlert = (m) => dialog(m, [["OK", true, "ok"]]);
+const uiConfirm = (m) => dialog(m, [["キャンセル", false, "cc"], ["OK", true, "ok"]]);
+function uiToast(m) { const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+
+// 画面を消さない
+const WL = { lock: null, want: false };
+async function keepAwake() {
+  WL.want = true;
+  try { if ("wakeLock" in navigator && !WL.lock) { WL.lock = await navigator.wakeLock.request("screen"); WL.lock.addEventListener("release", () => { WL.lock = null; }); } } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (WL.want && document.visibilityState === "visible") keepAwake(); });
+function exitFullscreen() {
+  try { const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { const f = d.exitFullscreen || d.webkitExitFullscreen; if (f) { const p = f.call(d); if (p && p.catch) p.catch(() => {}); } } } catch (e) {}
+}
+addEventListener("pagehide", exitFullscreen);
+addEventListener("pageshow", (e) => { if (e.persisted) { exitFullscreen(); location.reload(); } });
+
+function go(role) {
+  if (role === "stage") location.href = `${baseUrl()}?role=stage${keepQuery()}`;
+  else location.href = `${baseUrl()}?role=remote${keepQuery()}`;
+}
+
+// ================= 大画面（iPad） =================
+const ST = { peer: null, conns: new Set(), code: "", ready: false, screen: "setup", order: null, run: 0, ranking: null };
+
+function stageInit() {
+  document.body.classList.add("stage-mode");
+  ST.code = localStorage.getItem(ID_PREFIX + "code") || String(Math.floor(1000 + Math.random() * 9000));
+  localStorage.setItem(ID_PREFIX + "code", ST.code);
+  $("setupCode").textContent = ST.code; $("hintCode").textContent = ST.code;
+  $("setupQr").innerHTML = qrImg(remoteUrl(ST.code), 5);
+  $("hintQr").innerHTML = qrImg(remoteUrl(ST.code), 2);
+  $("setup").classList.remove("hide");
+  $("btnReady").onclick = stageReady;
+  // 準備のあとでも、画面を触れば音の準備をやり直す（iPad が音を止めたときのため）
+  document.addEventListener("pointerdown", () => { if (ST.screen !== "setup") unlockAudio(); }, true);
+  resizeStage(); addEventListener("resize", resizeStage);
+  openStagePeer();
+}
+function resizeStage() {
+  const stage = $("stage-panel");
+  const scale = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+}
+async function stageReady() {
+  $("btnReady").textContent = "準備しています…"; $("btnReady").disabled = true;
+  try { const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen; if (req) { const p = req.call(el); if (p && p.catch) p.catch(() => {}); } } catch (e) {}
+  keepAwake();
+  await unlockAudio();
+  $("setup").classList.add("hide");
+  ST.screen = "standby";
+  updateHint(); broadcast();
+}
+
+// 音：iPad は画面を一度触らないと音を出せない。準備のボタンで Web Audio を起こし、BGM を読み込んでおく。
+// 合図が来たらこの画面で鳴らす（音の出どころは演出スタートの1か所だけ。playBgm）
+const AU = { ac: null, buf: null, src: null, el: null, loading: null };
+async function unlockAudio() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = "playback"; // iPhone・iPad の消音の設定でも鳴らす（Safari 16.4〜）
+  } catch (e) {}
+  try {
+    if (!AU.ac) AU.ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (AU.ac.state !== "running") await AU.ac.resume();
+    const b = AU.ac.createBuffer(1, 1, 22050), s = AU.ac.createBufferSource(); s.buffer = b; s.connect(AU.ac.destination); s.start(0);
+    if (!AU.buf && !AU.loading) {
+      AU.loading = (async () => {
+        const ab = await (await fetch(DEFAULT_AUDIO_B64)).arrayBuffer();
+        AU.buf = await new Promise((res, rej) => { const p = AU.ac.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); });
+      })().catch(() => { AU.buf = null; }).finally(() => { AU.loading = null; });
+    }
+    if (AU.loading) await AU.loading;
+  } catch (e) {}
+  if (!AU.buf) {
+    // Web Audio が使えないときは audio 要素で鳴らす。音を消して一度だけ再生し、すぐ止めて頭に戻す
+    AU.el = $("bgm-audio");
+    if (!AU.el.src) AU.el.src = DEFAULT_AUDIO_B64;
+    AU.el.muted = true;
+    try { await AU.el.play(); } catch (e) {}
+    AU.el.pause(); try { AU.el.currentTime = 0; } catch (e) {} AU.el.muted = false;
+  }
+  const was = ST.ready;
+  ST.ready = !!(AU.buf && AU.ac && AU.ac.state === "running") || !!AU.el;
+  if (was !== ST.ready) broadcast();
+}
+function playBgm() {
+  stopBgm();
+  if (AU.ac && AU.buf) {
+    if (AU.ac.state !== "running") AU.ac.resume();
+    const s = AU.ac.createBufferSource(); s.buffer = AU.buf; s.connect(AU.ac.destination); s.start(0); AU.src = s;
+    return;
+  }
+  if (AU.el) { try { AU.el.currentTime = 0; } catch (e) {} AU.el.play().catch(() => {}); }
+}
+function stopBgm() {
+  try { if (AU.src) AU.src.stop(); } catch (e) {}
+  AU.src = null;
+  if (AU.el) { AU.el.pause(); try { AU.el.currentTime = 0; } catch (e) {} }
+}
+
+function openStagePeer() {
+  const peer = new Peer(ID_PREFIX + ST.code, peerOptions());
+  ST.peer = peer;
+  peer.on("open", () => updateHint());
+  peer.on("connection", (conn) => {
+    conn.on("open", () => { ST.conns.add(conn); updateHint(); sendStatus(conn); });
+    conn.on("data", (m) => stageReceive(conn, m));
+    const drop = () => { ST.conns.delete(conn); updateHint(); };
+    conn.on("close", drop); conn.on("error", drop);
+  });
+  peer.on("disconnected", () => { if (!peer.destroyed) setTimeout(() => { try { peer.reconnect(); } catch (e) {} }, 2000); });
+  peer.on("error", (err) => {
+    if (err.type === "unavailable-id") { peer.destroy(); setTimeout(openStagePeer, 3000); }
+    else if (["network", "server-error", "socket-error", "socket-closed"].includes(err.type)) { $("hintMsg").textContent = "通信サーバーにつながりません（自動でつなぎ直します）"; }
+  });
+}
+function updateHint() {
+  const n = [...ST.conns].filter((c) => c.open).length;
+  // 司会のスマホがつながっていないときだけ、右下に小さく部屋番号を出す（つながれば消える）
+  $("hint").classList.toggle("hide", ST.screen === "setup" || n > 0);
+  $("hintMsg").textContent = "司会のスマホがつながっていません";
+}
+function status() { return { t: "status", ready: ST.ready, screen: ST.screen, order: ST.order, code: ST.code }; }
+function sendStatus(conn) { try { if (conn.open) conn.send(status()); } catch (e) {} }
+function broadcast() { ST.conns.forEach(sendStatus); }
+
+function stageReceive(conn, m) {
+  if (!m || typeof m !== "object") return;
+  if (m.t === "ping") { sendStatus(conn); return; }
+  if (ST.screen === "setup") { sendStatus(conn); return; } // 準備完了の前は合図を受けない
+  if (m.t === "prepare" && m.c) { stopRun(); prepareStage(m.c); ST.screen = "judge"; }
+  else if (m.t === "start" && m.c) { stopRun(); prepareStage(m.c); startPerformance(m.cues || {}, m.ranking || []); }
+  else if (m.t === "standby") { stopRun(); $("stage-panel").classList.remove("on"); ST.screen = "standby"; ST.order = null; }
+  broadcast();
+}
+function stopRun() { ST.run++; stopBgm(); }
+
+// GAS 版 ControlJs.html の goToStage と同じ
+function prepareStage(c) {
+  ST.order = c.order;
+  const panel = $("stage-panel");
+  panel.classList.add("on");
+  panel.classList.remove("ranking-mode");
+  $("screen-ranking").style.display = "none";
+  $("screen-judge").style.display = "block";
+  $("stg-name").textContent = c.name;
+  $("stg-total").textContent = c.total;
+  $("stg-total").classList.remove("reveal", "flash");
+  const wrapper = $("stg-scores");
+  wrapper.innerHTML = "";
+  (c.scores || []).forEach((s, idx) => {
+    const box = document.createElement("div");
+    box.className = "score-box";
+    const jName = (c.judgeNames && c.judgeNames[idx]) ? c.judgeNames[idx] : ("審査員" + (idx + 1));
+    box.innerHTML = `
+        <div class="score-value" id="score-val-${idx + 1}">${s !== null ? esc(s) : ""}</div>
+        <div class="judge-name">${esc(jName)}</div>
+      `;
+    wrapper.appendChild(box);
+  });
+  resizeStage();
+}
+
+// GAS 版 ControlJs.html の startPerformance と同じ秒数・同じ出し方
+function startPerformance(config, ranking) {
+  const run = ST.run;
+  ST.ranking = ranking;
+  ST.screen = "running";
+  playBgm();
+  function safeFloat(val, def) {
+    if (val === undefined || val === null || val === "") return def;
+    const v = parseFloat(String(val).replace(/[０-９]/g, (s) => String.fromCharCode(s.charCodeAt(0) - 0xFEE0)));
+    return isNaN(v) ? def : v;
+  }
+  const startTime = Date.now();
+  const cues = [
+    { t: safeFloat(config.CUE_JUDGE_1, 5.20), id: "score-val-1", fired: false },
+    { t: safeFloat(config.CUE_JUDGE_2, 6.45), id: "score-val-2", fired: false },
+    { t: safeFloat(config.CUE_JUDGE_3, 7.70), id: "score-val-3", fired: false },
+    { t: safeFloat(config.CUE_JUDGE_4, 8.95), id: "score-val-4", fired: false },
+    { t: safeFloat(config.CUE_JUDGE_5, 10.20), id: "score-val-5", fired: false },
+    { t: safeFloat(config.CUE_TOTAL, 12.00), id: "stg-total", fired: false },
+    { t: safeFloat(config.CUE_RANKING, 16.00), id: "ranking-cue", fired: false }
+  ];
+  function checkCues() {
+    if (run !== ST.run) return; // 次の合図が来たら、この演出は止める
+    const ct = (Date.now() - startTime) / 1000;
+    cues.forEach((c) => {
+      if (!c.fired && ct >= c.t) {
+        c.fired = true;
+        const el = document.getElementById(c.id);
+        if (el) {
+          el.classList.add("reveal");
+          setTimeout(() => el.classList.add("flash"), 100);
+        }
+        if (c.id === "ranking-cue") {
+          $("stage-panel").classList.add("ranking-mode");
+          $("screen-ranking").style.display = "block";
+          renderRankingRows(ST.ranking);
+          ST.screen = "ranking"; broadcast();
+        }
+      }
+    });
+    if (cues.every((c) => c.fired)) return;
+    requestAnimationFrame(checkCues);
+  }
+  requestAnimationFrame(checkCues);
+}
+
+// GAS 版 ControlJs.html の renderRankingRows と同じ（1位の行を押して戻る動きだけ除いた）
+function renderRankingRows(ranks) {
+  try {
+    ranks = ranks || [];
+    const wrapper = $("stg-ranking-list");
+    wrapper.innerHTML = "";
+    wrapper.style.position = "absolute";
+    wrapper.style.top = "0";
+    wrapper.style.left = "0";
+    wrapper.style.width = "100%";
+    wrapper.style.height = "100%";
+    wrapper.style.margin = "0";
+    wrapper.style.transform = "none";
+    const medals = { 1: "🥇", 2: "🥈", 3: "🥉" };
+    let currentRank = 1;
+    let currentScore = ranks.length > 0 ? ranks[0].total : -1;
+    let tieCount = 0;
+    const rows = [];
+    for (let i = 0; i < ranks.length; i++) {
+      if (ranks[i].total < currentScore) {
+        currentRank += tieCount;
+        currentScore = ranks[i].total;
+        tieCount = 1;
+      } else {
+        tieCount++;
+      }
+      if (currentRank > 3) continue;
+      const rowObj = { rank: currentRank, name: ranks[i].name, total: ranks[i].total, isCompressed: false };
+      const existingSameRankRow = rows.find((r) => r.rank === currentRank);
+      if (currentRank === 3 && existingSameRankRow) {
+        existingSameRankRow.name += " / " + ranks[i].name;
+        existingSameRankRow.isCompressed = true;
+      } else if (rows.length < 3) {
+        rows.push(rowObj);
+      } else if (rows[rows.length - 1].rank === currentRank) {
+        rows[rows.length - 1].name += " / " + ranks[i].name;
+        rows[rows.length - 1].isCompressed = true;
+      }
+    }
+    const layouts = [
+      { top: "28.5%", height: "14%" },
+      { top: "53.5%", height: "14%" },
+      { top: "77.5%", height: "14%" }
+    ];
+    for (let i = 0; i < 3; i++) {
+      const rowData = rows[i];
+      const rowDiv = document.createElement("div");
+      rowDiv.style.position = "absolute";
+      rowDiv.style.top = layouts[i].top;
+      rowDiv.style.left = "0";
+      rowDiv.style.width = "100%";
+      rowDiv.style.height = layouts[i].height;
+      rowDiv.style.opacity = "1";
+      const rankNum = rowData ? rowData.rank : (i + 1);
+      const medalEmoji = medals[rankNum] || "";
+      const nameText = rowData ? esc(rowData.name) : "";
+      const scoreText = rowData ? esc(rowData.total) : "";
+      let nameStyle = "position:absolute; left:23%; width:36%; height:100%; display:flex; align-items:center; justify-content:center; color:#FFD700; font-size:50px; font-weight:bold; overflow:hidden; white-space:nowrap; text-shadow: 0 0 10px rgba(0,0,0,0.8);";
+      if (rowData && rowData.isCompressed) {
+        nameStyle = "position:absolute; left:23%; width:36%; height:100%; display:flex; align-items:center; justify-content:center; color:#FFD700; font-size:32px; font-weight:bold; overflow:hidden; white-space:nowrap; text-shadow: 0 0 10px rgba(0,0,0,0.8);";
+      }
+      let scoreTopAdjustment = "0";
+      if (i === 1) scoreTopAdjustment = "-15px";
+      if (i === 2) scoreTopAdjustment = "-10px";
+      const scoreStyle = `position:absolute; top:${scoreTopAdjustment}; left:60%; width:29%; height:100%; display:flex; align-items:center; justify-content:center; color:#FFD700; font-size:90px; font-weight:bold; text-shadow: 0 0 10px rgba(0,0,0,0.8);`;
+      const medalStyle = "position:absolute; left:14%; width:8%; height:100%; display:flex; align-items:center; justify-content:center; font-size:90px; filter: drop-shadow(0 5px 5px rgba(0,0,0,0.5));";
+      const nameInnerStyle = nameStyle.replace("position:absolute; left:23%; width:36%;", "position:absolute; left:0; width:100%;");
+      const scoreInnerStyle = scoreStyle.replace(/position:absolute; top:[^;]+; left:60%; width:29%;/, "position:absolute; top:0; left:0; width:100%;");
+      const fireAt = RANK_FIRE_AT[i];
+      const textAt = fireAt + RANK_TEXT_AFTER;
+      rowDiv.innerHTML = `
+          <div style="${medalStyle} opacity:0; animation: fadeInRow 0.5s ease-out ${fireAt}s forwards;">${medalEmoji}</div>
+          <div style="position:absolute; left:23%; width:36%; height:100%;">
+             <div class="reveal-text-mask" style="animation-delay:${textAt}s;">
+                 <div style="${nameInnerStyle}">${nameText}</div>
+             </div>
+             <canvas class="particle-canvas" data-delay="${fireAt}"></canvas>
+          </div>
+          <div style="position:absolute; left:60%; width:29%; height:100%; top:${scoreTopAdjustment};">
+             <div class="reveal-text-mask" style="animation-delay:${textAt}s;">
+                 <div style="${scoreInnerStyle}">${scoreText}</div>
+             </div>
+             <canvas class="particle-canvas" data-delay="${fireAt}"></canvas>
+          </div>
+        `;
+      wrapper.appendChild(rowDiv);
+    }
+    if (typeof startSparkles === "function") startSparkles();
+  } catch (e) {
+    console.log("Failed to render ranking", e);
+  }
+}
+
+// ================= 司会（スマホ） =================
+const RM = { peer: null, conn: null, room: "", stage: null, lastPong: 0, data: null, dataAt: 0, sel: null, shown: new Set(), busy: false };
+
+function remoteInit() {
+  document.body.classList.add("remote-mode");
+  $("remote").classList.remove("hide");
+  try { JSON.parse(localStorage.getItem(ID_PREFIX + "shown") || "[]").forEach((o) => RM.shown.add(String(o))); } catch (e) {}
+  const room = params.get("room") || localStorage.getItem(ID_PREFIX + "room") || "";
+  if (/^\d{4}$/.test(room)) joinRoom(room); else showJoin();
+  refreshData();
+  setInterval(() => { if (document.visibilityState === "visible") refreshData(); }, 3000);
+  setInterval(pingStage, 4000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { refreshData(); pingStage(); } });
+  renderStageState();
+}
+function showJoin() { $("joinBox").classList.remove("hide"); $("roomNow").textContent = RM.room || "なし"; }
+function joinFromInput() {
+  const v = $("roomIn").value.replace(/[０-９]/g, (s) => String.fromCharCode(s.charCodeAt(0) - 0xFEE0)).trim();
+  if (!/^\d{4}$/.test(v)) { uiAlert("部屋番号は4けたの数字で入れてください。"); return; }
+  joinRoom(v);
+}
+async function changeRoom() { $("roomIn").value = ""; showJoin(); $("joinBox").scrollIntoView({ behavior: "smooth" }); }
+function joinRoom(room) {
+  RM.room = room; localStorage.setItem(ID_PREFIX + "room", room);
+  $("joinBox").classList.add("hide"); $("roomNow").textContent = room;
+  if (RM.conn) { try { RM.conn.close(); } catch (e) {} RM.conn = null; }
+  if (!RM.peer || RM.peer.destroyed) {
+    RM.peer = new Peer(undefined, peerOptions());
+    RM.peer.on("open", connectStage);
+    RM.peer.on("error", (err) => { if (err.type === "peer-unavailable") { RM.stage = null; renderStageState("部屋 " + RM.room + " が見つかりません"); setTimeout(connectStage, 4000); } });
+    RM.peer.on("disconnected", () => { if (!RM.peer.destroyed) setTimeout(() => { try { RM.peer.reconnect(); } catch (e) {} }, 2000); });
+  } else if (RM.peer.open) connectStage();
+}
+function connectStage() {
+  if (!RM.peer || !RM.peer.open || !RM.room) return;
+  if (RM.conn && RM.conn.open) return;
+  const conn = RM.peer.connect(ID_PREFIX + RM.room, { reliable: true });
+  RM.conn = conn;
+  conn.on("open", () => { RM.lastPong = Date.now(); conn.send({ t: "ping" }); });
+  conn.on("data", (m) => { if (m && m.t === "status") { RM.stage = m; RM.lastPong = Date.now(); renderStageState(); } });
+  conn.on("close", () => { if (RM.conn !== conn) return; RM.conn = null; RM.stage = null; renderStageState(); setTimeout(connectStage, 2000); });
+}
+function stageOpen() { return !!(RM.conn && RM.conn.open && RM.stage && Date.now() - RM.lastPong < 12000); }
+function pingStage() {
+  if (RM.conn && RM.conn.open) {
+    try { RM.conn.send({ t: "ping" }); } catch (e) {}
+    if (Date.now() - RM.lastPong > 12000) { try { RM.conn.close(); } catch (e) {} RM.conn = null; RM.stage = null; connectStage(); }
+  } else if (RM.peer && RM.peer.open) connectStage();
+  renderStageState();
+}
+function send(m) { if (!stageOpen()) { uiAlert("大画面につながっていません。iPad の画面が開いているか確かめてください。"); return false; } try { RM.conn.send(m); return true; } catch (e) { return false; } }
+
+function renderStageState(msg) {
+  const d = $("dStage"), t = $("tStage");
+  if (!RM.room) { d.className = "dot ng"; t.textContent = "部屋番号が未入力"; }
+  else if (!stageOpen()) { d.className = "dot ng"; t.textContent = msg || ("部屋 " + RM.room + " につないでいます…"); }
+  else if (RM.stage.screen === "setup") { d.className = "dot warn"; t.textContent = "iPad の「準備完了」を押してください"; }
+  else if (!RM.stage.ready) { d.className = "dot warn"; t.textContent = "音の準備ができていません（iPad の画面を1回さわってください）"; }
+  else {
+    d.className = "dot ok";
+    t.textContent = { standby: "接続中・暗い画面", judge: "接続中・名前を表示中", running: "演出中", ranking: "ランキング表示中" }[RM.stage.screen] || "接続中";
+  }
+  renderSel();
+}
+
+async function fetchState(timeoutMs) {
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), timeoutMs || 10000);
+  try {
+    const r = await fetch(apiUrl() + (apiUrl().includes("?") ? "&" : "?") + "api=state&_=" + Date.now(), { signal: ctl.signal, cache: "no-store" });
+    const j = await r.json();
+    if (!j || !j.ok) throw new Error((j && j.message) || "bad");
+    RM.data = j; RM.dataAt = Date.now();
+    return j;
+  } finally { clearTimeout(tm); }
+}
+let fetching = false;
+async function refreshData() {
+  if (fetching) return; fetching = true;
+  try { await fetchState(); renderAll(); }
+  catch (e) { $("dSheet").className = "dot ng"; $("tSheet").textContent = "読めませんでした（自動でやり直します）"; }
+  finally { fetching = false; }
+}
+function hhmmss(ms) { const d = new Date(ms); return [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, "0")).join(":"); }
+function contestants() { return (RM.data && RM.data.contestants) || []; }
+function findC(order) { return contestants().find((c) => String(c.order) === String(order)) || null; }
+
+function renderAll() {
+  $("dSheet").className = "dot ok"; $("tSheet").textContent = hhmmss(RM.dataAt) + " 更新";
+  const list = contestants();
+  if (RM.sel === null || !findC(RM.sel)) {
+    const next = list.find((c) => !RM.shown.has(String(c.order))) || list[0];
+    RM.sel = next ? String(next.order) : null;
+  }
+  $("list").innerHTML = list.length ? list.map((c) => {
+    const shown = RM.shown.has(String(c.order));
+    const badge = shown ? `<span class="badge b-shown">演出済み</span>` : c.isComplete ? `<span class="badge b-done">入力完了</span>` : `<span class="badge b-wait">未入力(${c.missingCount}名)</span>`;
+    const sc = (c.scores || []).map((s, i) => `${esc(c.judgeNames[i] || "審査員" + (i + 1))}:${s === null ? "-" : esc(s)}`).join(" ｜ ");
+    return `<div class="item${String(c.order) === RM.sel ? " sel" : ""}" data-o="${esc(c.order)}"><div><div class="n">${esc(c.order)}. ${esc(c.name)}</div><div class="s">${sc}　合計 ${esc(c.total)}</div></div>${badge}</div>`;
+  }).join("") : `<div class="item muted">点数表に出場者がいません</div>`;
+  $("list").querySelectorAll(".item[data-o]").forEach((el) => { el.onclick = () => { RM.sel = el.dataset.o; renderAll(); $("selCard").scrollIntoView({ behavior: "smooth", block: "start" }); }; });
+  renderTop5();
+  renderSel();
+}
+function renderSel() {
+  const c = RM.sel !== null ? findC(RM.sel) : null;
+  $("selCard").classList.toggle("hide", !c);
+  if (!c) return;
+  $("selName").textContent = `${c.order}. ${c.name}`;
+  $("selChips").innerHTML = (c.scores || []).map((s, i) => `<div class="chip${s === null ? "" : " done"}">${esc(c.judgeNames[i] || "審査員" + (i + 1))}<b>${s === null ? "未" : esc(s)}</b></div>`).join("");
+  const missing = (c.scores || []).map((s, i) => s === null ? (c.judgeNames[i] || "審査員" + (i + 1)) : null).filter(Boolean);
+  const say = $("selSay");
+  if (missing.length === 0) { say.className = "say ok"; say.textContent = `5人そろいました。合計 ${c.total}点`; }
+  else { say.className = "say wait"; say.textContent = `あと${missing.length}人（${missing.join("・")}）`; }
+  const can = stageOpen() && RM.stage.screen !== "setup";
+  $("btnPrepare").disabled = !can || RM.busy;
+  $("btnStart").disabled = !can || RM.busy || missing.length > 0;
+  $("btnStart").textContent = RM.busy ? "準備しています…" : missing.length > 0 ? "そろうまで押せません" : "▶ 演出スタート";
+}
+function stagePayload(c) { return { order: c.order, name: c.name, total: c.total, scores: c.scores, judgeNames: c.judgeNames }; }
+function sendPrepare() {
+  const c = findC(RM.sel); if (!c) return;
+  send({ t: "prepare", c: stagePayload(c) });
+}
+async function sendStart() {
+  if (RM.busy) return;
+  RM.busy = true; renderSel();
+  try {
+    // 押した時点の最新の点数で始める（読めなければ手元の値）
+    try { await fetchState(5000); renderAll(); } catch (e) {}
+    const c = findC(RM.sel);
+    if (!c) return;
+    if (!c.isComplete) { uiAlert("まだ点数がそろっていません。"); return; }
+    const ok = send({ t: "start", c: stagePayload(c), cues: (RM.data && RM.data.cues) || {}, ranking: (RM.data && RM.data.ranking) || [] });
+    if (ok) { RM.shown.add(String(c.order)); localStorage.setItem(ID_PREFIX + "shown", JSON.stringify([...RM.shown])); RM.sel = null; } // 次は、まだ演出していない人を自動で選ぶ
+  } finally { RM.busy = false; renderAll(); }
+}
+async function clearShown() {
+  if (!(await uiConfirm("「演出済み」の印をすべて消しますか？（点数は消えません）"))) return;
+  RM.shown.clear(); localStorage.removeItem(ID_PREFIX + "shown"); RM.sel = null; renderAll();
+}
+function sendStandby() { send({ t: "standby" }); }
+
+function renderTop5() {
+  const ranks = (RM.data && RM.data.ranking) || [];
+  let currentRank = 1, currentScore = ranks.length > 0 ? ranks[0].total : -1, tieCount = 0;
+  const rows = [];
+  for (let i = 0; i < ranks.length; i++) {
+    if (ranks[i].total < currentScore) { currentRank += tieCount; currentScore = ranks[i].total; tieCount = 1; } else { tieCount++; }
+    if (currentRank > 5) continue;
+    const ex = rows.find((r) => r.rank === currentRank);
+    if (ex) ex.name += " / " + ranks[i].name; else rows.push({ rank: currentRank, name: ranks[i].name, total: ranks[i].total });
+  }
+  const medals = { 1: "🥇", 2: "🥈", 3: "🥉" };
+  $("top5").innerHTML = rows.length ? rows.map((r) => `<div class="rk"><div>${medals[r.rank] || r.rank + "位"} <b>${esc(r.name)}</b></div><div class="t">${esc(r.total)}</div></div>`).join("") : `<p class="muted">まだ採点結果がありません</p>`;
+}
+function copyJudgeUrls() {
+  const c = contestants()[0];
+  const names = (c && c.judgeNames) || ["審査員1", "審査員2", "審査員3", "審査員4", "審査員5"];
+  let text = "【採点画面URL】\n";
+  for (let i = 1; i <= 5; i++) text += `■ ${names[i - 1] || "審査員" + i}\n${JUDGE_BASE}?view=judge&id=judge${i}\n\n`;
+  navigator.clipboard.writeText(text.trim()).then(() => uiToast("コピーしました")).catch(() => uiAlert("コピーできませんでした。もう一度お試しください。"));
+}
+
+// ================= 起動 =================
+(function boot() {
+  const role = params.get("role");
+  if (role === "stage") stageInit();
+  else if (role === "remote" || params.get("room")) remoteInit();
+  else $("home").classList.remove("hide");
+})();
+</script>
+</body>
+</html>
