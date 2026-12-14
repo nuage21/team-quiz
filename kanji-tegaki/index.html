@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="漢字手書きクイズ">
+<title>漢字手書きクイズ</title>
+<style>
+  :root { --ink: #1d2733; --accent: #1d2733; --ok: #27ae60; --ng: #e5484d; --text: #fff; --muted: #c9d4f0; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; color: var(--text); background: #0b1626;
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    touch-action: manipulation; overflow: hidden;
+  }
+  #scene { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; }
+  .screen { display: none; position: fixed; inset: 0; padding: 3vh 5vw; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vh; -webkit-user-select: none; user-select: none; z-index: 1; }
+  .screen.active { display: flex; }
+  h1 { font-size: 9vmin; margin: 0; text-align: center; font-weight: 900; }
+  h2 { font-size: 5vmin; margin: 0; text-align: center; font-weight: 900; }
+  .sub { color: var(--muted); font-size: 2.6vmin; margin: 0; text-align: center; line-height: 1.6; }
+  button {
+    font: inherit; font-weight: bold; color: #2a1d00; background: linear-gradient(#ffe27a, #ffc21a);
+    border: none; border-radius: 2vmin; padding: 2vmin 5vmin; font-size: 4vmin; box-shadow: 0 .8vmin 0 #9b7417; cursor: pointer;
+  }
+  button:active { transform: translateY(.6vmin); box-shadow: 0 .2vmin 0 #9b7417; }
+  button.ghost { background: #fff; color: var(--ink); border: .4vmin solid #9aa5b1; box-shadow: none; font-size: 2.8vmin; padding: 1.4vmin 3vmin; }
+  button.ok { background: var(--ok); box-shadow: 0 .8vmin 0 #1b7a4f; color: #fff; }
+  button:disabled { opacity: .35; }
+  .msg { font-size: 3.6vmin; font-weight: bold; min-height: 4.5vmin; text-align: center; }
+  input[type=text] { font: inherit; border-radius: 2vmin; border: .5vmin solid var(--ink); text-align: center; background: #fff; color: #1d2733; -webkit-user-select: text; user-select: text; }
+  .buzz { color: #ff7a7a; font-weight: 900; }
+
+  /* 会場の画面：ロビー */
+  #host-lobby, #host-result { background: radial-gradient(ellipse 70% 70% at 50% 50%, rgba(6,12,36,.85), rgba(6,12,36,.5) 70%, transparent); }
+  .lobby { display: flex; gap: 5vmin; align-items: center; justify-content: center; width: 100%; }
+  .qr { background: #fff; padding: 2vmin; border-radius: 2vmin; line-height: 0; }
+  .qr img { width: 34vmin; height: 34vmin; image-rendering: pixelated; }
+  .roominfo { display: flex; flex-direction: column; gap: 1.5vmin; }
+  .roomcode { font-size: 12vmin; font-weight: 900; letter-spacing: .15em; line-height: 1; color: #ffe066; }
+  .url { font-size: 2.2vmin; color: var(--muted); word-break: break-all; max-width: 50vw; -webkit-user-select: text; user-select: text; }
+  .seats { display: flex; gap: 2vmin; justify-content: center; }
+  .seat { width: 17vmin; background: rgba(255,255,255,.95); color: var(--ink); border-radius: 2vmin; padding: 1.5vmin; text-align: center; }
+  .seat .n { font-size: 5vmin; font-weight: 900; }
+  .seat .who { font-size: 2.6vmin; min-height: 3.4vmin; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seat.on { outline: .5vmin solid var(--ok); }
+  .seat.off .who { color: #5b6b7c; }
+
+  /* 会場の画面：出題 */
+  #host-game { justify-content: flex-start; padding: 2vh 3vw; }
+  .topbar { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 3vmin; font-weight: bold; color: var(--muted); }
+  .topbar > span { background: rgba(6,12,36,.78); padding: .6vmin 2.2vmin; border-radius: 99px; }
+  .topbar b { color: #ffe066; }
+  #stageLbl { color: #fff; font-family: "Dela Gothic One", sans-serif; font-weight: 400; letter-spacing: .06em; }
+  .lives { display: flex; gap: 1.2vmin; justify-content: center; }
+  .life { min-width: 13vmin; max-width: 17vmin; background: rgba(6,12,36,.82); border-radius: 1.4vmin; padding: .5vmin 1vmin; text-align: center; border-bottom: .7vmin solid var(--c); }
+  .life b { display: block; font-size: 3.4vmin; line-height: 1.1; color: var(--c); }
+  .life span { display: block; font-size: 1.9vmin; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .life.out { opacity: .4; border-bottom-color: #555; }
+  .life.out b { color: #ff5a5a; }
+  .life.now { background: #fff; color: var(--ink); box-shadow: 0 0 2.4vmin var(--c), 0 0 0 .4vmin var(--c); transform: scale(1.08); }
+  .life.mine { outline: .5vmin solid #ffe27a; }
+  .bottom { position: absolute; left: 0; right: 0; bottom: 3vh; display: flex; justify-content: center; align-items: center; gap: 3vmin; z-index: 3; }
+  .nowbox { font-size: 3.6vmin; font-weight: 900; background: rgba(6,12,36,.85); padding: 1vmin 3.4vmin; border-radius: 99px; }
+  .nowbox:empty { display: none; }
+  .timebox { background: #070d26; border-radius: 1.6vmin; padding: .6vmin 2.4vmin; text-align: center; box-shadow: inset 0 0 0 .35vmin #4a5f9f, 0 0 0 .6vmin #c9d1e0; }
+  .timebox .lbl { font-size: 2vmin; color: #9fb3e6; font-weight: bold; }
+  .timebox .big { font-size: 8vmin; font-weight: 900; line-height: 1; color: #ffe066; font-variant-numeric: tabular-nums; text-shadow: 0 0 1.8vmin rgba(255,220,80,.8); }
+  #host-game.hurry .timebox .big { color: #ff5050; animation: blink .5s infinite; }
+  #host-game.hurry::after { content: ""; position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 9vmin 2vmin rgba(229,72,77,.85); animation: blink .5s infinite; }
+  #msg { position: absolute; left: 0; right: 0; bottom: calc(3vh + 13vmin); z-index: 3; font-size: 4.4vmin; }
+  #msg span { background: rgba(6,12,36,.85); padding: .6vmin 2.6vmin; border-radius: 99px; }
+
+  /* 飛んでくる漢字（位置と大きさは残り時間に合わせて JS が動かす） */
+  .kanji { position: absolute; left: 0; top: 0; z-index: 2; display: none; pointer-events: none; will-change: transform; }
+  .kanji.on { display: block; }
+  .kanji.on .kt { animation: kin .35s cubic-bezier(.2,1.5,.4,1) var(--kd, 0s) backwards; }
+  @keyframes kin { from { opacity: 0; transform: scale(.15); filter: brightness(3); } to { opacity: 1; transform: none; filter: none; } }
+  /* 飛んでくる読みの札（和紙に墨の字。書く所の読みは赤いカタカナ） */
+  .kanji .kt {
+    display: block; position: relative; white-space: nowrap; padding: .22em .5em; border-radius: .08em;
+    font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif; font-weight: 900;
+    font-size: calc(var(--fs, 10) * 1vmin); line-height: 1.15; color: #1b1210;
+    background: radial-gradient(ellipse at 50% 40%, #fbf4e2, #eadcbc 70%, #d9c497);
+    box-shadow: 0 0 0 .05em #2a1810, 0 0 0 .1em #c9a45c, 0 0 .5em rgba(255,60,40,.55), 0 .15em .4em rgba(0,0,0,.6);
+  }
+  .kanji .kt em, .pread em { font-style: normal; color: #c2121c; font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; letter-spacing: .02em; }
+  /* 書いている字（大画面とみんなのスマホに映す）。1マス1文字 */
+  #inkPanel { position: absolute; left: 50%; bottom: calc(3vh + 13vmin); translate: -50% 0; z-index: 3; display: none; gap: 1.4vmin; padding: 1.2vmin; border-radius: 1.6vmin; background: rgba(10,6,8,.72); box-shadow: 0 0 0 .3vmin rgba(201,164,92,.7); }
+  #inkPanel.on { display: flex; }
+  #inkPanel canvas { width: 17vmin; height: 17vmin; border-radius: 1vmin; background: #f7efdc; }
+  #inkPanel .lbl { position: absolute; left: 50%; bottom: 100%; translate: -50% -.8vmin; white-space: nowrap; font-size: 2.4vmin; font-weight: 900; color: #ffe7a6; background: rgba(10,6,8,.72); padding: .3vmin 2vmin; border-radius: 99px; }
+  body.mini-scene:has(#p-play.active) #inkPanel { bottom: calc(var(--u) * 2); }
+  body.mini-scene:has(#p-play.active) #inkPanel canvas { width: calc(var(--u) * 17); height: calc(var(--u) * 17); }
+  body.mini-scene:has(#p-play.active) #inkPanel .lbl { font-size: calc(var(--u) * 3); }
+  body.writer #inkPanel { display: none !important; }
+  /* 答える人の書く欄 */
+  .pad { display: flex; gap: calc(var(--u) * 2); justify-content: center; width: 100%; }
+  .pad canvas { background: #fbf4e2; border-radius: calc(var(--u) * 2); touch-action: none; box-shadow: inset 0 0 0 calc(var(--u) * .6) #c9a45c; }
+  .padbtns { display: flex; gap: calc(var(--u) * 2); width: 100%; }
+  .padbtns button { flex: none; font-size: calc(var(--u) * 4.4) !important; padding: calc(var(--u) * 2.6) calc(var(--u) * 3.4) !important; }
+  .padbtns button.main { flex: 1; }
+  .pread { font-size: calc(var(--u) * 7); font-weight: 900; color: #fff; text-align: center; line-height: 1.25; font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif; }
+  .pread em { color: #ff6a6a; }
+  /* 字体によって略した形で出る字（鰯の「弱」の点が減る）は、点まで入った形に切り替える。12/07「イワシの弱がちゃんと出ない」 */
+  .v78 { font-variant-east-asian: jis78; }
+  .kanji .rd { display: none; position: absolute; left: 50%; bottom: 100%; translate: -50% 0; margin-bottom: .4em; white-space: nowrap;
+    font-size: calc(var(--fs, 14) * .5vmin); font-weight: 900; color: #fff; background: #27ae60; padding: .1em .6em; border-radius: 99px; box-shadow: 0 .1em 0 #1b7a4f; }
+  .kanji.solved .rd { display: block; animation: popbig .4s; }
+  .kanji.solved .kt { animation: hitflash .5s; }
+  .kanji.gone .kt, .kanji.gone .rd { animation: gone .5s forwards; }
+  .kanji .kt.shake { animation: kshake .4s; }
+  .kanji.slam .kt { animation: slam .55s cubic-bezier(.5,0,.9,.4) forwards; }
+  .kanji.emerge .kt { animation: emerge 1.8s ease-out var(--kd, 0s) backwards; }
+  .kanji.emerge .kt::before { content: ""; position: absolute; inset: -60%; z-index: -1; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.95), rgba(255,220,120,.5) 35%, rgba(255,120,60,0) 70%); animation: halo 2.2s ease-out var(--kd, 0s) backwards; }
+
+  /* 結果 */
+  .score { font-size: 12vmin; font-weight: 900; font-family: "Dela Gothic One", sans-serif; }
+  .history { font-size: 2.8vmin; color: var(--muted); max-height: 46vh; overflow-y: auto; text-align: left; line-height: 1.7; columns: 2; column-gap: 6vmin; }
+  .history b { color: #fff; font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", serif; }
+
+  /* スマホ（回答者） */
+  .p-screen { padding: 4vh calc(var(--u) * 8); gap: 2.2vh; background: rgba(6,12,36,.6); }
+  .p-screen h1 { font-size: calc(var(--u) * 10); }
+  .p-screen .sub, .p-screen .msg { font-size: calc(var(--u) * 4.5); }
+  .p-screen button { font-size: calc(var(--u) * 6); padding: calc(var(--u) * 3) calc(var(--u) * 8); border-radius: calc(var(--u) * 3); }
+  .p-screen input[type=text] { font-size: calc(var(--u) * 6); padding: calc(var(--u) * 2.5); width: calc(var(--u) * 80); }
+  .pseats { display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--u) * 2.5); width: 100%; }
+  .pseats button { padding: calc(var(--u) * 4) 0; font-size: calc(var(--u) * 8); }
+  .pseats small { display: block; font-size: calc(var(--u) * 3); font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .myseat { font-size: calc(var(--u) * 5); color: var(--muted); text-align: center; font-weight: bold; }
+  .myseat b { font-size: calc(var(--u) * 10); -webkit-text-stroke: calc(var(--u) * .25) #fff; }
+  .pclue { background: #fff; color: #1d1a14; border-radius: calc(var(--u) * 3); padding: calc(var(--u) * 2) calc(var(--u) * 4); font-size: calc(var(--u) * 12); font-weight: 900; text-align: center; line-height: 1.2; font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", serif; }
+  .pcount { font-size: calc(var(--u) * 12); font-weight: 900; font-variant-numeric: tabular-nums; }
+  .pcount.hurry { color: var(--ng); }
+  #pText { font-size: calc(var(--u) * 8) !important; }
+  .presult { font-size: calc(var(--u) * 11); font-weight: 900; text-align: center; font-family: "Dela Gothic One", sans-serif; }
+  .myturn { font-size: calc(var(--u) * 8); font-weight: 900; animation: pulse 1s infinite; }
+
+  /* 重ね表示（2026-12-07 作り直し：斜めの帯をやめ、映画の黒帯・細い文字・赤い警告灯で見せる） */
+  #overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 10; pointer-events: none; text-align: center; }
+  #overlay.show { display: flex; }
+  #overlay .big { font-size: 12vmin; font-weight: 900; letter-spacing: .14em; color: #fff; text-shadow: 0 0 3vmin rgba(120,210,255,.55); animation: trackin .7s ease-out both; padding: 0 0 0 .14em; }
+  #overlay .small { font-size: 3vmin; font-weight: 700; letter-spacing: .35em; color: #9fd8ff; margin: 2vmin 0; animation: fadein .6s ease-out .15s both; }
+  #overlay .small:empty { display: none; }
+  #overlay.count .big { font-size: 30vmin; letter-spacing: 0; padding: 0; text-shadow: 0 0 5vmin rgba(120,210,255,.9); animation: countin .9s ease-out both; }
+  #overlay:is(.stage, .clear) { flex-direction: column-reverse; }
+  #overlay:is(.stage, .clear)::before, #overlay:is(.stage, .clear)::after { content: ""; position: absolute; left: 0; right: 0; height: 14vh; background: #000; }
+  #overlay:is(.stage, .clear)::before { top: 0; animation: lbtop .45s ease-out both; }
+  #overlay:is(.stage, .clear)::after { bottom: 0; animation: lbbot .45s ease-out both; }
+  #overlay.stage .big { padding: 1.4vmin 8vmin 1.4vmin calc(8vmin + .14em); background: linear-gradient(90deg, transparent, rgba(0,0,0,.6) 20%, rgba(0,0,0,.6) 80%, transparent);
+    border-image: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent) 1; border-top: .25vmin solid; border-bottom: .25vmin solid; }
+  #overlay.warn { background: rgba(70,0,8,.35); }
+  #overlay.warn .big { color: #ff3b4a; letter-spacing: .4em; padding-left: .4em; text-shadow: 0 0 3vmin rgba(255,0,30,.9); animation: trackin .6s ease-out both, warnblink .5s steps(1) .6s infinite; }
+  #overlay.warn .small { color: #ffb3b8; }
+  #overlay.warn::before, #overlay.warn::after { content: ""; position: absolute; left: 0; right: 0; height: 2.2vmin; background: repeating-linear-gradient(135deg, rgba(255,40,60,.9) 0 1.6vmin, transparent 1.6vmin 3.2vmin); background-size: 200% 100%; animation: stripes 1s linear infinite; }
+  #overlay.warn::before { top: calc(50% - 16vmin); }
+  #overlay.warn::after { top: calc(50% + 14vmin); }
+  #overlay.boom { background: radial-gradient(ellipse at center, rgba(255,0,30,0) 30%, rgba(190,0,25,.6) 100%); }
+  #overlay.boom .big { font-size: 14vmin; color: #ff4d5e; letter-spacing: .3em; padding-left: .3em; text-shadow: 0 0 3vmin rgba(255,0,40,.9), 0 .5vmin 0 rgba(0,0,0,.5); animation: hitin .4s cubic-bezier(.2,1.3,.4,1) both; }
+  #overlay.boom .small { color: #fff; letter-spacing: .08em; font-size: 3.6vmin; background: rgba(0,0,0,.65); padding: 1vmin 3vmin; border-left: .7vmin solid #ff4d5e; margin-top: 3vmin; }
+  #overlay.clear .big { font-size: 18vmin; color: transparent; background: linear-gradient(180deg, #fff6d6, #ffd36b 50%, #c98b1c); -webkit-background-clip: text; background-clip: text; text-shadow: none; filter: drop-shadow(0 0 2.4vmin rgba(255,200,80,.6)); }
+  #overlay.clear .small { color: #ffe7a6; }
+  #vfx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9; pointer-events: none; }
+  /* 正解の演出：漢字の位置に金色の「正解！」をはんこのように打つ。後ろで光の筋が回り、輪が広がる */
+  #okfx { position: fixed; left: 50%; top: 50%; z-index: 9; pointer-events: none; display: none; width: 0; height: 0; }
+  #okfx.on { display: block; }
+  #okfx .rays, #okfx .ring, #okfx .ring2 { position: absolute; left: 50%; top: 50%; border-radius: 50%; translate: -50% -50%; }
+  #okfx .rays { width: 90vmin; height: 90vmin; background: repeating-conic-gradient(rgba(255,214,90,.55) 0 5deg, rgba(255,214,90,0) 5deg 15deg);
+    -webkit-mask: radial-gradient(circle, #000 8%, rgba(0,0,0,.6) 30%, transparent 62%); mask: radial-gradient(circle, #000 8%, rgba(0,0,0,.6) 30%, transparent 62%); animation: okrays 1.9s ease-out both; }
+  #okfx .ring { width: 30vmin; height: 30vmin; border: 1.2vmin solid rgba(255,230,140,.95); box-shadow: 0 0 4vmin rgba(255,200,60,.9), inset 0 0 3vmin rgba(255,200,60,.7); animation: okring .8s ease-out both; }
+  #okfx .ring2 { width: 30vmin; height: 30vmin; border: .5vmin solid rgba(255,255,255,.9); animation: okring .9s ease-out .12s both; }
+  #okfx .ok { position: absolute; left: 50%; top: 50%; translate: -50% -50%; white-space: nowrap; font-family: "Dela Gothic One", sans-serif; font-size: 15vmin; line-height: 1; padding: 0 .1em;
+    color: transparent; background: linear-gradient(180deg, #fffbe6 0%, #ffe066 40%, #f5a300 70%, #fff1b0 100%); -webkit-background-clip: text; background-clip: text;
+    -webkit-text-stroke: .35vmin #7a3d00; filter: drop-shadow(0 0 2vmin rgba(255,190,40,.95)) drop-shadow(0 .8vmin 0 rgba(60,25,0,.85)); animation: okstamp 1.9s cubic-bezier(.2,1.5,.4,1) both; }
+  #okfx .who { position: absolute; left: 50%; top: calc(50% + 10.5vmin); translate: -50% 0; white-space: nowrap; font-size: 3.8vmin; font-weight: 900; color: #fff; background: rgba(0,0,0,.6);
+    padding: .6vmin 3vmin; border-radius: 99px; border: .3vmin solid rgba(255,214,90,.9); animation: okwho 1.9s ease-out both; }
+  #okfx .who:empty { display: none; }
+  body.mini-scene:has(#p-play.active) #okfx .ok { font-size: calc(var(--u) * 17); }
+  body.mini-scene:has(#p-play.active) #okfx .who { font-size: calc(var(--u) * 4.2); top: calc(50% + calc(var(--u) * 11)); }
+  @keyframes okstamp { 0% { opacity: 0; transform: scale(3.2) rotate(-8deg); } 14% { opacity: 1; transform: scale(.92) rotate(-4deg); } 22% { transform: scale(1.06) rotate(-4deg); } 30%, 80% { opacity: 1; transform: scale(1) rotate(-4deg); } 100% { opacity: 0; transform: scale(1.12) rotate(-4deg); } }
+  @keyframes okrays { 0% { opacity: 0; transform: scale(.3) rotate(0); } 15% { opacity: 1; } 75% { opacity: .85; } 100% { opacity: 0; transform: scale(1.15) rotate(50deg); } }
+  @keyframes okring { 0% { opacity: 1; transform: scale(.2); } 100% { opacity: 0; transform: scale(3.4); } }
+  @keyframes okwho { 0%, 18% { opacity: 0; transform: translateY(2vmin); } 30%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+  body.okglow::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 8; box-shadow: inset 0 0 12vmin 3vmin rgba(255,200,60,.75); animation: redfade 1.4s forwards; }
+  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 12; }
+  #flash.on { animation: flash .6s ease-out; }
+  #dark { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 5; transition: opacity 1.2s; }
+  body.dark #dark { opacity: .88; transition: opacity .4s; }
+  body.alarm::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 6; box-shadow: inset 0 0 14vmin 4vmin rgba(255,0,30,.9); animation: blink .6s infinite; }
+  body.hitred::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 8; background: radial-gradient(ellipse at center, rgba(255,0,30,0) 35%, rgba(220,0,30,.55) 100%); animation: redfade 1.6s forwards; }
+  body.quake .screen { animation: quake .6s; }
+
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  @keyframes popbig { 0% { transform: scale(.2); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+  @keyframes sweep { 0% { transform: translateX(-120vw) skewX(-20deg); } 70% { transform: translateX(3vw) skewX(-8deg); } 100% { transform: translateX(0) skewX(0); } }
+  @keyframes warnblink { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
+  @keyframes trackin { 0% { opacity: 0; letter-spacing: .6em; filter: blur(1vmin); } 100% { opacity: 1; } }
+  @keyframes fadein { from { opacity: 0; transform: translateY(1.5vmin); } }
+  @keyframes countin { 0% { opacity: 0; transform: scale(1.8); } 25% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(.9); } }
+  @keyframes lbtop { from { transform: translateY(-100%); } }
+  @keyframes lbbot { from { transform: translateY(100%); } }
+  @keyframes stripes { to { background-position: 3.2vmin 0; } }
+  @keyframes hitin { 0% { opacity: 0; transform: scale(1.6); } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+  @keyframes flash { 0% { opacity: .9; } 100% { opacity: 0; } }
+  @keyframes band { to { transform: rotate(-5deg) scaleX(1); } }
+  @keyframes redfade { 0% { opacity: 1; } 60% { opacity: .8; } 100% { opacity: 0; } }
+  @keyframes quake { 0%,100% { transform: translate(0,0); } 15% { transform: translate(-3vmin,2vmin); } 30% { transform: translate(3vmin,-2vmin); } 45% { transform: translate(-2vmin,-3vmin); } 60% { transform: translate(2vmin,3vmin); } 80% { transform: translate(-1vmin,1vmin); } }
+  @keyframes kshake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-.25em); } 40% { transform: translateX(.25em); } 60% { transform: translateX(-.15em); } 80% { transform: translateX(.15em); } }
+  @keyframes slam { 0% { transform: scale(1); opacity: 1; } 70% { transform: scale(3.2); opacity: 1; } 100% { transform: scale(4); opacity: 0; } }
+  @keyframes hitflash { 0% { filter: brightness(1); } 30% { filter: brightness(3); } 100% { filter: brightness(1); } }
+  @keyframes gone { to { transform: scale(1.6); opacity: 0; filter: brightness(3) blur(.1em); } }
+  @keyframes emerge { 0% { opacity: 0; transform: scale(.2); filter: brightness(8) blur(.3em); } 50% { opacity: 1; filter: brightness(3) blur(.08em); } 100% { transform: scale(1); filter: brightness(1) blur(0); } }
+  @keyframes halo { 0% { opacity: 1; transform: scale(.3); } 60% { opacity: .9; } 100% { opacity: 0; transform: scale(1.6); } }
+
+  /* ===== 答える人のスマホ：会場と同じ場面を上に出し、下に入力欄を重ねる ===== */
+  body.mini-scene:has(#p-play.active) #scene { height: calc(100% - var(--pb, 40vh) - calc(var(--u) * 4)); }
+  body.mini-scene:has(#p-play.active) #host-game { display: flex; z-index: 0; padding: calc(var(--u) * 12) calc(var(--u) * 2) 0; gap: calc(var(--u) * 1.6); }
+  body.mini-scene:has(#p-play.active) #host-game :is(.bottom, #msg) { display: none; }
+  body.mini-scene:has(#p-play.active) #host-game .topbar { display: none; }
+  body.mini-scene:has(#p-play.active) #host-game .lives { gap: calc(var(--u) * 1); }
+  body.mini-scene:has(#p-play.active) #host-game .life { min-width: 0; width: calc(var(--u) * 18); padding: calc(var(--u) * .5) calc(var(--u) * 1); border-radius: calc(var(--u) * 2); border-bottom-width: calc(var(--u) * 1); }
+  body.mini-scene:has(#p-play.active) #host-game .life b { font-size: calc(var(--u) * 4.6); }
+  body.mini-scene:has(#p-play.active) #host-game .life span { font-size: calc(var(--u) * 2.8); }
+  body.mini-scene:has(#p-play.active) .kanji .kt { font-size: calc(var(--fs, 14) * calc(var(--u) * 1)); }
+  body.mini-scene:has(#p-play.active) .kanji .rd { font-size: calc(var(--fs, 14) * calc(var(--u) * .5)); }
+  body.mini-scene:has(#p-play.active) #overlay.show { display: flex !important; }
+  body.mini-scene #p-play { z-index: 1; background: transparent; justify-content: flex-end !important; padding: 0 calc(var(--u) * 4) calc(calc(var(--u) * 4) + env(safe-area-inset-bottom)) !important; gap: calc(var(--u) * 2); }
+  body.mini-scene #p-play .pclue { display: none; }
+  body.mini-scene .myseat { position: fixed; top: calc(var(--u) * 2.4); left: calc(var(--u) * 3); font-size: calc(var(--u) * 3.6); color: #fff; background: rgba(6,12,36,.8); border-radius: 99px; padding: calc(var(--u) * .8) calc(var(--u) * 3.4); z-index: 2; }
+  body.mini-scene .myseat b { font-size: calc(var(--u) * 5); -webkit-text-stroke: calc(var(--u) * .2) #fff; }
+  body.mini-scene #pBody { background: rgba(6,12,36,.88); color: #fff; border-radius: calc(var(--u) * 5); padding: calc(var(--u) * 4); gap: calc(var(--u) * 2.6) !important; box-shadow: 0 -1vw calc(var(--u) * 5) rgba(0,0,0,.45), inset 0 0 0 calc(var(--u) * .5) rgba(255,213,74,.5); }
+  body.mini-scene #pBody :is(.msg, .sub) { color: #fff; font-size: calc(var(--u) * 4.4); }
+  body.mini-scene #pBody .pcount { font-size: calc(var(--u) * 9); color: #ffe066; line-height: 1; }
+  body.mini-scene #pBody .pcount.hurry { color: #ff5050; }
+  body.mini-scene #pBody .myturn { font-size: calc(var(--u) * 6.4); color: #ffe066; }
+  body.mini-scene #pBody .presult { font-size: calc(var(--u) * 10); }
+  /* 横長の画面（パソコン・横向きの iPad）でも、答える人の画面はスマホと同じ形のまま真ん中に収める（2026/12/07）。
+     答える人の画面の大きさの単位は --u。スマホの縦向きでは 1vw と同じで、横長では画面の高さから決める */
+  :root { --u: 1vw; }
+  @supports (height: 1lvh) { :root { --u: min(1vw, .56lvh); } }
+  .p-screen > * { max-width: calc(var(--u) * 92); }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="dark"></div>
+
+<!-- ===== 会場の画面：ロビー（映すだけ） ===== -->
+<section id="host-lobby" class="screen">
+  <h2>📖 漢字手書きクイズ　回答者を待っています</h2>
+  <div class="lobby">
+    <div class="qr" id="qr"></div>
+    <div class="roominfo">
+      <div class="sub" style="text-align:left">スマホのカメラでQRコードを読むか、<br>部屋番号を入れて参加してください</div>
+      <div class="roomcode" id="roomCode">----</div>
+      <div class="url" id="roomUrl"></div>
+      <div class="msg" id="lobbyMsg" style="text-align:left"></div>
+    </div>
+  </div>
+  <div class="seats" id="lobbySeats"></div>
+  <div class="sub">部屋を作った人のスマホで「スタート」を押すと始まります</div>
+</section>
+
+<!-- ===== 会場の画面：出題（映すだけ） ===== -->
+<section id="host-game" class="screen">
+  <div class="topbar"><span id="stageLbl">ステージ1</span><span>第 <b id="qNo">1</b> 問 / <b>10</b></span><span>部屋 <b id="roomSmall"></b></span></div>
+  <div class="lives" id="lives"></div>
+  <div class="kanji" id="kanji"></div>
+  <div id="inkPanel"></div>
+  <div class="msg" id="msg"></div>
+  <div class="bottom"><div class="nowbox" id="nowBox"></div><div class="timebox"><div class="lbl">のこり時間</div><div class="big" id="count">25</div></div></div>
+</section>
+
+<!-- ===== 会場の画面：結果 ===== -->
+<section id="host-result" class="screen">
+  <h1 id="resultTitle">結果</h1>
+  <div class="score" id="finalScore"></div>
+  <div class="history" id="history"></div>
+</section>
+
+<!-- ===== スマホ：席えらび ===== -->
+<section id="p-join" class="screen p-screen">
+  <h1>📖 漢字手書きクイズ</h1>
+  <div class="msg" id="pJoinMsg">部屋につないでいます…</div>
+  <input type="text" id="pName" maxlength="10" placeholder="なまえ（ニックネーム）">
+  <div class="sub"><span class="w">自分の番号を</span><span class="w">えらんでください</span><span class="w">（1番から順に答えます）</span></div>
+  <div class="pseats" id="pSeats"></div>
+</section>
+
+<!-- ===== スマホ：プレイ ===== -->
+<section id="p-play" class="screen p-screen">
+  <div class="myseat">あなたは <b id="pSeatNo"></b> 番　<span id="pNameShow"></span></div>
+  <div id="pBody" style="display:flex;flex-direction:column;align-items:center;gap:2.5vh;width:100%"></div>
+</section>
+
+<div id="okfx"><div class="rays"></div><div class="ring"></div><div class="ring2"></div><div class="ok">正解！</div><div class="who"></div></div>
+<div id="flash"></div>
+<div id="overlay"><div class="big" id="ovBig"></div><div class="small" id="ovSmall"></div></div>
+
+<script src="lib/peerjs.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="lib/room.js"></script>
+<script src="questions.js"></script>
+<script src="scene.js"></script>
+<script>
+const SEATS = 5;           // 回答者の数＝ミスできる回数（1人1回まで時間切れOK）
+const LIMIT = 25;          // 1回の制限時間（秒）。書くのは打つより時間がかかるので25秒（2026-12-14）
+const LANE = ["#2f80ed", "#27ae60", "#f2c94c", "#f2994a", "#eb5757"]; // 1〜5番の色
+const ID_PREFIX = "kanji-tegaki-v1-";
+// 10問の並び：ボス1（竹林）3問 → ボス2（古寺）3問 → ボス3（雲の上の城）3問 → ラスボス（墨の渦）1問。数字はボス（場面）の番号
+const PLAN = [1, 1, 1, 2, 2, 2, 3, 3, 3, 4];
+// 各問の難しさ（questions.js の d）。書くのは読むより難しいので、やさしい字から始める（2026-12-14 の初めの案）
+const LEVEL = [1, 1, 2, 2, 2, 3, 3, 3, 4, 5];
+const STAGES = { 1: { place: "竹林" }, 2: { place: "古寺" }, 3: { place: "雲の上の城" }, 4: { place: "墨の渦" } };
+// 読みの出し方：文があれば「□」をカタカナの読みにして赤く、なければひらがなの読みを赤く
+const kata = (s) => String(s).replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
+function clueHtml(q) { return q.c ? esc(q.c).replace("□", "<em>" + esc(kata(q.y)) + "</em>") : "<em>" + esc(q.y) + "</em>"; }
+const clueText = (q) => (q.c ? q.c.replace("□", kata(q.y)) : q.y);
+const answers = (q) => q.k.split("|");
+const boxCount = (q) => Array.from(answers(q)[0]).length;
+
+// 出た漢字を覚えて、全部出し切るまで同じ漢字を出さない（この端末のブラウザに記録する）
+const USED_KEY = ID_PREFIX + "used";
+function usedSet() { try { return new Set(JSON.parse(localStorage.getItem(USED_KEY) || "[]")); } catch (e) { return new Set(); } }
+function markUsed(k) { const u = usedSet(); u.add(k); localStorage.setItem(USED_KEY, JSON.stringify([...u])); }
+// レベルごとに、まだ出ていない漢字から選ぶ。あるレベルを出し切ったら、そのレベルの記録だけ消す
+function pickPlan(pool) {
+  let used = usedSet();
+  const out = [];
+  for (const L of LEVEL) {
+    const cand = () => shuffle(pool.filter((q) => q.d === L && !out.includes(q) && !used.has(q.k)));
+    let list = cand();
+    if (!list.length) {
+      const keep = [...used].filter((k) => !pool.some((q) => q.d === L && q.k === k));
+      localStorage.setItem(USED_KEY, JSON.stringify(keep)); used = new Set(keep); list = cand();
+    }
+    out.push(list[0]);
+  }
+  return out;
+}
+function renderPool() {
+  const u = usedSet();
+  const cnt = (L) => QUESTIONS.filter((q) => q.d === L && !u.has(q.k)).length;
+  const live = QUESTIONS.filter((q) => LEVEL.includes(q.d));
+  $("poolInfo").textContent = `まだ出ていない漢字：${live.filter((q) => !u.has(q.k)).length} / ${live.length} 問（やさしい ${cnt(1)}・ふつう ${cnt(2)}・難しい ${cnt(3)}・とても難しい ${cnt(4)}・準1級〜1級 ${cnt(5)}）`;
+}
+
+// =====================================================================
+// 共通の道具
+// =====================================================================
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+function show(id) { document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === id)); }
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// 判定用に表記をそろえる（全角半角・空白・カタカナ→ひらがな）
+function norm(s) {
+  return Array.from(String(s || "").normalize("NFKC").replace(/[\s・。、.,!！?？「」]/g, "").toLowerCase())
+    .map((c) => { const k = c.charCodeAt(0); return k >= 0x30a1 && k <= 0x30f6 ? String.fromCharCode(k - 0x60) : c; }).join("");
+}
+// のばし棒と長い音をそろえる（コーヒー・こうひい・こおひい → 同じ形に）
+const VOWEL = {};
+["あかさたなはまやらわがざだばぱぁゃゎ", "いきしちにひみりぎじぢびぴぃ", "うくすつぬふむゆるぐずづぶぷぅゅ", "えけせてねへめれげぜでべぺぇ", "おこそとのほもよろをごぞどぼぽぉょ"]
+  .forEach((row, v) => Array.from(row).forEach((c) => (VOWEL[c] = "あいうえお"[v])));
+function loose(k) {
+  k = k.replace(/ゔぁ/g, "ば").replace(/ゔぃ/g, "び").replace(/ゔぇ/g, "べ").replace(/ゔぉ/g, "ぼ").replace(/ゔ/g, "ぶ").replace(/ぢ/g, "じ").replace(/づ/g, "ず");
+  let out = "";
+  for (const c of k) {
+    const v = VOWEL[out.slice(-1)];
+    if (c === "ー" && v) out += v;
+    else if (c === "う" && v === "お") out += "お";
+    else if (c === "い" && v === "え") out += "え";
+    else out += c;
+  }
+  return out;
+}
+function key(s) { return loose(norm(s)); }
+// 答えの入力欄は ひらがなだけ。カタカナは ひらがなに、日本語入力を切って打ったローマ字も ひらがなに直す。
+// 漢字・英数字・記号・「。」は消す。漢字は正解にしない（12/08 Ryotaさん。漢字を入れれば読めなくても正解になる不正を防ぐ。音声入力にはこだわらない）。
+// 打ちかけのローマ字（k など）は、続きが来るまで残す
+const ROMA = (() => {
+  const t = { a: "あ", i: "い", u: "う", e: "え", o: "お", "-": "ー", nn: "ん", "n'": "ん", xn: "ん",
+    shi: "し", si: "し", chi: "ち", ti: "ち", tsu: "つ", tu: "つ", fu: "ふ", hu: "ふ", ji: "じ", zi: "じ", di: "ぢ", du: "づ",
+    sha: "しゃ", shu: "しゅ", sho: "しょ", she: "しぇ", cha: "ちゃ", chu: "ちゅ", cho: "ちょ", che: "ちぇ",
+    ja: "じゃ", ju: "じゅ", jo: "じょ", je: "じぇ", fa: "ふぁ", fi: "ふぃ", fe: "ふぇ", fo: "ふぉ",
+    wa: "わ", wo: "を", wi: "うぃ", we: "うぇ", ya: "や", yu: "ゆ", yo: "よ", ye: "いぇ", va: "ゔぁ", vi: "ゔぃ", vu: "ゔ", ve: "ゔぇ", vo: "ゔぉ",
+    xa: "ぁ", xi: "ぃ", xu: "ぅ", xe: "ぇ", xo: "ぉ", xya: "ゃ", xyu: "ゅ", xyo: "ょ", xtu: "っ", xtsu: "っ", xwa: "ゎ" };
+  const rows = { k: "かきくけこ", s: "さしすせそ", t: "たちつてと", n: "なにぬねの", h: "はひふへほ", m: "まみむめも", r: "らりるれろ",
+    g: "がぎぐげご", z: "ざじずぜぞ", d: "だぢづでど", b: "ばびぶべぼ", p: "ぱぴぷぺぽ", c: "かしくせこ", q: "くぁくぃくくぇくぉ" };
+  for (const [c, row] of Object.entries(rows)) {
+    if (c === "q") continue;
+    "aiueo".split("").forEach((v, i) => { if (!t[c + v]) t[c + v] = row[i]; });
+    if (c !== "c") ["a", "u", "o"].forEach((v, i) => { if (!t[c + "y" + v]) t[c + "y" + v] = row[1] + "ゃゅょ"[i]; });
+  }
+  for (const k of Object.keys(t)) if (k[0] === "x") t["l" + k.slice(1)] = t[k];
+  return t;
+})();
+function toHira(v) {
+  v = v.normalize("NFKC").toLowerCase().replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  let out = "", i = 0;
+  while (i < v.length) {
+    const c = v[i];
+    if (/[ぁ-ゖー]/.test(c)) { out += c; i++; continue; }
+    if (!/[a-z'-]/.test(c)) { i++; continue; }
+    const n2 = v[i + 1] || "";
+    if (/[bcdfghjkmpqrstvwxyz]/.test(c) && c === n2) { out += "っ"; i++; continue; } // kk → っk
+    if (c === "n" && n2 && !/[aiueoyn']/.test(n2)) { out += "ん"; i++; continue; } // n の次が子音 → ん
+    let hit = "";
+    for (let L = 4; L >= 1; L--) { const k = v.slice(i, i + L); if (k.length === L && ROMA[k]) { hit = k; break; } }
+    if (hit) { out += ROMA[hit]; i += hit.length; continue; }
+    // 打ちかけ（この先が来ればローマ字になる）は残す。なり得ない字は消す
+    const rest = v.slice(i);
+    if (/^[a-z']+$/.test(rest) && rest.length < 4 && Object.keys(ROMA).some((k) => k.startsWith(rest))) { out += rest; break; }
+    i++;
+  }
+  return out;
+}
+function hiraOnly(el) {
+  const fix = () => { const v = toHira(el.value); if (v !== el.value) el.value = v; };
+  el.addEventListener("input", (e) => { if (!e.isComposing) fix(); });
+  el.addEventListener("compositionend", () => setTimeout(fix, 0));
+}
+const readings = (q) => q.a.split("|");
+// 漢字を画面に出すとき用：FULL_FORM の字だけ、点まで入った形で出す
+const FULL_FORM = /[鰯]/g;
+const kj = (k) => esc(k).replace(FULL_FORM, '<span class="v78">$&</span>');
+
+// 同じ種類が続いても（3・2・1）アニメーションを最初からやり直す。12/07「3しか出ない」が2回あったので、
+// クラスの付け直しに頼らず、文字の部品そのものを毎回新しく作り直す（どのブラウザでも必ず最初から動く）
+function overlay(kind, big, small) {
+  const o = $("overlay");
+  for (const id of ["ovBig", "ovSmall"]) { const old = $(id), el = old.cloneNode(false); old.replaceWith(el); }
+  o.className = "show " + kind; $("ovBig").textContent = big; $("ovSmall").textContent = small || "";
+}
+// 正解の演出（漢字の位置に「正解！」）。画面の端も金色に光らせる
+function okFx(x, y, who) {
+  const o = $("okfx"); o.style.left = x + "px"; o.style.top = Math.min(y, innerHeight * 0.62) + "px";
+  o.querySelector(".who").textContent = who;
+  o.classList.remove("on"); void o.offsetWidth; o.classList.add("on");
+  document.body.classList.remove("okglow"); void document.body.offsetWidth; document.body.classList.add("okglow");
+  fx(1950, () => { o.classList.remove("on"); document.body.classList.remove("okglow"); });
+}
+function hideOverlay() { $("overlay").className = ""; }
+// ラスボスを倒したあとのお祝い：金色の光の筋が回り、花火が次々に開き、金の粉がきらめきながら舞い落ちる。
+// 12/07「紙吹雪がチャチい」で紙吹雪をやめて作り直した。キャンバスに "confetti" の印も付け、大画面以外では出さない
+function victory(ms = 4300) {
+  const cv = document.createElement("canvas"); cv.id = "vfx"; cv.className = "confetti";
+  const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, Hh = innerHeight, U = Math.min(W, Hh);
+  cv.width = W * dpr; cv.height = Hh * dpr; document.body.appendChild(cv);
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const pal = [["#fff3c4", "#ffc23d"], ["#ffffff", "#9fdcff"], ["#ffe1f0", "#ff6fae"], ["#fff8dc", "#ffd76a"], ["#e6fff4", "#5dffc0"]];
+  const sparks = [], shells = [], dust = [];
+  for (let i = 0; i < 140; i++) dust.push({ x: Math.random() * W, y: -Math.random() * Hh, v: U * (0.03 + Math.random() * 0.05), s: U * (0.002 + Math.random() * 0.004), ph: Math.random() * 6.3, sw: Math.random() * 6.3 });
+  let next = 0, t0 = performance.now(), last = t0, n = 0;
+  const star = (x, y, r, a) => { // 4本の光の筋（きらっ）
+    g.globalAlpha = a; g.fillStyle = "#fff";
+    g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r * 0.25, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r * 0.25, y); g.quadraticCurveTo(x, y, x, y - r); g.fill();
+    g.beginPath(); g.moveTo(x - r * 0.7, y); g.quadraticCurveTo(x, y, x, y + r * 0.18); g.quadraticCurveTo(x, y, x + r * 0.7, y); g.quadraticCurveTo(x, y, x, y - r * 0.18); g.quadraticCurveTo(x, y, x - r * 0.7, y); g.fill();
+  };
+  (function frame(now) {
+    const t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000), end = ms / 1000; last = now;
+    const fade = Math.min(1, t * 2) * Math.min(1, (end - t) / 0.8);
+    g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, W, Hh);
+    g.globalCompositeOperation = "lighter";
+    // 1) 画面のまん中から回る金色の光の筋
+    const cx = W / 2, cy = Hh * 0.45, R = Math.hypot(W, Hh) * 0.6;
+    // 細い筋を3枚重ね、太さをずらして ふちをぼかす。2組を逆向きに回す
+    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, R); gr.addColorStop(0, "rgba(255,225,150,.5)"); gr.addColorStop(0.35, "rgba(255,200,100,.18)"); gr.addColorStop(1, "rgba(255,180,60,0)");
+    g.fillStyle = gr;
+    for (const [dir, cnt, sp] of [[1, 12, 0.18], [-1, 9, 0.11]]) for (let i = 0; i < cnt; i++) {
+      const a = dir * t * sp + i * Math.PI * 2 / cnt + (dir < 0 ? 0.2 : 0), w0 = 0.035 + 0.02 * Math.sin(t * 1.7 + i * 2.1);
+      for (const k of [1, 0.6, 0.3]) { g.globalAlpha = fade * 0.22; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R, a - w0 * k, a + w0 * k); g.closePath(); g.fill(); }
+    }
+    // 2) 花火：下から打ち上がり、開いて、重さで垂れながら消える
+    if (t > next && t < end - 1.2) {
+      next = t + 0.28 + Math.random() * 0.25; n++;
+      shells.push({ x: W * (0.12 + Math.random() * 0.76), y: Hh, ty: Hh * (0.12 + Math.random() * 0.35), c: pal[n % pal.length] });
+      if (typeof sfx !== "undefined" && sfx.firework) sfx.firework(0.35);
+    }
+    for (let i = shells.length - 1; i >= 0; i--) {
+      const s = shells[i]; s.y -= (s.y - s.ty) * Math.min(1, dt * 5) + U * 0.002;
+      g.globalAlpha = 0.9; g.fillStyle = "#ffe9b0"; g.beginPath(); g.arc(s.x, s.y, U * 0.004, 0, 6.3); g.fill();
+      if (s.y - s.ty < U * 0.02) {
+        shells.splice(i, 1); const k = 70 + (Math.random() * 30 | 0), sp = U * (0.32 + Math.random() * 0.18);
+        for (let j = 0; j < k; j++) { const a = (j / k) * 6.283 + Math.random() * 0.05, v = sp * (0.85 + Math.random() * 0.3);
+          sparks.push({ x: s.x, y: s.y, tr: [], vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, dec: 0.5 + Math.random() * 0.3, c: s.c, tw: Math.random() < 0.35 }); }
+        sparks.push({ flash: 1, x: s.x, y: s.y });
+      }
+    }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const p = sparks[i];
+      if (p.flash) { g.globalAlpha = p.flash * 0.8; const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, U * 0.18); gr.addColorStop(0, "rgba(255,240,200,.9)"); gr.addColorStop(1, "rgba(255,200,120,0)"); g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, U * 0.18, 0, 6.3); g.fill(); p.flash -= dt * 4; if (p.flash <= 0) sparks.splice(i, 1); continue; }
+      p.tr.push(p.x, p.y); if (p.tr.length > 28) p.tr.splice(0, 2); // 通ったあと（尾）を14点おぼえる
+      p.vx *= 1 - dt * 1.6; p.vy = p.vy * (1 - dt * 1.6) + U * 0.35 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= p.dec * dt;
+      if (p.life <= 0) { sparks.splice(i, 1); continue; }
+      const a = p.life * (p.tw ? 0.45 + 0.55 * Math.abs(Math.sin(now * 0.03 + i)) : 1), tr = p.tr, m = tr.length / 2;
+      g.lineCap = "round"; g.strokeStyle = p.c[1];
+      for (let j = 0; j < m - 1; j++) { // 尾は根もとほど細く薄く
+        const f = (j + 1) / m; g.globalAlpha = a * f * 0.7; g.lineWidth = U * 0.006 * f;
+        g.beginPath(); g.moveTo(tr[j * 2], tr[j * 2 + 1]); g.lineTo(tr[j * 2 + 2], tr[j * 2 + 3]); g.stroke();
+      }
+      g.globalAlpha = a; g.fillStyle = p.c[0]; g.beginPath(); g.arc(p.x, p.y, U * 0.0035, 0, 6.3); g.fill();
+    }
+    // 3) 金の粉：ゆれながら舞い落ち、ときどき強くきらっと光る
+    for (const d of dust) {
+      d.y += d.v * dt; d.x += Math.sin(t * 1.3 + d.sw) * U * 0.01 * dt; if (d.y > Hh + 10) { d.y = -10; d.x = Math.random() * W; }
+      const tw = Math.max(0, Math.sin(t * 3 + d.ph)), a = fade * (0.35 + 0.65 * tw);
+      g.globalAlpha = a; g.fillStyle = "#ffd76a"; g.beginPath(); g.arc(d.x, d.y, d.s, 0, 6.3); g.fill();
+      if (tw > 0.93) star(d.x, d.y, d.s * 7 * (tw - 0.9) / 0.1, fade);
+    }
+    if (t < end) requestAnimationFrame(frame); else { cv.width = cv.height = 0; cv.remove(); }
+  })(t0);
+}
+function flashQuake() {
+  const f = $("flash"); f.classList.remove("on"); void f.offsetWidth; f.classList.add("on");
+  document.body.classList.remove("quake"); void document.body.offsetWidth; document.body.classList.add("quake");
+  setTimeout(() => document.body.classList.remove("quake"), 700);
+  if (SC) SC.shake();
+}
+// 見た目だけの時間差（ロビーへ戻ったら全部取り消す）
+let FX = [];
+function fx(ms, fn) { FX.push(setTimeout(fn, ms)); }
+function clearFx() { FX.forEach(clearTimeout); FX = []; }
+
+// 背景・ボス・書いた字が飛ぶ演出（scene.js）
+let SC = null;
+function initScene() {
+  if (SC !== null) return;
+  SC = (window.Scene && Scene.init($("scene"), {
+    visible: () => !!document.querySelector("#host-lobby.active, #host-game.active, #host-result.active, #r-home.active") || (document.body.classList.contains("mini-scene") && $("p-play").classList.contains("active")),
+    // 出題中は席の札（大画面・答えるスマホとも）が絵の上に重なるので、その下からボスを描く
+    top: () => { const mini = document.body.classList.contains("mini-scene") && $("p-play").classList.contains("active"); if (!mini && !$("host-game").classList.contains("active")) return 0; const r = $("lives").getBoundingClientRect(); return r.height ? r.bottom + 4 : 0; },
+  })) || false;
+}
+
+// ---- 音 ----
+let ac = null;
+function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return ac; }
+function tone(freq, dur, type = "square", vol = 0.15, when = 0, to = 0) {
+  if (Room.mute()) return; // 会場の画面がつながっていれば、部屋の親のスマホは鳴らさない
+  const a = audio(), t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur);
+}
+function noise(dur, freq, vol, when = 0, sweepTo = 0) {
+  if (Room.mute()) return;
+  const a = audio(), len = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+  const src = a.createBufferSource(); src.buffer = buf;
+  const f = a.createBiquadFilter(); f.type = "lowpass"; const t = a.currentTime + when;
+  f.frequency.setValueAtTime(freq, t); if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+  const g = a.createGain(); g.gain.value = vol;
+  src.connect(f).connect(g).connect(a.destination); src.start(t);
+}
+// ---- ボスの攻撃音（何層も重ねて合成する。音声ファイルは使わない）----
+// 出口：コンプレッサーで太くそろえ、残響（作った響き）を少し混ぜる
+let fxBus = null;
+function bus() {
+  const a = audio();
+  if (fxBus) return fxBus;
+  const comp = a.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 8; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.25;
+  const out = a.createGain(); out.gain.value = 0.8;
+  const dry = a.createGain(); dry.gain.value = 1;
+  const rev = a.createConvolver(), wet = a.createGain(); wet.gain.value = 0.35;
+  const len = Math.floor(a.sampleRate * 2.2), ir = a.createBuffer(2, len, a.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+  rev.buffer = ir;
+  // 最後に、大きすぎる山だけを丸めて割れないようにする（0.6 まではそのまま、それより上をゆるく丸めて 0.8 で頭打ち）
+  const lim = a.createWaveShaper(), lc = new Float32Array(4096); for (let i = 0; i < 4096; i++) { const x = (i / 4095) * 2 - 1, ax = Math.abs(x); lc[i] = ax < 0.6 ? x : Math.sign(x) * (0.6 + 0.2 * Math.tanh((ax - 0.6) / 0.2)); } lim.curve = lc;
+  dry.connect(comp); dry.connect(rev); rev.connect(wet).connect(comp); comp.connect(out).connect(lim).connect(a.destination);
+  fxBus = dry; return fxBus;
+}
+let noiseBuf = null;
+function nbuf() { const a = audio(); if (!noiseBuf) { const n = a.sampleRate * 3; noiseBuf = a.createBuffer(1, n, a.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; } return noiseBuf; }
+function distCurve(k) { const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = (1 + k) * x / (1 + k * Math.abs(x)); } return c; }
+// 音量の山：atk 秒で vol まで上がり、dur で消える
+function env(gn, t, vol, atk, dur) { gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + atk); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
+// 雑音を filter に通して鳴らす（f0→f1 にフィルターを動かす）
+function nz(when, dur, type, f0, f1, vol, atk = 0.005, q = 1) {
+  const a = audio(), t = a.currentTime + when, s = a.createBufferSource(); s.buffer = nbuf();
+  const f = a.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  const gn = a.createGain(); env(gn, t, vol, atk, dur);
+  s.connect(f).connect(gn).connect(bus()); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+}
+// 低音（サイン波）を f0→f1 に落とす。地響き・爆発の芯
+function sub(when, dur, f0, f1, vol) {
+  const a = audio(), t = a.currentTime + when, o = a.createOscillator(), gn = a.createGain();
+  o.type = "sine"; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  env(gn, t, vol, 0.004, dur); o.connect(gn).connect(bus()); o.start(t); o.stop(t + dur + 0.05);
+}
+// うなり声：ずらしたのこぎり波を重ね、ゆらしてひずませる
+function growl(when, dur, base, vol, rise = 1) {
+  const a = audio(), t = a.currentTime + when;
+  const sh = a.createWaveShaper(); sh.curve = distCurve(30);
+  const lp = a.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(1600 * rise, t + dur * 0.7); lp.Q.value = 3;
+  const gn = a.createGain(); env(gn, t, vol, dur * 0.35, dur);
+  const lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = 23; lg.gain.value = base * 0.12; lfo.connect(lg);
+  for (const k of [1, 1.013, 0.497, 1.51]) {
+    const o = a.createOscillator(); o.type = "sawtooth";
+    o.frequency.setValueAtTime(base * k, t); o.frequency.linearRampToValueAtTime(base * k * rise, t + dur);
+    lg.connect(o.frequency); o.connect(sh); o.start(t); o.stop(t + dur + 0.05);
+  }
+  lfo.start(t); lfo.stop(t + dur + 0.05);
+  sh.connect(lp).connect(gn).connect(bus());
+  nz(when, dur, "bandpass", 300, 900, vol * 0.8, dur * 0.4, 2);
+}
+// 爆発・衝撃：割れる音＋低い芯＋余韻の轟き
+function impact(when, size, vol = 1) {
+  nz(when, 0.12, "highpass", 2500, 800, 0.9 * vol);
+  nz(when, 0.5 * size, "lowpass", 3000, 150, 1.1 * vol);
+  nz(when, 1.6 * size, "lowpass", 600, 40, 1.2 * vol, 0.02);
+  sub(when, 0.9 * size, 130, 28, 1.2 * vol);
+  const a = audio(), t = a.currentTime + when, o = a.createOscillator(), gn = a.createGain(), sh = a.createWaveShaper();
+  sh.curve = distCurve(60); o.type = "triangle"; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.5);
+  env(gn, t, 0.5 * vol, 0.004, 0.5); o.connect(sh).connect(gn).connect(bus()); o.start(t); o.stop(t + 0.55);
+}
+// ---- 金管・鐘・シンバル・ティンパニ（ファンファーレ用） ----
+// 金管：ずらしたのこぎり波3本。音の出だしでフィルターが開き、少ししゃくり上げる
+function brass(when, f, dur, vol, bright = 1) {
+  const a = audio(), t = a.currentTime + when, lp = a.createBiquadFilter(), gn = a.createGain();
+  lp.type = "lowpass"; lp.Q.value = 1.2;
+  lp.frequency.setValueAtTime(f * 1.5, t); lp.frequency.exponentialRampToValueAtTime(Math.min(9000, f * 7 * bright), t + 0.07); lp.frequency.exponentialRampToValueAtTime(Math.min(6000, f * 3), t + dur + 0.2);
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + 0.03); gn.gain.setValueAtTime(vol, t + Math.max(0.04, dur - 0.1)); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.3);
+  for (const k of [1, 1.006, 0.994]) {
+    const o = a.createOscillator(); o.type = "sawtooth";
+    o.frequency.setValueAtTime(f * k * 0.97, t); o.frequency.exponentialRampToValueAtTime(f * k, t + 0.05);
+    o.connect(lp); o.start(t); o.stop(t + dur + 0.35);
+  }
+  lp.connect(gn).connect(bus());
+}
+const chord = (when, fs_, dur, vol, bright) => fs_.forEach((f) => brass(when, f, dur, vol, bright));
+// 鐘：きらっと鳴って長く残る
+function bell(when, f, vol, dur = 1.4) {
+  const a = audio(), t = a.currentTime + when;
+  [[1, 1], [2.76, 0.4], [5.4, 0.2], [8.9, 0.08]].forEach(([m, v], i) => {
+    const o = a.createOscillator(), gn = a.createGain(); o.type = "sine"; o.frequency.value = f * m;
+    env(gn, t, vol * v, 0.003, dur / (i + 1)); o.connect(gn).connect(bus()); o.start(t); o.stop(t + dur + 0.05);
+  });
+}
+const cymbal = (when, dur, vol) => { nz(when, dur, "highpass", 8000, 5000, vol, 0.004, 0.7); nz(when, 0.35, "bandpass", 4500, 2500, vol * 0.7, 0.002, 0.8); };
+const timp = (when, f, vol) => { sub(when, 0.9, f * 1.5, f, vol); nz(when, 0.3, "lowpass", 900, 150, vol * 0.6, 0.003); };
+function thunder(when, vol = 1) {
+  nz(when, 0.09, "highpass", 4000, 1500, 1.3 * vol, 0.002);
+  nz(when + 0.03, 0.25, "bandpass", 2500, 600, 1 * vol, 0.002, 0.8);
+  for (let i = 0; i < 5; i++) nz(when + 0.08 + i * 0.22 + Math.random() * 0.1, 0.9, "lowpass", 400, 60, (0.9 - i * 0.12) * vol, 0.05);
+  sub(when + 0.05, 1.6, 70, 30, 0.7 * vol);
+}
+// ---- 合唱・弦・ひびき（ステージごとの登場音とラスボスの曲用） ----
+// 合唱（アー／オー）：のこぎり波に声の響き（フォルマント）を3つかけ、ゆらす
+function choir(when, f, dur, vol, atk = 0.25, vowel = "a") {
+  const a = audio(), t = a.currentTime + when;
+  const F = vowel === "o" ? [[480, 1], [820, 0.5], [2700, 0.1]] : [[760, 1], [1200, 0.5], [2900, 0.14]];
+  const out = a.createGain(), mix = a.createGain();
+  out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(vol, t + atk);
+  out.gain.setValueAtTime(vol, t + Math.max(atk + 0.01, dur - 0.25)); out.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.45);
+  F.forEach(([ff, v]) => { const bp = a.createBiquadFilter(), g = a.createGain(); bp.type = "bandpass"; bp.frequency.value = ff; bp.Q.value = 5; g.gain.value = v * 3.2; mix.connect(bp).connect(g).connect(out); });
+  const vib = a.createOscillator(), vg = a.createGain(); vib.frequency.value = 5 + Math.random() * 0.6; vg.gain.value = f * 0.011; vib.connect(vg);
+  for (const k of [1, 1.008, 0.992]) { const o = a.createOscillator(); o.type = "sawtooth"; o.frequency.value = f * k; vg.connect(o.frequency); o.connect(mix); o.start(t); o.stop(t + dur + 0.5); }
+  vib.start(t); vib.stop(t + dur + 0.5);
+  out.connect(bus());
+}
+const choirChord = (when, fs_, dur, vol, atk, vowel) => fs_.forEach((f) => choir(when, f, dur, vol, atk, vowel));
+// 弦のトレモロ：細かくきざむ弦（緊張をあおる）
+function strings(when, f, dur, vol, atk = 0.3) {
+  const a = audio(), t = a.currentTime + when, lp = a.createBiquadFilter(), gn = a.createGain(), am = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
+  lp.type = "lowpass"; lp.frequency.value = Math.min(5000, f * 7);
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + atk); gn.gain.setValueAtTime(vol, t + Math.max(atk + 0.01, dur - 0.15)); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.2);
+  am.gain.value = 0.55; lfo.frequency.value = 13; lg.gain.value = 0.45; lfo.connect(lg).connect(am.gain);
+  for (const k of [1, 1.005, 0.995, 2.002]) { const o = a.createOscillator(); o.type = "sawtooth"; o.frequency.value = f * k; o.connect(lp); o.start(t); o.stop(t + dur + 0.25); }
+  lfo.start(t); lfo.stop(t + dur + 0.25);
+  lp.connect(am).connect(gn).connect(bus());
+}
+// 柔らかく伸びる音。to を渡すと音の高さがすべる
+function pad(when, f, dur, vol, atk = 0.4, type = "sine", to = 0) {
+  const a = audio(), t = a.currentTime + when, o = a.createOscillator(), gn = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + atk); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(gn).connect(bus()); o.start(t); o.stop(t + dur + 0.05);
+}
+// ティンパニの連打（だんだん強く）
+function timpRoll(when, dur, f, v0, v1) { const n = Math.round(dur / 0.09); for (let i = 0; i < n; i++) timp(when + i * 0.09, f, v0 + (v1 - v0) * (i / n)); }
+// 低い鐘（ゴーン）：倍音をずらして不気味に長く残る
+function toll(when, f, vol, dur = 4) {
+  const a = audio(), t = a.currentTime + when;
+  [[0.5, 0.7], [1, 1], [1.19, 0.5], [1.5, 0.35], [2, 0.45], [2.74, 0.2], [3.76, 0.12]].forEach(([m, v], i) => {
+    const o = a.createOscillator(), gn = a.createGain(); o.type = "sine"; o.frequency.value = f * m * (1 + (Math.random() - 0.5) * 0.004);
+    env(gn, t, vol * v, 0.004, dur / (1 + i * 0.35)); o.connect(gn).connect(bus()); o.start(t); o.stop(t + dur + 0.05);
+  });
+}
+// 風のうなり：雑音の通り道（フィルター）を ゆらして「ヒュオォォ」
+function howl(when, dur, f, vol, q = 8) {
+  const a = audio(), t = a.currentTime + when, s = a.createBufferSource(), bp = a.createBiquadFilter(), gn = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
+  s.buffer = nbuf(); bp.type = "bandpass"; bp.Q.value = q; bp.frequency.setValueAtTime(f, t);
+  bp.frequency.linearRampToValueAtTime(f * 1.6, t + dur * 0.45); bp.frequency.linearRampToValueAtTime(f * 0.8, t + dur);
+  lfo.frequency.value = 0.9 + Math.random() * 0.6; lg.gain.value = f * 0.25; lfo.connect(lg).connect(bp.frequency);
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + dur * 0.4); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(bp).connect(gn).connect(bus()); s.start(t, Math.random()); s.stop(t + dur + 0.05); lfo.start(t); lfo.stop(t + dur + 0.05);
+}
+// ステージごとの登場音（音楽ではなく、その場所らしい効果音）
+// ステージ開始の音（2026-12-14 墨の異界に合わせて作り直し）
+const enterSfx = {
+  // 竹林：風が竹をゆらし、鹿威しが「カコーン」と鳴る
+  1() {
+    nz(0, 2.6, "bandpass", 500, 1400, 0.7, 0.9, 1.2); howl(0.2, 2.2, 700, 0.35, 12);
+    for (const d of [0.9, 1.0]) { nz(d, 0.07, "bandpass", d === 0.9 ? 1400 : 900, 700, 1, 0.002, 6); pad(d, d === 0.9 ? 880 : 620, 0.4, d === 0.9 ? 0.12 : 0.2, 0.003, "sine", d === 0.9 ? 800 : 560); }
+    for (let i = 0; i < 10; i++) nz(1.2 + Math.random() * 1.2, 0.05, "highpass", 4000, 3000, 0.12, 0.005, 2); // 笹のさらさら
+  },
+  // 古寺：お寺の鐘が「ゴーン」と長く響く
+  2() { toll(0, 98, 0.6, 4.5); toll(0, 147, 0.25, 3.5); nz(0, 0.12, "lowpass", 600, 200, 0.7, 0.003); },
+  // 雲の上の城：太鼓が3つ「ドン・ドン・ドドン」、高い風
+  3() {
+    for (const [d, v] of [[0, 1], [0.55, 1], [1.1, 0.8], [1.25, 1.1]]) { sub(d, 0.7, 95, 42, 0.9 * v); nz(d, 0.25, "lowpass", 700, 150, 0.6 * v, 0.003); }
+    nz(0.3, 2.4, "bandpass", 1200, 2600, 0.35, 0.8, 3);
+  },
+};
+const enterSfxOld = {
+  // 海：遠くから波がふくらんで、大きく砕ける「ザパーン」→ しぶきが散って、引き波
+  1() {
+    nz(0, 1.1, "lowpass", 200, 1600, 0.5, 1.0, 0.8);
+    nz(1.0, 0.25, "highpass", 1500, 600, 0.9, 0.01);
+    nz(1.0, 1.4, "lowpass", 4000, 300, 1.1, 0.02, 0.7);
+    nz(1.0, 2.2, "bandpass", 1800, 500, 0.6, 0.05, 0.6);
+    sub(1.0, 1.0, 90, 35, 0.8);
+    for (let i = 0; i < 14; i++) nz(1.15 + Math.random() * 1.1, 0.06 + Math.random() * 0.08, "bandpass", 2500 + Math.random() * 3500, 1500, 0.25, 0.005, 3);
+    nz(2.4, 1.6, "highpass", 2500, 6000, 0.3, 0.6, 0.7);
+  },
+  // 空：強い風が吹きつけ、ヒュオォォとうなりながら通り過ぎる
+  2() {
+    nz(0, 2.6, "bandpass", 250, 900, 1.3, 0.9, 0.8);
+    howl(0, 2.6, 520, 1.0, 10); howl(0.4, 2.2, 880, 0.7, 14); howl(0.8, 1.8, 1350, 0.45, 18);
+    nz(0.9, 0.9, "bandpass", 800, 4000, 1.1, 0.35, 1.5);
+    nz(1.6, 1.0, "bandpass", 3500, 700, 0.7, 0.1, 1.5);
+  },
+  // 宇宙：吸いこまれるような音のうねり、不思議な電子音のさざめき、遠くの響き
+  3() {
+    const a = audio(), t = a.currentTime;
+    for (const [f0, f1, v] of [[60, 900, 0.12], [62, 905, 0.08]]) { // ヒュイーン（上がっていく音）
+      const o = a.createOscillator(), gn = a.createGain(), m = a.createOscillator(), mg = a.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + 1.4); o.frequency.exponentialRampToValueAtTime(f1 * 0.5, t + 2.6);
+      m.frequency.setValueAtTime(3, t); m.frequency.linearRampToValueAtTime(40, t + 2.6); mg.gain.value = 120; m.connect(mg).connect(o.frequency);
+      gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(v, t + 0.8); gn.gain.exponentialRampToValueAtTime(0.0001, t + 2.7);
+      o.connect(gn).connect(bus()); o.start(t); o.stop(t + 2.8); m.start(t); m.stop(t + 2.8);
+    }
+    for (let i = 0; i < 16; i++) { const f = 1200 + Math.random() * 2400; pad(0.3 + i * 0.12, f, 0.35, 0.05, 0.005, "sine", f * (Math.random() < 0.5 ? 1.5 : 0.66)); }
+    pad(0, 41, 3, 0.35, 0.6); pad(0, 41.6, 3, 0.25, 0.6);
+    nz(0, 2.8, "bandpass", 9000, 300, 0.25, 1.4, 6);
+    choirChord(0.6, [330, 349, 494], 2.2, 0.025, 1, "o");
+  },
+};
+const atkSfx = {
+  // 筆の付喪神：うなって、ぶつかる衝撃
+  1(w) { growl(0, w + 0.45, 62, 0.45, 1.35); nz(w - 0.05, 0.3, "bandpass", 900, 250, 0.6, 0.01, 1.5); impact(w, 1, 0.8); },
+  // 墨の大入道：大きな腕のひとふり（低い風圧）→ バチバチと電気がたまる → 割れるような雷鳴と地響き
+  // 12/07「鳴き声がかわいい」で、高いキィィーはやめた
+  2(w) {
+    nz(0, w * 0.5, "lowpass", 150, 700, 1.1, w * 0.4, 1); nz(w * 0.45, w * 0.55, "lowpass", 180, 900, 1.2, w * 0.45, 1); // ブワッ・ブワッ
+    sub(0, w + 0.1, 45, 70, 0.4);
+    const a = audio(), t = a.currentTime, sh = a.createWaveShaper(), lp = a.createBiquadFilter(), gn = a.createGain();
+    sh.curve = distCurve(40); lp.type = "lowpass"; lp.frequency.setValueAtTime(400, t); lp.frequency.exponentialRampToValueAtTime(3500, t + w);
+    gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.22, t + w * 0.9); gn.gain.exponentialRampToValueAtTime(0.0001, t + w + 0.05);
+    for (const f of [50, 50.7, 100.3]) { const o = a.createOscillator(); o.type = "sawtooth"; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 1.5, t + w); o.connect(sh); o.start(t); o.stop(t + w + 0.1); }
+    sh.connect(lp).connect(gn).connect(bus()); // ジジジ…と高まる電気
+    for (let i = 0; i < 10; i++) nz(Math.random() * w, 0.03, "highpass", 3000, 2500, 0.35 + Math.random() * 0.3, 0.001); // バチッ
+    nz(w, 0.06, "highpass", 5000, 2000, 1.2, 0.001); nz(w, 0.2, "bandpass", 1800, 500, 1.1, 0.002, 0.7); // 割れる雷
+    impact(w, 1.4, 0.9); thunder(w + 0.05, 1.2);
+  },
+  // からくり武者：力がたまっていく音 → 放つ
+  3(w) {
+    const a = audio(), t = a.currentTime;
+    for (const [type, k, v] of [["sine", 1, 0.25], ["square", 2.01, 0.06]]) {
+      const o = a.createOscillator(), gn = a.createGain(), trem = a.createOscillator(), tg = a.createGain();
+      o.type = type; o.frequency.setValueAtTime(110 * k, t); o.frequency.exponentialRampToValueAtTime(900 * k, t + w);
+      trem.frequency.setValueAtTime(6, t); trem.frequency.linearRampToValueAtTime(30, t + w); tg.gain.value = v * 0.5; trem.connect(tg).connect(gn.gain);
+      gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(v, t + w * 0.9); gn.gain.exponentialRampToValueAtTime(0.0001, t + w + 0.05);
+      o.connect(gn).connect(bus()); o.start(t); o.stop(t + w + 0.1); trem.start(t); trem.stop(t + w + 0.1);
+    }
+    nz(0, w, "highpass", 3000, 8000, 0.25, w * 0.9);
+    const o = a.createOscillator(), gn = a.createGain(); o.type = "sawtooth"; o.frequency.setValueAtTime(1600, t + w); o.frequency.exponentialRampToValueAtTime(60, t + w + 0.6);
+    env(gn, t + w, 0.35, 0.005, 0.6); o.connect(gn).connect(bus()); o.start(t + w); o.stop(t + w + 0.65);
+    impact(w, 1.2, 1);
+  },
+  // 墨の大魔神：地の底からせり上がるうなり → 剣が2回走る → 特大の衝撃と雷鳴
+  4(w) {
+    growl(0, w + 0.3, 38, 0.5, 1.6); sub(0, w, 40, 70, 0.6);
+    nz(0, w, "lowpass", 200, 2500, 0.5, w * 0.95, 4);
+    for (const d of [0, 0.12]) {
+      nz(w + d - 0.06, 0.22, "bandpass", 7000, 700, 1, 0.01, 2.5);
+      const a = audio(), t = a.currentTime + w + d;
+      for (const f of [2350, 3530, 5210]) { const o = a.createOscillator(), gn = a.createGain(); o.type = "sine"; o.frequency.value = f; env(gn, t, 0.06, 0.002, 0.9); o.connect(gn).connect(bus()); o.start(t); o.stop(t + 0.95); }
+    }
+    impact(w, 2, 0.8); thunder(w + 0.15, 0.6);
+  },
+};
+const sfx = {
+  // 敵が漢字を撃つ。w：ためる秒数（絵の動きと合わせる）
+  attack(stage, w) { if (Room.mute()) return; audio(); (atkSfx[stage] || atkSfx[1])(Math.max(0.2, w || 0.25)); },
+  // カウント：電子音＋だんだん高まるエンジン。発進は轟音と加速音
+  count(go, i) {
+    if (Room.mute()) return; audio();
+    if (!go) {
+      tone(1046, 0.14, "sine", 0.16); tone(523, 0.3, "sine", 0.1, 0.02);
+      if (i === 0) { nz(0, 3.2, "lowpass", 120, 900, 0.5, 2.8, 2); sub(0, 3.2, 38, 70, 0.4); }
+      return;
+    }
+    impact(0, 1.3, 0.9);
+    nz(0, 0.8, "bandpass", 300, 3500, 1.1, 0.03, 1.2);
+    nz(0.05, 2.6, "lowpass", 2500, 120, 0.9, 0.08);
+    const a = ac, t = a.currentTime, o = a.createOscillator(), gn = a.createGain();
+    o.type = "sawtooth"; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(1500, t + 1.6);
+    const lp = a.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2200;
+    env(gn, t, 0.18, 0.3, 1.9); o.connect(lp).connect(gn).connect(bus()); o.start(t); o.stop(t + 2);
+  },
+  // ステージ開始：海・空・宇宙でそれぞれ違う音（enterSfx）
+  enter(b) { if (Room.mute()) return; audio(); (enterSfx[b] || enterSfx[1])(); },
+  // ボス撃破：上がっていく金管 → 長調の和音を伸ばす。ティンパニとシンバル
+  stage() {
+    if (Room.mute()) return; audio();
+    [392, 523, 659].forEach((f, i) => brass(i * 0.11, f, 0.1, 0.12, 1.2));
+    timp(0.33, 65, 0.9); cymbal(0.33, 2.2, 0.35);
+    chord(0.33, [262, 330, 392, 523, 784], 1.3, 0.08, 1.1);
+    [1047, 1319, 1568].forEach((f, i) => bell(0.36 + i * 0.05, f, 0.12));
+  },
+  // 正解：鐘がきらきらと駆け上がり、明るい和音が「ジャン！」
+  ok() {
+    if (Room.mute()) return; audio();
+    [1047, 1319, 1568, 2093].forEach((f, i) => bell(i * 0.055, f, 0.16, 1.2));
+    chord(0.2, [523, 659, 784, 1047], 0.45, 0.08, 1.3);
+    nz(0, 0.6, "bandpass", 3000, 9000, 0.25, 0.2, 2); cymbal(0.2, 1.2, 0.18);
+  },
+  // ラスボス登場の曲（オリジナル）：まがまがしく。地の底のうなりと心臓の鼓動、低い鐘が鳴り、
+  // 半音でぶつかる合唱（ニとミ♭、増4度のラ♭）がせり上がり、2.6秒（ボスが姿を見せる瞬間）に不協和音で爆発。3.4秒に鐘
+  bossTheme() {
+    if (Room.mute()) return; audio();
+    growl(0, 2.6, 36, 0.35, 1.3); sub(0, 2.6, 28, 40, 0.4);
+    [0, 0.5, 1.0, 1.4, 1.75, 2.05, 2.3].forEach((d, i) => { timp(d, 37, 0.45 + i * 0.07); timp(d + 0.14, 37, 0.3 + i * 0.05); }); // 速くなる鼓動
+    toll(0, 73.4, 0.18, 3); toll(1.3, 69.3, 0.16, 2.5);
+    strings(0, 73.4, 2.6, 0.06, 0.5); strings(0.6, 77.8, 2.0, 0.05, 0.6);
+    choirChord(0, [146.8, 155.6], 2.6, 0.04, 1.4, "o");
+    choirChord(1.2, [207.7, 220], 1.4, 0.04, 0.9, "o");
+    [[0.9, 293.7, 0.6], [1.5, 311.1, 0.5], [2.0, 415.3, 0.6]].forEach(([d, f, l]) => choir(d, f, l, 0.045, 0.15, "a"));
+    nz(1.4, 1.2, "bandpass", 300, 5000, 0.5, 1.1, 3); // せり上がる音
+    // 2.6秒：ボスがあらわれる。不協和音の全員で
+    timp(2.6, 33, 1); cymbal(2.6, 2.4, 0.35); toll(2.6, 55, 0.3, 4);
+    choirChord(2.6, [146.8, 155.6, 207.7, 293.7, 311.1, 415.3], 1.6, 0.04, 0.05, "a");
+    chord(2.6, [36.7, 73.4, 77.8, 103.8], 1.4, 0.07, 0.8);
+    strings(2.6, 293.7, 1.5, 0.03, 0.05); strings(2.6, 311.1, 1.5, 0.03, 0.05);
+    // 3.4秒：低い鐘がもう一度
+    toll(3.4, 51.9, 0.28, 3); timp(3.4, 31, 0.9); growl(3.4, 0.8, 30, 0.3, 0.8);
+    timpRoll(3.7, 0.5, 33, 0.3, 0.8);
+  },
+  // 「最後の1問」：半音でずり落ちる重い和音（ミ♭ → ニ）。合唱・金管・鐘で長く
+  finale() {
+    if (Room.mute()) return; audio();
+    timp(0, 39, 1); cymbal(0, 3, 0.35); impact(0, 1, 0.45);
+    chord(0, [38.9, 77.8, 92.5, 116.5], 0.45, 0.07, 1); choirChord(0, [233.1, 311.1, 370], 0.45, 0.04, 0.04, "a");
+    timp(0.5, 37, 1); toll(0.5, 73.4, 0.25, 3.5);
+    chord(0.5, [36.7, 73.4, 87.3, 103.8], 1.8, 0.07, 0.9); choirChord(0.5, [146.8, 174.6, 207.7, 293.7, 349.2, 415.3], 1.9, 0.04, 0.05, "a");
+    strings(0.5, 73.4, 1.9, 0.06, 0.05);
+  },
+  appear() { tone(200, 0.35, "sawtooth", 0.1, 0, 520); },
+  tick() { tone(1200, 0.05, "square", 0.08); },
+  buzz() { tone(150, 0.16, "sawtooth", 0.22); tone(150, 0.45, "sawtooth", 0.22, 0.2); }, // ブブー（まちがい。やり直せる）
+  // ミサイル6発の点火（シュバッ）。絵の発射の時間差と合わせる
+  launch() {
+    if (Room.mute()) return; audio();
+    [0, 0.04, 0.08, 0.12, 0.16, 0.2].forEach((d, i) => {
+      nz(d, 0.06, "highpass", 3000, 1500, 0.7);
+      nz(d, 0.5, "bandpass", 3500, 500, 0.75, 0.01, 1.4);
+      sub(d, 0.12, 120, 50, 0.35);
+    });
+  },
+  // 命中の爆発（パチパチという残り火つき）
+  pop() {
+    if (Room.mute()) return; audio();
+    impact(0, 0.9, 1);
+    for (let i = 0; i < 8; i++) nz(0.12 + Math.random() * 0.6, 0.03, "highpass", 2500, 2000, 0.35);
+    [0.05, 0.1, 0.16].forEach((d) => impact(d, 0.5, 0.45));
+  },
+  boom() { if (Room.mute()) return; audio(); impact(0, 1.8, 1.2); nz(0.1, 2.2, "lowpass", 500, 50, 0.9, 0.1); },
+  // 全問クリア：駆け上がる金管 → 和音を3つ（変イ長調・変ロ長調・ハ長調）→ 最後を長く。鐘とシンバル
+  // 花火が開く音：ドン（低い破裂）→ パチパチ（細かい火花）
+  firework(v = 0.35) {
+    if (Room.mute()) return; audio();
+    const d = 0.35 + Math.random() * 0.2;
+    sub(d, 0.4, 70, 35, v); nz(d, 0.35, "lowpass", 900, 200, v * 1.2, 0.003);
+    for (let i = 0; i < 8; i++) nz(d + 0.25 + Math.random() * 0.7, 0.025, "highpass", 4000, 3000, v * (0.3 + Math.random() * 0.4), 0.001);
+  },
+  clear() {
+    if (Room.mute()) return; audio();
+    [392, 523, 659, 784].forEach((f, i) => brass(i * 0.1, f, 0.09, 0.12, 1.2));
+    timp(0.4, 52, 0.9); chord(0.4, [208, 262, 311, 415], 0.42, 0.08, 1.1);
+    timp(0.85, 58, 0.9); chord(0.85, [233, 294, 349, 466], 0.42, 0.08, 1.1);
+    timp(1.3, 65, 1); cymbal(1.3, 3, 0.4); chord(1.3, [131, 262, 330, 392, 523, 659], 2.4, 0.075, 1.2);
+    [1047, 1319, 1568, 2093, 2637].forEach((f, i) => bell(1.32 + i * 0.07, f, 0.12, 2));
+  },
+};
+
+// =====================================================================
+// 部屋の親（進行と判定）。会場の画面・答える人のスマホも同じ関数で、届いた進行を再生する
+// =====================================================================
+const H = {
+  code: "", seats: [],
+  order: [], qi: 0, ans: 0, owner: [0, 1, 2, 3, 4], phase: "lobby",
+  cleared: 0, qMiss: 0, log: [], wrongN: 0, wrongMsg: "", lastWrong: "", hitReading: "", outcome: null,
+  fuse: { deadline: 0, remain: 0, running: false, timer: null, last: 0 }, flow: null,
+};
+for (let i = 0; i < SEATS; i++) H.seats.push({ name: "", cid: "", conn: null });
+const nameOf = (seat) => (H.seats[seat] && H.seats[seat].name) || `${seat + 1}番`;
+const curQ = () => H.order[H.qi];
+
+function seatList() { return H.seats.map((s) => ({ name: s.name, taken: !!s.conn })); }
+// だれがどの順番で答えるか。自分の番号は自分。空いている番号は、参加している人が番号の小さい順に受け持つ
+function assignOwners() {
+  const on = H.seats.map((s, i) => (s.conn ? i : -1)).filter((i) => i >= 0);
+  if (!on.length) return H.seats.map((_, i) => i);
+  let k = 0;
+  return H.seats.map((s, i) => (s.conn ? i : on[k++ % on.length]));
+}
+function slotsOf(seat) { return H.owner.map((o, k) => (o === seat ? k : -1)).filter((k) => k >= 0); }
+
+// 部屋の親だけが、決まった時間のあとに次の進行を出す（会場の画面とスマホは届いた進行を再生するだけ）
+function later(ms, name, ...args) { clearTimeout(H.flow); if (Room.view) return; H.flow = setTimeout(() => { H.flow = null; Room.run(name, ...args); }, ms); }
+
+function hostReceive(conn, m) {
+  if (!m || typeof m !== "object") return;
+  if (m.t === "join") {
+    const i = Number(m.seat);
+    if (!(i >= 0 && i < SEATS)) return;
+    const s = H.seats[i];
+    if (s.conn && s.conn !== conn && s.cid !== m.cid && s.conn.open) { conn.send({ t: "taken", seats: seatList() }); return; }
+    H.seats.forEach((o, j) => { if (j !== i && (o.conn === conn || (o.cid && o.cid === m.cid))) { o.conn = null; o.name = ""; o.cid = ""; } });
+    if (s.conn && s.conn !== conn) { try { s.conn.close(); } catch (e) {} }
+    s.conn = conn; s.cid = String(m.cid || ""); s.name = String(m.name || "").slice(0, 10) || `${i + 1}番`;
+    conn.seat = i;
+    renderLobby(); renderHud(); broadcast(); broadcastLobby(); Room.sync();
+  } else if (m.t === "ink" || m.t === "answer") {
+    // 書いている線（ink）と、送った答え（answer）。答えは部屋の親が Google の手書き認識で読み取る
+    const i = conn.seat;
+    if (i === undefined || H.seats[i].conn !== conn) return;
+    if (H.phase !== "answering" || H.owner[H.ans] !== i) return;
+    const boxes = cleanInk(m.b, boxCount(curQ()));
+    if (!boxes) return;
+    if (m.t === "ink") { if (!H.judging) Room.run("ink", boxes); return; }
+    if (H.judging) return;
+    Room.run("ink", boxes); recognize(boxes);
+  }
+}
+function hostDrop(conn) {
+  const i = conn.seat;
+  if (i === undefined || H.seats[i].conn !== conn) return;
+  H.seats[i].conn = null;
+  renderLobby(); renderHud(); broadcastLobby(); Room.sync();
+}
+function broadcastLobby() { H.seats.forEach((s) => s.conn && s.conn.open && s.conn.send({ t: "lobby", seats: seatList() })); }
+function broadcast() { for (let i = 0; i < SEATS; i++) sendState(i); Room.refresh(); }
+function sendState(i) {
+  const s = H.seats[i];
+  if (!s.conn || !s.conn.open) return;
+  const q = curQ(), showK = ["answering", "hit", "miss"].includes(H.phase) || (H.phase === "result" && H.outcome === "over");
+  // 答え（漢字）は、正解したあとと結果の画面でだけ送る（書いている途中のスマホに答えを送らない）
+  s.conn.send({
+    t: "state", phase: H.phase, seat: i, name: s.name,
+    qNo: H.qi + 1, qTotal: H.order.length, boss: PLAN[H.qi] || 1,
+    y: showK && q ? q.y : "", c: showK && q ? q.c : "", n: q ? boxCount(q) : 1, judging: !!H.judging,
+    kanji: (H.phase === "hit" || H.phase === "result") && q ? answers(q)[0] : "", reading: showK && q ? q.y : "",
+    ans: H.ans, owner: H.owner.slice(), names: H.seats.map((x) => x.name),
+    wrongN: H.wrongN, wrongMsg: H.wrongMsg, remainMs: fuseRemain(), paused: !H.fuse.running,
+    cleared: H.cleared, outcome: H.outcome, log: H.phase === "result" ? H.log : [],
+    ...Room.stateExtra(i),
+  });
+}
+
+function renderLobby() {
+  $("lobbySeats").innerHTML = H.seats.map((s, i) => `
+    <div class="seat ${s.conn ? "on" : "off"}" style="border-top:1.2vmin solid ${LANE[i]}"><div class="n" style="color:${LANE[i]};-webkit-text-stroke:.15vmin #1d2733">${i + 1}</div>
+    <div class="who">${s.conn ? esc(s.name) : s.name ? "（切断）" + esc(s.name) : "まだ"}</div></div>`).join("");
+}
+
+// ---- 会場の画面の上の表示（ステージ・回答者の列・のこり時間） ----
+function renderHud() {
+  if (!H.order.length) return;
+  const b = PLAN[H.qi] || 1;
+  $("stageLbl").textContent = H.phase === "launch" ? "出陣！" : b === 4 ? "ラスボス" : `ステージ${b}　${STAGES[b].place}`;
+  $("qNo").textContent = H.qi + 1;
+  const mini = document.body.classList.contains("mini-scene") && P.state;
+  $("lives").innerHTML = H.owner.map((o, k) => {
+    const s = H.seats[o];
+    const cls = k < H.ans ? "out" : k === H.ans && ["answering", "hit"].includes(H.phase) ? "now" : "";
+    return `<div class="life ${cls} ${mini && o === P.seat ? "mine" : ""}" style="--c:${LANE[k]}"><b>${k < H.ans ? "✖" : k + 1}</b><span>${s.name ? esc(s.name) : "（空き）"}</span></div>`;
+  }).join("");
+  $("nowBox").innerHTML = H.phase === "answering" ? `<span style="color:${LANE[H.ans]}">${H.ans + 1}番</span> ${esc(nameOf(H.owner[H.ans]))} が回答中` : "";
+  $("msg").innerHTML = H.phase === "answering" && H.wrongMsg ? `<span class="buzz">${esc(H.wrongMsg)}</span>` : "";
+  drawCount();
+}
+function drawCount() {
+  // 漢字が出る前は、これから使える15秒を出しておく
+  const sec = ["launch", "intro"].includes(H.phase) ? LIMIT : Math.ceil(fuseRemain() / 1000);
+  $("count").textContent = sec;
+  $("host-game").classList.toggle("hurry", H.phase === "answering" && H.fuse.running && sec <= 5);
+  return sec;
+}
+
+// ---- 15秒の時計 ----
+function fuseRemain() { const f = H.fuse; return f.running ? Math.max(0, f.deadline - Date.now()) : f.remain; }
+function startFuse(ms) {
+  const f = H.fuse;
+  f.remain = ms ?? LIMIT * 1000; f.deadline = Date.now() + f.remain; f.running = true; f.last = Math.ceil(f.remain / 1000);
+  clearInterval(f.timer);
+  f.timer = setInterval(() => {
+    if (!f.running) return;
+    const sec = drawCount();
+    if (sec !== f.last) { f.last = sec; if (sec > 0 && sec <= 5) sfx.tick(); }
+    // 時間切れは部屋の親が決める（会場の画面は、届いた結果を待つ）
+    if (fuseRemain() <= 0 && !Room.view) Room.run("fail");
+  }, 50);
+}
+function stopFuse() { const f = H.fuse; f.remain = fuseRemain(); f.running = false; clearInterval(f.timer); }
+
+// ---- 飛んでくる漢字 ----
+// 敵の口から出て、15秒かけて画面の手前（中央）へ近づいてくる
+function placeKanji(p) {
+  const el = $("kanji"), cv = $("scene");
+  const W = cv.clientWidth || innerWidth, Hc = cv.clientHeight || innerHeight;
+  const [mx, my] = SC ? SC.mouth() : [W / 2, Hc * 0.3];
+  const ex = W / 2, ey = Hc * 0.42, e = Math.min(1, Math.max(0, p));
+  const x = mx + (ex - mx) * e, y = my + (ey - my) * e, s = 0.6 + e * 0.55;
+  el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${s.toFixed(3)})`;
+}
+(function kanjiLoop() {
+  requestAnimationFrame(kanjiLoop);
+  // 正解のあと（ミサイルが飛んでいるあいだ）も置き直す。画面の大きさが変わっても、ミサイルが漢字を追える
+  if ((H.phase === "answering" || H.phase === "hit") && $("kanji").classList.contains("on")) placeKanji(1 - fuseRemain() / (LIMIT * 1000));
+})();
+// fresh：問題を出した直後（ボスが撃つ動きのあとで漢字を出す）
+function showKanji(fresh) {
+  const el = $("kanji"), q = curQ();
+  el.style.setProperty("--kd", (fresh && SC ? SC.windup() : 0) + "s");
+  el.className = "kanji on" + (PLAN[H.qi] === 4 ? " emerge" : "");
+  el.innerHTML = `<span class="rd"></span><span class="kt">${clueHtml(q)}</span>`;
+  el.style.setProperty("--fs", Math.min(10, 64 / Array.from(clueText(q)).length).toFixed(2));
+  placeKanji(1 - fuseRemain() / (LIMIT * 1000));
+}
+function hideKanji() { $("kanji").className = "kanji"; }
+function shakeKanji() { const k = $("kanji").querySelector(".kt"); if (!k) return; k.classList.remove("shake"); void k.offsetWidth; k.classList.add("shake"); }
+function kanjiCenter() {
+  const k = $("kanji").querySelector(".kt");
+  if (!k || !$("kanji").classList.contains("on")) return [innerWidth / 2, innerHeight * 0.45];
+  const r = k.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2];
+}
+
+// ---- 手書き：線の形をそろえる・映す・読み取る ----
+// 線は1マスを 0〜1000 とした整数の点の列。1マス最大60画、1画最大400点
+function cleanInk(b, n) {
+  if (!Array.isArray(b) || b.length !== n) return null;
+  const out = [];
+  for (const box of b) {
+    if (!Array.isArray(box) || box.length > 60) return null;
+    const st = [];
+    for (const s of box) {
+      if (!Array.isArray(s) || !s.length || s.length > 400) return null;
+      const pts = [];
+      for (const p of s) { const x = Math.round(Number(p && p[0])), y = Math.round(Number(p && p[1])); if (!(x >= 0 && x <= 1000 && y >= 0 && y <= 1000)) return null; pts.push([x, y]); }
+      st.push(pts);
+    }
+    out.push(st);
+  }
+  return out;
+}
+function inkStrokes(g, strokes, sz, col, w) {
+  g.strokeStyle = col; g.lineCap = "round"; g.lineJoin = "round"; g.lineWidth = sz * (w || 0.045);
+  const k = sz / 1000;
+  (strokes || []).forEach((s) => { g.beginPath(); s.forEach((p, i) => (i ? g.lineTo(p[0] * k, p[1] * k) : g.moveTo(p[0] * k, p[1] * k))); if (s.length === 1) g.lineTo(s[0][0] * k + 0.5, s[0][1] * k); g.stroke(); });
+}
+function paintBox(c, strokes) {
+  const r = c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), sz = Math.max(40, Math.round((r.width || 120) * dpr));
+  if (c.width !== sz) { c.width = sz; c.height = sz; }
+  const g = c.getContext("2d"); g.clearRect(0, 0, sz, sz);
+  g.strokeStyle = "rgba(180,140,80,.4)"; g.setLineDash([sz * 0.02, sz * 0.025]); g.lineWidth = Math.max(1, sz * 0.005);
+  g.beginPath(); g.moveTo(sz / 2, sz * 0.04); g.lineTo(sz / 2, sz * 0.96); g.moveTo(sz * 0.04, sz / 2); g.lineTo(sz * 0.96, sz / 2); g.stroke(); g.setLineDash([]);
+  inkStrokes(g, strokes, sz, "#1b1210");
+}
+// 大画面・みんなのスマホ：いま書いている字を映す
+function drawInkPanel() {
+  const el = $("inkPanel"), q = curQ(), on = H.phase === "answering" && !!q;
+  el.classList.toggle("on", on);
+  if (!on) return;
+  const n = boxCount(q);
+  let cvs = el.querySelectorAll("canvas");
+  if (cvs.length !== n) { el.innerHTML = '<div class="lbl" id="inkLbl"></div>' + "<canvas></canvas>".repeat(n); cvs = el.querySelectorAll("canvas"); }
+  $("inkLbl").textContent = `${H.ans + 1}番 ${nameOf(H.owner[H.ans])} が書いています`;
+  cvs.forEach((c, i) => paintBox(c, (H.ink || [])[i] || []));
+}
+function inkCenter() {
+  const el = $("inkPanel"); if (!el.classList.contains("on")) return null;
+  const r = el.getBoundingClientRect(); return r.width ? [r.left + r.width / 2, r.top + r.height / 2] : null;
+}
+// 正解の字を金色に光らせた絵（ボスへ飛ばす）
+function glyphCanvas(boxes) {
+  const n = Math.max(1, boxes.length), sz = 220, c = document.createElement("canvas"); c.width = sz * n; c.height = sz;
+  const g = c.getContext("2d");
+  boxes.forEach((st, i) => { g.save(); g.translate(i * sz, 0); g.shadowColor = "rgba(255,190,60,.95)"; g.shadowBlur = 16; inkStrokes(g, st, sz, "#ffc94a", 0.07); g.shadowBlur = 0; inkStrokes(g, st, sz, "#fff6d8", 0.025); g.restore(); });
+  return c;
+}
+// Google の手書き認識（1マスずつ）。返すのは候補の字の並び（1文字のものだけ）
+async function googleInk(strokes) {
+  if (!strokes.length) return [];
+  let t = 0;
+  const ink = strokes.map((s) => { const ts = s.map(() => (t += 16)); t += 120; return [s.map((p) => p[0]), s.map((p) => p[1]), ts]; });
+  const body = { options: "enable_pre_space", requests: [{ writing_guide: { writing_area_width: 1000, writing_area_height: 1000 }, ink, language: "ja" }] };
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 7000);
+  try {
+    const r = await fetch("https://inputtools.google.com/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
+    const j = await r.json();
+    if (j[0] !== "SUCCESS") throw new Error("ng");
+    return ((j[1] && j[1][0] && j[1][0][1]) || []).filter((x) => Array.from(x).length === 1);
+  } finally { clearTimeout(tm); }
+}
+// 部屋の親だけが読み取る。1マスごとの1番目の候補をつないで、答えと同じなら正解
+async function recognize(boxes) {
+  const key = H.qi + "-" + H.ans;
+  Room.run("judging");
+  let text = null;
+  try { const res = await Promise.all(boxes.map(googleInk)); text = res.map((c) => c[0] || "？").join(""); } catch (e) { text = null; }
+  if (H.phase !== "answering" || key !== H.qi + "-" + H.ans) { H.judging = false; return; }
+  if (text === null) Room.run("judgeFail"); else Room.run("judge", text);
+}
+function inkAct(boxes) { H.ink = boxes; drawInkPanel(); }
+function judging() { if (H.phase !== "answering") return; H.judging = true; H.wrongMsg = "判定中…"; renderHud(); broadcast(); }
+
+// ---- 進行 ----
+async function start(again) {
+  if (Room.view) return;
+  audio();
+  const joined = H.seats.filter((s) => s.conn).length;
+  if (!joined) { Room.lobbyMsg("まだ誰も参加していません"); return; }
+  if (!again && joined < SEATS && !(await uiConfirm(`参加は ${joined} 人です。空いている番号は、参加している人が代わりに答えます（時間切れOKの回数は5回のまま）。始めますか？`, "始める"))) return;
+  Room.run("begin", { order: pickPlan(QUESTIONS) });
+}
+
+// 出陣（3・2・1のカウントダウン）
+function begin(o) {
+  clearFx(); clearTimeout(H.flow); stopFuse();
+  H.order = o.order; H.qi = 0; H.ans = 0; H.cleared = 0; H.qMiss = 0; H.log = [];
+  H.owner = assignOwners(); H.phase = "launch"; H.outcome = null; H.wrongMsg = ""; H.hitReading = "";
+  hideOverlay(); hideKanji(); document.body.classList.remove("alarm", "dark", "hitred");
+  Room.showGame(); initScene();
+  if (SC) SC.restage(0);
+  renderHud(); controls([]);
+  [["3", 300], ["2", 1300], ["1", 2300], ["出陣！", 3300]].forEach(([t, ms], i) => fx(ms, () => {
+    overlay("count", t); sfx.count(i === 3, i);
+    if (SC) { if (i < 3) SC.charge((i + 1) / 3); else SC.warp(true); }
+  }));
+  fx(4400, hideOverlay);
+  broadcast();
+  later(5200, "stageIn");
+}
+
+// ステージの始まり。ボスがあらわれる（ラスボスは特別な登場）
+function stageIn() {
+  const b = PLAN[H.qi], st = STAGES[b];
+  stopFuse(); hideKanji();
+  H.phase = "intro"; H.qMiss = 0; H.wrongMsg = "";
+  if (b === 4) {
+    // ラスボス：画面が暗くなり、警報が鳴り、ゆれながら魔王があらわれる（12/07「魔王は巨大じゃない」で文言を変えた）
+    document.body.classList.add("dark", "alarm");
+    sfx.bossTheme();
+    fx(400, () => overlay("warn", "WARNING", "墨の魔神が目を覚ました"));
+    fx(2600, () => { if (SC) SC.restage(4); document.body.classList.remove("dark"); flashQuake(); sfx.boom(); });
+    fx(3400, flashQuake);
+    fx(4200, () => { overlay("stage", "最後の1問", "FINAL STAGE"); sfx.finale(); });
+    fx(6300, hideOverlay);
+    later(6800, "ask");
+  } else {
+    if (SC) SC.restage(b);
+    overlay("stage", st.place, `STAGE ${b}`); sfx.enter(b);
+    fx(2600, hideOverlay);
+    later(3200, "ask");
+  }
+  renderHud(); controls([]); broadcast();
+}
+
+// 漢字を出して、15秒の時計を動かす（時間切れのあとは、次の人が同じ漢字に挑戦）
+function ask() {
+  if (!["intro", "hit", "miss"].includes(H.phase)) return;
+  H.phase = "answering"; H.owner = assignOwners();
+  H.wrongN = 0; H.wrongMsg = ""; H.lastWrong = ""; H.hitReading = ""; H.ink = []; H.judging = false;
+  hideOverlay(); document.body.classList.remove("alarm", "dark");
+  if (!Room.view) markUsed(curQ().k);
+  if (SC) SC.attack(1);
+  startFuse(); showKanji(true); drawInkPanel(); sfx.attack(PLAN[H.qi], SC ? SC.windup() : 0);
+  renderHud(); controls([]); broadcast();
+}
+
+// 読み取った字（text）が答えと同じなら正解
+function judge(text) {
+  if (H.phase !== "answering") return;
+  H.judging = false;
+  if (answers(curQ()).includes(text)) hit(text); else wrong(text);
+}
+// まちがい：ブブーと鳴らして、同じ人が書き直す。時間は止めない
+function wrong(text) {
+  H.wrongN++; H.lastWrong = text;
+  H.wrongMsg = `ブブー！「${text}」と読みました`;
+  sfx.buzz(); shakeKanji();
+  renderHud(); controls(okCtl()); broadcast();
+}
+// 読み取れなかった（通信できない・Google が答えない）
+function judgeFail() {
+  if (H.phase !== "answering") return;
+  H.judging = false; H.wrongN++; H.lastWrong = "？";
+  H.wrongMsg = "字を読み取れませんでした。もう一度送ってください";
+  renderHud(); controls(okCtl()); broadcast();
+}
+// 判定がおかしいとき（正しく書いたのに別の字と読まれた・読み取れない）の「正解にする」。
+// 司会がいれば司会が押す。司会なしなら、書いている人以外の参加者が押せる（1人で遊ぶときは本人が押せる）
+function okCtl() {
+  const me = H.owner[H.ans], others = H.seats.some((s, i) => i !== me && s.name);
+  return [["正解にする", "ok", "okLast", [], Room.role === "mc" ? {} : others ? { any: true, except: me } : { any: true }]];
+}
+function okLast() { if (H.phase === "answering") hit(answers(curQ())[0]); }
+
+// 正解：書いた字が金色に光ってボスへ飛び、斬る。同じ人が次の問題へ
+function hit(reading) {
+  stopFuse();
+  const q = curQ();
+  const from = inkCenter(), glyph = glyphCanvas(H.ink || []);
+  H.phase = "hit"; H.hitReading = reading; H.cleared++; H.wrongMsg = ""; H.judging = false;
+  H.log.push({ k: answers(q)[0], r: q.y, ok: true, miss: H.qMiss });
+  if (SC) SC.attack(0);
+  controls([]); renderHud(); drawInkPanel(); sfx.launch();
+  const [x, y] = kanjiCenter();
+  const el = $("kanji");
+  // 書いた字が金色に光ってボスの読みの札へ飛び、斬る
+  const burst = () => {
+    sfx.pop(); sfx.ok(); el.classList.add("solved"); el.querySelector(".rd").textContent = answers(q)[0];
+    okFx(x, y, `${H.ans + 1}番 ${(H.seats[H.owner[H.ans]] && H.seats[H.owner[H.ans]].name) || ""}`.trim());
+    setTimeout(() => el.classList.add("gone"), 1100);
+  };
+  if (SC) SC.fire(x, y, burst, kanjiCenter, glyph, from); else burst();
+  const last = H.qi >= H.order.length - 1, bossEnd = !last && PLAN[H.qi + 1] !== PLAN[H.qi];
+  if (last) {
+    H.outcome = "clear";
+    fx(1700, () => { if (SC) SC.defeat(); sfx.boom(); flashQuake(); });
+    fx(2300, () => { sfx.boom(); flashQuake(); if (SC) { const [mx, my] = SC.mouth(); SC.boom(mx, my, 2.4); } });
+    fx(3300, () => { overlay("clear", "クリア", "全10問 突破"); victory(); sfx.clear(); });
+    later(7600, "finish");
+  } else if (bossEnd) {
+    fx(1700, () => { if (SC) SC.defeat(); sfx.boom(); flashQuake(); });
+    fx(2500, () => { overlay("stage", "撃破", `STAGE ${PLAN[H.qi]} CLEAR`); sfx.stage(); });
+    fx(4400, hideOverlay);
+    later(4800, "nextQ");
+  } else {
+    later(2600, "nextQ");
+  }
+  broadcast();
+}
+function nextQ() {
+  if (H.phase !== "hit") return;
+  H.qi++; H.qMiss = 0;
+  if (PLAN[H.qi] !== PLAN[H.qi - 1]) stageIn(); else ask();
+}
+
+// 時間切れ：漢字がぶつかってドカーン。次の人が同じ漢字に挑戦。5人目も時間切れならゲームオーバー
+function fail() {
+  if (H.phase !== "answering") return;
+  stopFuse();
+  H.phase = "miss"; H.qMiss++; H.ans++; H.wrongMsg = ""; H.judging = false;
+  if (SC) SC.attack(0);
+  controls([]); drawInkPanel();
+  const el = $("kanji"), [cx, cy] = kanjiCenter(); el.classList.add("slam");
+  if (SC) SC.splat(cx, cy);
+  sfx.boom(); flashQuake();
+  document.body.classList.remove("hitred"); void document.body.offsetWidth; document.body.classList.add("hitred");
+  fx(1700, () => document.body.classList.remove("hitred"));
+  const left = SEATS - H.ans, q = curQ();
+  if (left <= 0) {
+    H.outcome = "over";
+    H.log.push({ k: answers(q)[0], r: q.y, ok: false, miss: H.qMiss });
+    overlay("boom", "全滅", `正解は「${answers(q)[0]}」`);
+    later(3600, "finish");
+  } else {
+    overlay("boom", "時間切れ", `のこり ${left}人 ｜ 次は ${H.ans + 1}番 ${nameOf(H.owner[H.ans])} が同じ問題に挑戦`);
+    fx(2500, () => { hideOverlay(); hideKanji(); });
+    later(3000, "ask");
+  }
+  renderHud(); broadcast();
+}
+
+function finish() {
+  clearTimeout(H.flow); clearFx(); stopFuse(); hideKanji(); hideOverlay();
+  document.body.classList.remove("alarm", "dark", "hitred");
+  H.phase = "result";
+  if (!H.outcome) H.outcome = H.cleared >= H.order.length ? "clear" : "over";
+  $("resultTitle").textContent = H.outcome === "clear" ? "🎉 クリア！" : "ゲームオーバー";
+  $("finalScore").textContent = `${H.cleared} / ${H.order.length} 問 正解`;
+  $("history").innerHTML = H.log.map((x, i) => `${x.ok ? "⭕" : "❌"} ${i + 1}問目　<b>${kj(x.k)}</b>（${esc(x.r)}）${x.miss ? `　時間切れ${x.miss}回` : ""}`).join("<br>");
+  Room.showGame("host-result");
+  controls([["もう一度遊ぶ", "", "again", [], { any: true }], ["ロビーへ戻る", "ghost", "lobby", [], { any: true }]]);
+  broadcast();
+}
+
+function backToLobby() {
+  clearTimeout(H.flow); clearFx(); stopFuse(); hideOverlay(); hideKanji();
+  document.body.classList.remove("alarm", "dark", "hitred");
+  H.phase = "lobby"; H.order = [];
+  if (SC) SC.restage(0);
+  controls([]); Room.showLobby(); broadcast();
+}
+
+// いま押せるボタンは、部屋の親（司会の画面・参加者のスマホ）に出す
+function controls(list) { Room.setActions(list, H.phase); }
+
+// ---- 会場の画面（映すだけ）に送る中身と、途中からつないだときの描き方 ----
+function snapshot() {
+  return {
+    code: H.code, seats: H.seats.map((s) => ({ name: s.name, on: !!s.conn })),
+    order: H.order, qi: H.qi, ans: H.ans, owner: H.owner, phase: H.phase, cleared: H.cleared, qMiss: H.qMiss, log: H.log, ink: H.ink || [], judging: !!H.judging,
+    wrongN: H.wrongN, wrongMsg: H.wrongMsg, lastWrong: H.lastWrong, hitReading: H.hitReading, outcome: H.outcome,
+    remainMs: fuseRemain(), running: H.fuse.running,
+  };
+}
+function apply(s) {
+  s.seats.forEach((x, i) => { H.seats[i].name = x.name; H.seats[i].conn = x.on ? { open: false } : null; });
+  Object.assign(H, { order: s.order, qi: s.qi, ans: s.ans, owner: s.owner || H.owner, phase: s.phase, cleared: s.cleared, qMiss: s.qMiss || 0, log: s.log || [],
+    wrongN: s.wrongN || 0, wrongMsg: s.wrongMsg || "", lastWrong: s.lastWrong || "", hitReading: s.hitReading || "", outcome: s.outcome, ink: s.ink || [], judging: !!s.judging });
+}
+function onSync() { if (H.phase === "lobby") renderLobby(); else { renderHud(); drawInkPanel(); } }
+function viewInit(s) {
+  if (s.phase === "lobby") { Room.showLobby(); return; }
+  if (s.phase === "result") { finish(); return; }
+  Room.showGame(); initScene();
+  if (SC) SC.restage(s.phase === "launch" ? 0 : PLAN[H.qi]);
+  if (s.phase === "answering") { startFuse(s.remainMs); if (!s.running) stopFuse(); showKanji(); drawInkPanel(); if (SC) SC.attack(1); }
+  renderHud();
+}
+
+// =====================================================================
+// スマホ（回答者）側。部屋の親が自分も答えるときは、同じ端末の中でやりとりする
+// =====================================================================
+const P = { peer: null, conn: null, room: "", seat: -1, cid: "", state: null, timer: null, lastKey: "", lastWrongN: 0, pad: [], lastBox: 0, inkAt: 0, inkT: null };
+// 答える人の書く欄。マスの大きさは画面の幅と高さから決める
+function buildPad(n) {
+  const host = $("pPad"); if (!host) return;
+  const wrap = host.clientWidth || innerWidth * 0.9, gap = parseFloat(getComputedStyle(host).columnGap) || 8;
+  const sz = Math.floor(Math.min((wrap - gap * (n - 1)) / n, innerHeight * 0.3, 320));
+  host.innerHTML = "";
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement("canvas"); c.style.width = c.style.height = sz + "px"; host.appendChild(c);
+    paintBox(c, P.pad[i]); hookPad(c, i);
+  }
+}
+function hookPad(c, i) {
+  let cur = null;
+  const pos = (e) => { const r = c.getBoundingClientRect(); return [Math.round(Math.max(0, Math.min(1000, (e.clientX - r.left) / r.width * 1000))), Math.round(Math.max(0, Math.min(1000, (e.clientY - r.top) / r.height * 1000)))]; };
+  c.addEventListener("pointerdown", (e) => { e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (er) {} cur = [pos(e)]; P.pad[i].push(cur); P.lastBox = i; paintBox(c, P.pad[i]); });
+  c.addEventListener("pointermove", (e) => {
+    if (!cur) return; e.preventDefault();
+    const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    (list.length ? list : [e]).forEach((ev) => { const p = pos(ev), l = cur[cur.length - 1]; if (cur.length < 400 && Math.abs(p[0] - l[0]) + Math.abs(p[1] - l[1]) >= 6) cur.push(p); });
+    paintBox(c, P.pad[i]); sendInk();
+  });
+  const end = () => { if (cur) { cur = null; sendInk(true); } };
+  c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
+}
+// 書いている線を部屋の親へ送る（大画面に映すため。0.2秒に1回まで）
+function sendInk(now) {
+  clearTimeout(P.inkT);
+  const go = () => { P.inkAt = Date.now(); if (P.conn) P.conn.send({ t: "ink", b: P.pad }); };
+  if (now || Date.now() - P.inkAt > 200) go(); else P.inkT = setTimeout(go, 200);
+}
+
+function playerStart(room) {
+  P.room = room;
+  P.cid = localStorage.getItem("kf-cid") || Math.random().toString(36).slice(2) + Date.now().toString(36);
+  localStorage.setItem("kf-cid", P.cid);
+  $("pName").value = localStorage.getItem("kf-name") || "";
+  const saved = JSON.parse(sessionStorage.getItem("kf-seat") || "null");
+  if (saved && saved.room === room) P.seat = saved.seat;
+  show("p-join"); renderPSeats(null);
+  P.peer = new Peer(undefined, Room.peerOptions());
+  P.peer.on("open", connectToHost);
+  P.peer.on("error", (err) => {
+    if (err.type === "peer-unavailable") { $("pJoinMsg").textContent = `部屋 ${room} が見つかりません。番号がちがうか、部屋が終わったのかもしれません（自動でもう一度ためします）`; setTimeout(connectToHost, 4000); }
+    else if (["network", "server-error", "socket-error", "socket-closed"].includes(err.type)) $("pJoinMsg").textContent = "通信サーバーにつながりません。電波を確かめてください";
+  });
+  P.peer.on("disconnected", () => { if (!P.peer.destroyed) setTimeout(() => P.peer.reconnect(), 2000); });
+}
+function localPlayerInit(conn) {
+  P.room = Room.code; P.conn = conn;
+  P.cid = localStorage.getItem("kf-cid") || Math.random().toString(36).slice(2) + Date.now().toString(36);
+  localStorage.setItem("kf-cid", P.cid);
+  $("rMyName").value = localStorage.getItem("kf-name") || "";
+}
+function localJoin(seat, name) { $("pName").value = name; sendJoin(seat); }
+
+function connectToHost() {
+  if (P.conn && P.conn.open) return;
+  $("pJoinMsg").textContent = "部屋につないでいます…";
+  const conn = P.peer.connect(ID_PREFIX + P.room, { reliable: true });
+  P.conn = conn;
+  conn.on("open", () => { $("pJoinMsg").textContent = "つながりました！"; if (P.seat >= 0) sendJoin(P.seat); Room.miniStart(P.peer, P.room); });
+  conn.on("data", playerReceive);
+  setTimeout(() => {
+    if (P.conn !== conn || conn.open) return;
+    $("pJoinMsg").textContent = `部屋 ${P.room} から返事がありません。部屋が終わったか、司会の画面が閉じているのかもしれません（自動でもう一度ためします）`;
+    P.conn = null; try { conn.close(); } catch (e) {} connectToHost();
+  }, 8000);
+  conn.on("close", () => {
+    if (P.conn !== conn) return;
+    $("pJoinMsg").textContent = "接続が切れました。つなぎ直しています…";
+    if (P.seat >= 0) show("p-join");
+    setTimeout(connectToHost, 2000);
+  });
+}
+function sendJoin(i) {
+  const name = $("pName").value.trim().slice(0, 10);
+  localStorage.setItem("kf-name", name);
+  P.seat = i;
+  sessionStorage.setItem("kf-seat", JSON.stringify({ room: P.room, seat: i }));
+  P.conn.send({ t: "join", seat: i, name, cid: P.cid });
+}
+function renderPSeats(seats) {
+  $("pSeats").innerHTML = "";
+  for (let i = 0; i < SEATS; i++) {
+    const s = seats ? seats[i] : null;
+    const b = document.createElement("button");
+    b.innerHTML = `${i + 1}<small>${s && s.taken ? esc(s.name) : "あき"}</small>`;
+    b.disabled = !seats || (s && s.taken && i !== P.seat);
+    b.addEventListener("click", () => {
+      if (!$("pName").value.trim()) { $("pJoinMsg").textContent = "先になまえを入れてください"; $("pName").focus(); return; }
+      sendJoin(i);
+    });
+    $("pSeats").appendChild(b);
+  }
+}
+function playerReceive(m) {
+  if (!m || typeof m !== "object") return;
+  if (Room.local) {
+    if (m.t === "lobby") { Room.renderLobby(); return; }
+    if (m.t === "taken") { P.seat = -1; Room.lobbyMsg("その番号はもう使われています。ほかの番号をえらんでください"); Room.renderLobby(); return; }
+    if (m.t === "state" && m.phase === "lobby") { P.state = m; P.seat = m.seat; Room.showLobby(); return; }
+  }
+  if (m.t === "lobby") { if (!P.state) renderPSeats(m.seats); return; }
+  if (m.t === "taken") { P.seat = -1; sessionStorage.removeItem("kf-seat"); renderPSeats(m.seats); $("pJoinMsg").textContent = "その番号はもう使われています。ほかの番号をえらんでください"; return; }
+  if (m.t === "state") { P.state = m; P.seat = m.seat; renderPlay(); }
+}
+
+function renderPlay() {
+  const s = P.state;
+  // 入力中の文字は画面を描き直しても消さない（まちがえたとき・番が変わったときは消す）
+  let typing = $("pText") ? $("pText").value : "";
+  const newWrong = (s.wrongN || 0) !== P.lastWrongN && (s.wrongN || 0) > 0; P.lastWrongN = s.wrongN || 0;
+  if (newWrong) typing = "";
+  show("p-play");
+  if (Room.local && !document.body.classList.contains("mini-scene")) { document.body.classList.add("mini-scene"); initScene(); }
+  if (!P.ro && window.ResizeObserver) { P.ro = new ResizeObserver(() => document.body.style.setProperty("--pb", $("pBody").offsetHeight + "px")); P.ro.observe($("pBody")); }
+  $("pSeatNo").textContent = s.seat + 1;
+  $("pSeatNo").style.color = LANE[s.seat];
+  $("pNameShow").textContent = s.name;
+  clearInterval(P.timer);
+  const body = $("pBody");
+  const acts = Room.actsHtml(s);
+  const mySlots = (s.owner || []).map((o, k) => (o === s.seat ? k : -1)).filter((k) => k >= 0);
+  const st = STAGES[s.boss] || STAGES[1];
+  if (s.phase === "lobby") {
+    body.innerHTML = `<div class="msg">参加できました！<br>スタートを待ってください</div>`;
+  } else if (s.phase === "launch" || s.phase === "intro") {
+    body.innerHTML = `<div class="msg">${s.phase === "launch" ? "出陣！" : s.boss === 4 ? "最後の1問！" : `ステージ${s.boss}　${st.place}`}</div>
+      <div class="sub">あなたは <b>${mySlots.map((k) => k + 1).join("・")}番目</b> に書きます。<br>${LIMIT}秒で書けないと、次の人に交代します</div>`;
+  } else if (s.phase === "answering") {
+    const mine = s.owner[s.ans] === s.seat;
+    const who = `${s.ans + 1}番 ${esc(s.names[s.owner[s.ans]] || "")}`;
+    const nextMine = s.owner.findIndex((o, k) => k > s.ans && o === s.seat);
+    document.body.classList.toggle("writer", mine);
+    body.innerHTML = mine
+      ? `<div class="myturn">あなたの番！（${s.ans + 1}番）</div>
+        <div class="pread">${clueHtml(s)}</div>
+        <div class="pcount" id="pCount"></div>
+        <div class="pad" id="pPad"></div>
+        <div class="padbtns"><button class="ghost" id="pUndo">1画もどす</button><button class="ghost" id="pClear">消す</button><button class="main" id="pSend">送る</button></div>
+        <div class="msg" id="pSent">${s.judging ? "判定中…" : s.wrongMsg ? `<span class="buzz">${esc(s.wrongMsg)}</span>` : "1マスに1文字ずつ書く"}</div>`
+      : `<div class="pread">${clueHtml(s)}</div><div class="pcount" id="pCount"></div>
+        ${s.wrongMsg ? `<div class="msg buzz">${esc(s.wrongMsg)}</div>` : ""}
+        <div class="msg">${who} が書いています…</div>
+        ${nextMine >= 0 ? `<div class="sub">あなたの番は ${nextMine + 1}番目（時間切れが出たら交代）</div>` : mySlots.every((k) => k < s.ans) ? `<div class="sub">あなたの番は終わりました。みんなを応援しよう！</div>` : ""}`;
+    if (mine) {
+      const k = "q" + s.qNo + "-" + s.ans;
+      if (P.lastKey !== k || P.pad.length !== s.n) { P.pad = Array.from({ length: s.n }, () => []); P.lastBox = 0; }
+      buildPad(s.n);
+      const repaint = () => { buildPad(s.n); sendInk(true); };
+      $("pUndo").addEventListener("click", () => { let i = P.lastBox; if (!P.pad[i] || !P.pad[i].length) i = P.pad.map((b) => b.length).reduce((a, l, j) => (l ? j : a), -1); if (i >= 0) { P.pad[i].pop(); P.lastBox = i; repaint(); } });
+      $("pClear").addEventListener("click", () => { P.pad = P.pad.map(() => []); P.lastBox = 0; repaint(); });
+      $("pSend").addEventListener("click", () => {
+        if (P.pad.every((b) => !b.length)) { $("pSent").textContent = "書いてから送ってください"; return; }
+        if (P.pad.some((b) => !b.length)) { $("pSent").textContent = "まだ書いていないマスがあります"; return; }
+        $("pSend").disabled = true; $("pSent").textContent = "判定中…";
+        P.conn.send({ t: "answer", b: P.pad });
+      });
+      if (s.judging) $("pSend").disabled = true;
+      if (P.lastKey !== k) { P.lastKey = k; if (navigator.vibrate) navigator.vibrate(200); }
+      else if (newWrong) { if (navigator.vibrate) navigator.vibrate([120, 60, 240]); }
+    }
+    const end = Date.now() + s.remainMs;
+    const tick = () => {
+      const el = $("pCount"); if (!el) return;
+      const sec = Math.max(0, Math.ceil((s.paused ? s.remainMs : end - Date.now()) / 1000));
+      el.textContent = `のこり ${sec}秒`; el.classList.toggle("hurry", sec <= 5);
+    };
+    tick(); if (!s.paused) P.timer = setInterval(tick, 200);
+  } else if (s.phase === "hit") {
+    body.innerHTML = `<div class="presult" style="color:#2ec27e">正解！</div><div class="pclue" style="display:block">${kj(s.kanji)}</div><div class="msg">「${esc(s.reading)}」</div>
+      <div class="sub">${s.qNo >= s.qTotal ? "最後の敵に命中！" : "同じ人が、次の漢字に挑戦します"}</div>`;
+    const k = "hit" + s.qNo;
+    if (P.lastKey !== k) { P.lastKey = k; if (navigator.vibrate) navigator.vibrate(100); }
+  } else if (s.phase === "miss") {
+    const left = SEATS - s.ans;
+    body.innerHTML = `<div class="presult" style="color:#ff5050">時間切れ</div>
+      <div class="msg">${left > 0 ? `時間切れ… のこり ${left}人<br>次は ${s.ans + 1}番 ${esc(s.names[s.owner[s.ans]] || "")}` : "全滅…"}</div>`;
+    const k = "miss" + s.qNo + "-" + s.ans;
+    if (P.lastKey !== k) { P.lastKey = k; if (navigator.vibrate) navigator.vibrate([300, 100, 300]); }
+  } else if (s.phase === "result") {
+    body.innerHTML = `<div class="presult" style="color:${s.outcome === "clear" ? "#ffe066" : "#ff7a7a"}">${s.outcome === "clear" ? "クリア！" : "ゲームオーバー"}</div>
+      <div class="msg">${s.cleared} / ${s.qTotal} 問 正解</div>
+      ${s.outcome === "over" && s.kanji ? `<div class="sub">最後の漢字：${esc(s.kanji)}（${esc(s.reading)}）</div>` : ""}${acts}`;
+  }
+  if (s.phase !== "answering") document.body.classList.remove("writer");
+  Room.bindActs(s, (m) => P.conn.send(m));
+  if (document.body.classList.contains("mini-scene") && H.order.length) renderHud();
+}
+
+// =====================================================================
+// 起動
+// =====================================================================
+Room.init({
+  prefix: ID_PREFIX, title: "📖 漢字手書きクイズ",
+  desc: '<span class="w">墨の異界へ出陣！</span><span class="w">ボスが撃ってくる読みを、</span><span class="w">スマホに漢字で書いて</span><span class="w">斬り返そう。</span><span class="w">25秒で書けないと</span><span class="w">次の人へ交代。</span>',
+  settingsHtml: `
+    <p class="r-note"><span class="w">全10問（ボス3体×3問＋ラスボス1問）。</span><span class="w">1人25秒。</span><span class="w">まちがいは何度でも書き直せる。</span><span class="w">時間切れ5回でゲームオーバー。</span></p>
+    <p class="r-note"><span class="w">書いた字は Google の手書き認識で読み取ります</span><span class="w">（送るのは書いた線だけ）。</span></p>
+    <p class="r-note" id="poolInfo"></p>
+    <div class="r-line"><button class="ghost small" id="btnResetUsed">出た漢字の記録を消す</button></div>`,
+  audio, hostReceive, hostDrop, playerReceive, localPlayerInit, localJoin, seatList, start, snapshot, apply, onSync, viewInit,
+  acts: { begin, stageIn, ask, judge, judging, judgeFail, ink: inkAct, okLast, fail, nextQ, finish, lobby: backToLobby, again: () => start(true) },
+  hubInit(code) { H.code = code; },
+  miniScene: true,
+  miniPrepare(room) { H.code = room; document.body.classList.add("mini-scene"); initScene(); },
+  mySeat: () => (P.state ? P.seat : -1), myRoom: () => P.room,
+  onConnOpen(conn) { conn.send({ t: "lobby", seats: seatList() }); },
+  seatHint: (i) => `${i + 1}番目に答える`,
+  seatState: (i) => (H.phase === "lobby" ? "" : slotsOf(i).map((k) => (k < H.ans ? `${k + 1}番 アウト` : k === H.ans && H.phase === "answering" ? `${k + 1}番 回答中…` : `${k + 1}番 待ち`)).join(" / ")),
+  lobbyExtra() { renderPool(); },
+  phaseText() {
+    if (H.phase === "result") return H.outcome === "clear" ? `クリア！ ${H.cleared} / ${H.order.length} 問` : `ゲームオーバー ${H.cleared} / ${H.order.length} 問`;
+    const lb = { launch: "出陣", intro: "ボス登場", answering: `${H.ans + 1}番が回答中`, hit: "正解！", miss: "時間切れ" }[H.phase] || "";
+    return `第${H.qi + 1}問 / 全${H.order.length}問　のこり${SEATS - H.ans}人　${lb}`;
+  },
+  guide() {
+    if (H.phase === "answering" && H.lastWrong) return `「${H.lastWrong}」と読み取りました。正しく書けているのに読みちがえたときは「正解にする」を押してください。`;
+    return {
+      launch: "自動で進みます。",
+      intro: "まもなく読みが飛んできます。",
+      answering: "答える人のスマホに、漢字を1マス1文字で書いて送ります。まちがいはブブーで、同じ人が何度でも書き直せます。25秒で時間切れです。",
+      hit: "正解！ 自動で次へ進みます。",
+      miss: "時間切れ。次の人が同じ漢字に挑戦します。",
+      result: "もう一度遊ぶか、ロビーへ戻ります。",
+    }[H.phase] || "";
+  },
+  mcInfo() {
+    if (H.phase === "result") return `<h3>これまでの結果</h3><div class="r-note">${H.log.map((x) => `${x.ok ? "⭕" : "❌"} ${kj(x.k)}（${esc(x.r)}）`).join("<br>")}</div>`;
+    const q = curQ();
+    if (!q) return `<p class="r-note">まだ始まっていません</p>`;
+    return `<h3>いまの問題</h3><div style="font-weight:bold;font-size:22px">${esc(clueText(q))}</div><div class="r-note">正解：<b style="font-size:22px">${esc(answers(q).join("・"))}</b></div>`;
+  },
+  displayLobby() { renderLobby(); },
+  viewPrepare(room) {
+    H.code = room;
+    const url = Room.joinUrl(room);
+    $("roomCode").textContent = room; $("roomSmall").textContent = room; $("roomUrl").textContent = url;
+    $("qr").innerHTML = Room.qrImg(url, 8);
+  },
+  viewMsg(t) { $("lobbyMsg").textContent = t; },
+});
+$("btnResetUsed").addEventListener("click", async () => { if (await uiConfirm("出た漢字の記録を消して、全部の漢字をもう一度出せるようにしますか？", "消す")) { localStorage.removeItem(USED_KEY); Room.renderLobby(); } });
+Room.boot(playerStart);
+if (params.get("view") || !params.get("room")) initScene();
+</script>
+</body>
+</html>
