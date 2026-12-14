@@ -109,7 +109,7 @@ body .r-screen button.r-role::before { position: absolute; left: 14px; top: 50%;
 body .r-screen button#rRoleMc { background: linear-gradient(135deg, #ff6b4a, #c2182b) !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 4px 0 #6e0d18, 0 8px 16px rgba(0,0,0,.35) !important; }
 body .r-screen button#rRoleMc::before { content: "🎤"; }
 body .r-screen button#rRolePlayer { background: linear-gradient(135deg, #4f8bff, #1636a8) !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 4px 0 #0b1f66, 0 8px 16px rgba(0,0,0,.35) !important; }
-body .r-screen button#rRolePlayer::before { content: "🙋"; }
+body .r-screen button#rRolePlayer::before { content: "🙋🏻"; }
 body .r-screen .r-role small { font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif; font-weight: 800; font-size: 13px !important; color: rgba(255,255,255,.92); }
 /* 入力欄 */
 body .r-screen input[type=text], body .r-screen select, body #p-join input[type=text] { border: 3px solid #ffd23f !important; border-radius: 14px !important; background: #fff !important; color: #1b2238 !important; font-weight: 800; box-shadow: inset 0 2px 4px rgba(0,0,0,.15); }
