@@ -165,6 +165,8 @@
 
   /* ドカーン（衝撃波・火花・斜めの帯・文字のブレ） */
   #fx { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9; }
+  /* 爆弾は bombFx（canvas）に描く。.bombBall は位置の目印だけ（2026-12-14） */
+  #bombFx { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 8; }
   #overlay.boom { background: rgba(12,16,24,.93); color: #fff; animation: dim .3s ease-out; }
   #overlay.boom::before {
     content: ""; position: absolute; left: -15vw; right: -15vw; top: 50%; height: 30vmin; margin-top: -17vmin;
@@ -514,6 +516,118 @@ function boomFx(x, y) {
   };
   requestAnimationFrame(step);
 }
+// ---- 爆弾の絵（2026-12-14 Ryotaさん「燃えている感じ・導火線が時間で短くなる」をリアルに） ----
+// 黒い鉄の玉・口金・ねじった導火線。導火線は残り時間に合わせて短くなり、先で火が燃えて火花と煙が出る。
+// 残り5秒で玉が赤く焼け、火花が増える。判定中（止まっているとき）は火が小さくなる。
+// 次の人へ移るときは、前の位置からすべるように動く。爆発は今までどおり boomFx
+const BombFx = (() => {
+  let c = null, g = null, W = 0, Hh = 0, dpr = 1, last = 0, pos = null;
+  const parts = [], smoke = [];
+  function size() {
+    W = innerWidth; Hh = innerHeight; dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(W * dpr); c.height = Math.round(Hh * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  // 導火線の道すじ（口金から右上へ曲がる3次ベジェ）。t=0 が根元、t=1 が火のついていない長さいっぱい
+  function fusePt(x, y, R, t) {
+    const p0 = [x, y - R * 1.02], p1 = [x - R * .1, y - R * 1.75], p2 = [x + R * .95, y - R * 1.55], p3 = [x + R * 1.05, y - R * 2.25];
+    const u = 1 - t, a = u * u * u, b = 3 * u * u * t, cc = 3 * u * t * t, d = t * t * t;
+    return [a * p0[0] + b * p1[0] + cc * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + cc * p2[1] + d * p3[1]];
+  }
+  function draw(now) {
+    requestAnimationFrame(draw);
+    const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+    const el = document.getElementById("bombBall");
+    const rect = el && el.offsetParent ? el.getBoundingClientRect() : null;
+    if (!rect && !parts.length && !smoke.length) { if (c && c.dataset.on) { g.clearRect(0, 0, W, Hh); delete c.dataset.on; } pos = null; return; }
+    if (!c) { c = document.createElement("canvas"); c.id = "bombFx"; document.body.appendChild(c); g = c.getContext("2d"); size(); addEventListener("resize", size); }
+    if (c.width !== Math.round(innerWidth * dpr)) size();
+    c.dataset.on = "1";
+    g.clearRect(0, 0, W, Hh);
+    const vm = Math.min(W, Hh) / 100;
+    if (rect) {
+      const R = rect.width * .36;
+      const tx = rect.left + rect.width / 2, ty = rect.top + rect.height * .66;
+      if (!pos || Math.hypot(tx - pos[0], ty - pos[1]) > rect.width * 6) pos = [tx, ty];
+      pos[0] += (tx - pos[0]) * Math.min(1, dt * 9); pos[1] += (ty - pos[1]) * Math.min(1, dt * 9);
+      const x = pos[0], y = pos[1];
+      const running = H.phase === "answering" && H.fuse.running;
+      const r = Math.max(0, Math.min(1, fuseRemain() / (H.timeLimit * 1000)));
+      const hurry = document.getElementById("host-game").classList.contains("hurry");
+      const heat = hurry ? .55 + .45 * Math.sin(now / 90) : 0;
+      // 影
+      g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(x, y + R * .98, R * .8, R * .18, 0, 0, Math.PI * 2); g.fill();
+      // 鉄の玉
+      let gr = g.createRadialGradient(x - R * .35, y - R * .4, R * .1, x, y, R * 1.05);
+      gr.addColorStop(0, hurry ? "#6b2a22" : "#4a4f5a"); gr.addColorStop(.45, hurry ? "#2a0d0b" : "#1b1e25"); gr.addColorStop(1, "#050608");
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill();
+      if (heat) {
+        g.globalCompositeOperation = "lighter";
+        gr = g.createRadialGradient(x, y + R * .2, R * .2, x, y, R * 1.15);
+        gr.addColorStop(0, "rgba(255,70,20," + (.35 * heat).toFixed(3) + ")"); gr.addColorStop(1, "rgba(255,40,10,0)");
+        g.fillStyle = gr; g.beginPath(); g.arc(x, y, R * 1.15, 0, Math.PI * 2); g.fill();
+        g.globalCompositeOperation = "source-over";
+      }
+      // 照り返し（左上の光・右下のふちの青い光）
+      gr = g.createRadialGradient(x - R * .42, y - R * .45, 0, x - R * .42, y - R * .45, R * .45);
+      gr.addColorStop(0, "rgba(255,255,255,.75)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = gr; g.beginPath(); g.arc(x - R * .42, y - R * .45, R * .45, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = "rgba(120,170,255,.35)"; g.lineWidth = R * .08; g.beginPath(); g.arc(x, y, R * .93, Math.PI * .05, Math.PI * .55); g.stroke();
+      // 口金
+      const cw = R * .62, ch = R * .34;
+      gr = g.createLinearGradient(x - cw / 2, 0, x + cw / 2, 0);
+      gr.addColorStop(0, "#3c3f46"); gr.addColorStop(.35, "#b9bfca"); gr.addColorStop(.6, "#6d727c"); gr.addColorStop(1, "#2a2d33");
+      g.fillStyle = gr; g.fillRect(x - cw / 2, y - R * .98 - ch * .55, cw, ch);
+      g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(x - cw / 2, y - R * .98 + ch * .3, cw, ch * .15);
+      // 導火線（ねじった縄）。残り r の長さだけ描く
+      const steps = Math.max(2, Math.round(34 * r));
+      g.lineCap = "round";
+      g.strokeStyle = "#7a5a32"; g.lineWidth = R * .16; g.beginPath();
+      for (let i = 0; i <= steps; i++) { const p = fusePt(x, y, R, r * i / steps); if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }
+      g.stroke();
+      g.strokeStyle = "rgba(40,25,10,.7)"; g.lineWidth = R * .05;
+      for (let i = 0; i < steps * 2; i++) { const p = fusePt(x, y, R, r * i / (steps * 2)); g.beginPath(); g.moveTo(p[0] - R * .06, p[1] - R * .05); g.lineTo(p[0] + R * .06, p[1] + R * .05); g.stroke(); }
+      const tip = fusePt(x, y, R, r);
+      // 燃えている先：こげた黒い先と、ゆらぐ炎
+      g.fillStyle = "#1a1008"; g.beginPath(); g.arc(tip[0], tip[1], R * .1, 0, Math.PI * 2); g.fill();
+      const fl = (running ? 1 : .45) * (.85 + .15 * Math.sin(now / 37) + .1 * Math.sin(now / 13));
+      const fr = R * (hurry ? .95 : .7) * fl;
+      g.globalCompositeOperation = "lighter";
+      gr = g.createRadialGradient(tip[0], tip[1], 0, tip[0], tip[1], fr);
+      gr.addColorStop(0, "rgba(255,255,230,.95)"); gr.addColorStop(.25, "rgba(255,210,90,.8)"); gr.addColorStop(.6, "rgba(255,110,30,.35)"); gr.addColorStop(1, "rgba(255,60,0,0)");
+      g.fillStyle = gr; g.beginPath(); g.arc(tip[0], tip[1], fr, 0, Math.PI * 2); g.fill();
+      g.globalCompositeOperation = "source-over";
+      // 火花と煙を出す
+      if (running) {
+        const n = (hurry ? 9 : 4) * dt * 60 * (.6 + Math.random() * .8);
+        for (let i = 0; i < n; i++) {
+          const a = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.6, v = (8 + Math.random() * (hurry ? 34 : 22)) * vm;
+          parts.push({ x: tip[0], y: tip[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .25 + Math.random() * .45, age: 0 });
+        }
+        if (Math.random() < dt * (hurry ? 14 : 8)) smoke.push({ x: tip[0], y: tip[1], vx: (Math.random() - .5) * 2 * vm, vy: -(4 + Math.random() * 4) * vm, r: R * .18, age: 0, life: 1.4 + Math.random() });
+      } else if (Math.random() < dt * 3) smoke.push({ x: tip[0], y: tip[1], vx: (Math.random() - .5) * vm, vy: -3 * vm, r: R * .12, age: 0, life: 1.2 });
+    }
+    // 煙（灰色でふくらみながら上へ）
+    for (let i = smoke.length - 1; i >= 0; i--) {
+      const p = smoke[i]; p.age += dt; if (p.age > p.life) { smoke.splice(i, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt; const k = p.age / p.life, rr = p.r * (1 + k * 3);
+      g.fillStyle = "rgba(150,150,160," + (.28 * (1 - k)).toFixed(3) + ")"; g.beginPath(); g.arc(p.x, p.y, rr, 0, Math.PI * 2); g.fill();
+    }
+    // 火花（白→黄→橙の短い筋。重さで落ちる）
+    g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i]; p.age += dt; if (p.age > p.life) { parts.splice(i, 1); continue; }
+      const ox = p.x, oy = p.y; p.vy += 60 * vm * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      const k = p.age / p.life;
+      g.strokeStyle = k < .3 ? "rgba(255,255,220,.95)" : k < .65 ? "rgba(255,200,80," + (1 - k * .6).toFixed(3) + ")" : "rgba(255,110,40," + (1 - k).toFixed(3) + ")";
+      g.lineWidth = Math.max(1, .45 * vm * (1 - k * .6));
+      g.beginPath(); g.moveTo(ox - (p.x - ox) * 1.5, oy - (p.y - oy) * 1.5); g.lineTo(p.x, p.y); g.stroke();
+    }
+    g.globalCompositeOperation = "source-over";
+    if (parts.length > 400) parts.splice(0, parts.length - 400);
+  }
+  requestAnimationFrame(draw);
+  return {};
+})();
 function centerOf(el) {
   if (!el) return [innerWidth / 2, innerHeight / 2];
   const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2];
@@ -696,7 +810,7 @@ function renderSlots() {
     const mine = document.body.classList.contains("mini-scene") && P.state && H.owner[i] === P.seat;
     return `<div class="lane c${i + 1} ${H.slotState[i]} ${now ? "now" : ""} ${mine ? "mine" : ""}" style="--c:${LANE[i]}">
       <div class="cap"><span class="no">${i + 1}</span><span class="who">${who}</span></div>
-      <div class="tube"><div class="fill"></div><div class="txt${H.slotState[i] === "good" && !POPPED.has(H.qi + "-" + i + "-" + t) ? " pop" : ""}" style="--fs:${Math.min(4.4, 34 / Math.max(1, Array.from(t).length)).toFixed(2)};--n:${Math.max(1, Array.from(t).length)}">${tategaki(t)}</div>${i === H.turn && H.phase !== "done" ? '<div class="bombBall" id="bombBall">💣</div>' : ""}</div>
+      <div class="tube"><div class="fill"></div><div class="txt${H.slotState[i] === "good" && !POPPED.has(H.qi + "-" + i + "-" + t) ? " pop" : ""}" style="--fs:${Math.min(4.4, 34 / Math.max(1, Array.from(t).length)).toFixed(2)};--n:${Math.max(1, Array.from(t).length)}">${tategaki(t)}</div>${i === H.turn && H.phase !== "done" ? '<div class="bombBall" id="bombBall"></div>' : ""}</div>
       <div class="base"></div></div>`;
   }).join("");
   H.slotState.forEach((x, i) => { if (x === "good") POPPED.add(H.qi + "-" + i + "-" + H.slots[i]); });
