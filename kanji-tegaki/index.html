@@ -98,6 +98,7 @@
   body.mini-scene:has(#p-play.active) #inkPanel canvas { width: calc(var(--u) * 17); height: calc(var(--u) * 17); }
   body.mini-scene:has(#p-play.active) #inkPanel .lbl { font-size: calc(var(--u) * 3); }
   body.writer #inkPanel { display: none !important; }
+  .ver { font-size: calc(var(--u) * 3); color: var(--muted); }
   /* 書いている人のスマホは、指でページが動いたり拡大したりしない（ボタンは押せる） */
   body.writer, body.writer * { touch-action: none !important; }
   /* 答える人の書く欄 */
@@ -290,6 +291,7 @@
 <section id="p-join" class="screen p-screen">
   <h1>✍🏻 漢字手書きクイズ</h1>
   <div class="msg" id="pJoinMsg">部屋につないでいます…</div>
+  <div class="ver">版 12/14-5</div>
   <input type="text" id="pName" maxlength="10" placeholder="なまえ（ニックネーム）">
   <div class="sub"><span class="w">自分の番号を</span><span class="w">えらんでください</span><span class="w">（1番から順に答えます）</span></div>
   <div class="pseats" id="pSeats"></div>
@@ -1355,6 +1357,15 @@ for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEv
 // 書いている間は、スクロール・2本指の拡大・文字選択・長押しメニューを止める
 for (const ev of ["touchmove", "selectstart", "contextmenu", "dblclick"]) document.addEventListener(ev, (e) => { if (isWriting() && notField(e)) e.preventDefault(); }, { passive: false });
 document.addEventListener("touchmove", (e) => { if (e.touches && e.touches.length > 1 && notField(e)) e.preventDefault(); }, { passive: false });
+// 書いている間は、ボタンと入力欄のほかに指を置いた時点で止める（2回たたく拡大も長押しの選択も始まらない）
+document.addEventListener("touchstart", (e) => { if (isWriting() && notField(e) && !e.target.closest("button, a, label")) e.preventDefault(); }, { passive: false });
+// 拡大されたままなら、自分の番が来たときに元の大きさへ戻す
+function resetZoom() {
+  const m = document.querySelector("meta[name=viewport]"); if (!m) return;
+  const v = m.getAttribute("content");
+  m.setAttribute("content", v.replace(/,?\s*maximum-scale=[^,]*/, "") + ", maximum-scale=1.0001");
+  setTimeout(() => m.setAttribute("content", v), 60);
+}
 // 2回たたいて拡大するのを止める（ボタンは押せるまま）
 let lastTapAt = 0;
 document.addEventListener("touchend", (e) => {
@@ -1502,6 +1513,7 @@ function renderPlay() {
     const mine = s.owner[s.ans] === s.seat;
     const who = `${s.ans + 1}番 ${esc(s.names[s.owner[s.ans]] || "")}`;
     const nextMine = s.owner.findIndex((o, k) => k > s.ans && o === s.seat);
+    if (mine && !document.body.classList.contains("writer")) resetZoom();
     document.body.classList.toggle("writer", mine);
     body.innerHTML = mine
       ? `<div class="myturn">あなたの番！（${s.ans + 1}番）</div>
