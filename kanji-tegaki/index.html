@@ -312,9 +312,11 @@
 
 <script src="lib/peerjs.min.js"></script>
 <script src="lib/qrcode.js"></script>
-<script src="lib/room.js"></script>
-<script src="questions.js"></script>
-<script src="scene.js"></script>
+<!-- 公開先はファイルを1本ずつ最大10分ためる。新しい index.html と古い scene.js が混ざると止まる（12/14 出陣が真っ黒になった）。
+     room.js・questions.js・scene.js を直したら、下の v= をそろえて上げる -->
+<script src="lib/room.js?v=1214c"></script>
+<script src="questions.js?v=1214c"></script>
+<script src="scene.js?v=1214c"></script>
 <script>
 const SEATS = 5;           // 回答者の数＝ミスできる回数（1人1回まで時間切れOK）
 const LIMIT = 25;          // 1回の制限時間（秒）。書くのは打つより時間がかかるので25秒（2026-12-14）
@@ -1164,7 +1166,7 @@ function begin(o) {
   // 数字は背景の紙に筆で「三・二・一」と書く（絵が無いときだけ文字で出す）。出陣は字と朱の落款
   [["3", 300], ["2", 1300], ["1", 2300], ["出陣", 3300]].forEach(([t, ms], i) => fx(ms, () => {
     sfx.count(i === 3, i);
-    if (!SC) { overlay("count", t); return; }
+    if (!SC || !SC.count) { overlay("count", t); if (SC) { if (i < 3) SC.charge((i + 1) / 3); else SC.warp(true); } return; }
     if (i < 3) { SC.count(3 - i); SC.charge((i + 1) / 3); } else { SC.count(0); SC.warp(true); overlay("ink", t, "一筆"); }
   }));
   fx(4400, hideOverlay);
