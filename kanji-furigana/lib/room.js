@@ -232,7 +232,7 @@ R.init = function (app) {
     document.head.appendChild(lk);
   }
   // ゲームの名前の先頭の絵文字は、金色の文字とは分けて出す
-  const m = String(app.title).match(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u);
+  const m = String(app.title).match(/^(\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?)\s*/u); // 肌の色（✍🏻 など）も絵文字に含める
   const emo = m ? m[1] : "", name = m ? app.title.slice(m[0].length) : app.title;
   const wrap = document.createElement("div");
   wrap.innerHTML = `
