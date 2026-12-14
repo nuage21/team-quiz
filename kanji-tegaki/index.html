@@ -1124,6 +1124,13 @@ async function googleInk(strokes) {
     return ((j[1] && j[1][0] && j[1][0][1]) || []).filter((x) => Array.from(x).length === 1);
   } finally { clearTimeout(tm); }
 }
+// 雑に書いた字を落とす（Google は崩れた字でも当ててしまうため、12/14 本人の指摘）。
+// 画数がお手本より2割（最低1画）を超えて少ない、または1.5倍＋2画より多いマスがあれば true
+function strokesOk(ch, n) {
+  const want = STROKES[ch]; if (!want) return true;
+  return n >= want - Math.max(1, Math.round(want * 0.2)) && n <= Math.ceil(want * 1.5) + 2;
+}
+function roughBoxes(text, boxes) { return Array.from(text).some((ch, i) => !strokesOk(ch, (boxes[i] || []).length)); }
 // 部屋の親だけが読み取る。1マスごとの1番目の候補をつないで、答えと同じなら正解
 async function recognize(boxes) {
   const key = H.qi + "-" + H.ans;
@@ -1131,7 +1138,7 @@ async function recognize(boxes) {
   let text = null;
   try { const res = await Promise.all(boxes.map(googleInk)); text = res.map((c) => c[0] || "？").join(""); } catch (e) { text = null; }
   if (H.phase !== "answering" || key !== H.qi + "-" + H.ans) { H.judging = false; return; }
-  if (text === null) Room.run("judgeFail"); else Room.run("judge", text);
+  if (text === null) Room.run("judgeFail"); else Room.run("judge", text, roughBoxes(text, boxes));
 }
 function inkAct(boxes) { H.ink = boxes; drawInkPanel(); }
 function judging() { if (H.phase !== "answering") return; H.judging = true; H.wrongMsg = "判定中…"; renderHud(); broadcast(); }
@@ -1201,15 +1208,17 @@ function ask() {
 }
 
 // 読み取った字（text）が答えと同じなら正解
-function judge(text) {
+function judge(text, rough) {
   if (H.phase !== "answering") return;
   H.judging = false;
-  if (answers(curQ()).includes(text)) hit(text); else wrong(text);
+  if (!answers(curQ()).includes(text)) wrong(text);
+  else if (rough) wrong(text, "ブブー！画数が合いません。ていねいに書こう");
+  else hit(text);
 }
 // まちがい：ブブーと鳴らして、同じ人が書き直す。時間は止めない
-function wrong(text) {
+function wrong(text, msg) {
   H.wrongN++; H.lastWrong = text;
-  H.wrongMsg = `ブブー！「${text}」と読みました`;
+  H.wrongMsg = msg || `ブブー！「${text}」と読みました`;
   sfx.buzz(); shakeKanji();
   renderHud(); controls(okCtl()); broadcast();
 }
@@ -1596,6 +1605,7 @@ Room.init({
     return `第${H.qi + 1}問 / 全${H.order.length}問　のこり${SEATS - H.ans}人　${lb}`;
   },
   guide() {
+    if (H.phase === "answering" && H.lastWrong && H.wrongMsg.includes("画数")) return `「${H.lastWrong}」と読めましたが、画数が合わないので不正解にしました。ていねいに書けているときは「正解にする」を押してください。`;
     if (H.phase === "answering" && H.lastWrong) return `「${H.lastWrong}」と読み取りました。正しく書けているのに読みちがえたときは「正解にする」を押してください。`;
     return {
       launch: "自動で進みます。",
