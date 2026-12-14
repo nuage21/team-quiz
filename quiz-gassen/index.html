@@ -179,6 +179,9 @@
   .field > span { flex: none; }
   .phone .field select, .phone .field input { font: inherit; font-size: 17px; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--line); background: #fff; color: #222; width: auto; min-width: 0; flex: 1; max-width: 70%; text-align: left; }
   .phone .field input.qn { flex: none; width: 90px; text-align: center; }
+  .qnwrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .qnmax { font-size: 14px; color: #c9d4f0; }
+  .qnmax b { color: var(--gold); }
   .keyrow { display: flex; gap: 8px; align-items: center; }
   .phone .keyrow input { flex: 1; min-width: 0; font-size: 20px; letter-spacing: .15em; text-transform: uppercase; text-align: center; }
   .keyrow button { flex: none; }
@@ -399,7 +402,8 @@
     <h3>設定</h3>
     <div class="field"><span>チーム数</span><select id="optTeams"></select></div>
     <div class="field"><span>制限時間</span><select id="optLimit"><option value="20">1問 20秒</option><option value="30" selected>1問 30秒</option><option value="45">1問 45秒</option><option value="60">1問 60秒</option><option value="90">1問 90秒</option></select></div>
-    <div class="field"><span>問題の数</span><span><input type="number" class="qn" id="optQn" min="1" step="1" inputmode="numeric"> 問</span></div>
+    <div class="field" id="orderRow"><span>出す順番</span><select id="optOrder"><option value="seq">順番どおり</option><option value="rand">ランダム</option></select></div>
+    <div class="field"><span>問題の数</span><span class="qnwrap"><input type="number" class="qn" id="optQn" min="1" step="1" inputmode="numeric"> 問<span class="qnmax">（最大<b id="qnMax"></b>問）</span><button class="small" id="btnQnAll">全部</button></span></div>
     <p class="note" id="qnNote"></p>
     <div class="err" id="qnErr"></div>
     <div class="scorehelp">
@@ -624,7 +628,7 @@ function getCid() {
 // answers[i]: cid → { v, at }。manual[i]: 正規化した答え → true/false（手で直した分）
 const H = {
   code: "", peer: null, conns: new Map(), views: new Set(), localConn: null,
-  members: {}, phase: "lobby", order: [], qi: -1, deadline: 0, limit: 30, mode: "rate", teamN: TEAM_COUNT, qn: 0, src: "", key: "", extra: [],
+  members: {}, phase: "lobby", order: [], qi: -1, deadline: 0, limit: 30, mode: "rate", teamN: TEAM_COUNT, qn: 0, src: "", key: "", extra: [], shuf: false,
   answers: [], manual: [], roster: [], scores: [], timer: null, closeTimer: null,
   role: "mc", auto: false, autoTimer: null, autoAt: 0,
 };
@@ -632,9 +636,9 @@ const H = {
 const AUTO_MS = { closed: 2500, reveal: 8000, ranking: 6000 };
 
 function save() {
-  const { code, members, phase, order, qi, limit, mode, teamN, qn, src, key, extra, answers, manual, roster, scores, role } = H;
+  const { code, members, phase, order, qi, limit, mode, teamN, qn, src, key, extra, shuf, answers, manual, roster, scores, role } = H;
   const m = {}; for (const [c, x] of Object.entries(members)) m[c] = { name: x.name, team: x.team };
-  localStorage.setItem(SAVE_KEY, JSON.stringify({ code, members: m, phase: phase === "question" ? "closed" : phase, order, qi, limit, mode, teamN, qn, src, key, extra, answers, manual, roster, scores, role, at: Date.now() }));
+  localStorage.setItem(SAVE_KEY, JSON.stringify({ code, members: m, phase: phase === "question" ? "closed" : phase, order, qi, limit, mode, teamN, qn, src, key, extra, shuf, answers, manual, roster, scores, role, at: Date.now() }));
 }
 function loadSaved() {
   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); return s && s.code && s.role && Date.now() - (s.at || 0) < 1000 * 60 * 60 * 12 ? s : null; } catch (e) { return null; }
@@ -796,7 +800,7 @@ async function useKey() {
   if (!r.ok) { $("keyErr").textContent = "この鍵の問題は見つかりませんでした。鍵を確かめてください。"; return; }
   const qs = (r.questions || []).filter((q) => q && q.q && (Array.isArray(q.c) ? Number.isInteger(q.a) && q.a >= 0 && q.a < q.c.length : Array.isArray(q.a) && q.a.length));
   if (!qs.length) { $("keyErr").textContent = `「${r.name}」には、まだ問題がありません。問題登録アプリで足してから、もう一度「入れる」を押してください。`; return; }
-  Object.assign(H, { src: String(r.name), key, extra: qs });
+  Object.assign(H, { src: String(r.name), key, extra: qs, shuf: false });
   setExtra(H.src, H.extra);
   H.qn = defaultQn(); $("optKey").value = "";
   showSrc(); checkQn(); save(); sendViewAll(); renderHubLobby();
@@ -815,13 +819,15 @@ function showSrc() {
   $("keyIn").style.display = H.src ? "none" : "";
   $("btnKeyOff").style.display = H.src ? "" : "none";
   $("srcWin").innerHTML = H.src
-    ? `<div class="t">${esc(H.src)}</div><div class="s">${N}問・作った順に出します</div>`
+    ? `<div class="t">${esc(H.src)}</div><div class="s">${N}問・${H.shuf ? "ランダムに" : "作った順に"}出します</div>`
     : `<div class="t">デフォルト</div><div class="s">いろいろな問題からランダムに出します</div>`;
-  $("optQn").max = String(N); $("optQn").value = String(H.qn);
-  $("qnNote").textContent = H.src
-    ? `1〜${N}問の数字を入れます。登録した順番で、先頭から出します。`
-    : `1〜${N}問の数字を入れます。既定の問題${N}問の中から、毎回ランダムに選びます（最近出た問題はなるべく避けます）。`;
+  $("optQn").max = String(N); $("optQn").value = String(H.qn); $("qnMax").textContent = String(N);
+  // 出す順番は、鍵で選んだ問題のときだけ選べる（デフォルトはいつもランダム）
+  $("orderRow").style.display = H.src ? "" : "none"; $("optOrder").value = H.shuf ? "rand" : "seq";
+  $("qnNote").textContent = !H.src ? "デフォルトの問題から毎回ランダムに選びます（最近出た問題はなるべく避けます）。"
+    : H.shuf ? "登録した問題からランダムに選び、出す順番も入れかえます。" : "登録した順番で、先頭から出します。";
 }
+const shuffleArr = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // 既定の問題を qn 問選ぶ。まだ出ていない問題から選び、足りなければ出た記録を消して残りを選ぶ
 function pickDefault(qn) {
   const pool = poolIdx("");
@@ -843,7 +849,7 @@ function teamMembers(t) { return Object.entries(H.members).filter(([, x]) => x.t
 function playing() { return H.qi >= 0 && !finished(); }
 function renderHubLobby() {
   if (!H.code) return;
-  ["optTeams", "optQn", "optKey", "btnKey", "btnKeyOff"].forEach((id) => { $(id).disabled = playing(); });
+  ["optTeams", "optQn", "btnQnAll", "optOrder", "optKey", "btnKey", "btnKeyOff"].forEach((id) => { $(id).disabled = playing(); });
   $("hPlaying").textContent = playing() ? `いま第${H.qi + 1}問まで進んでいます（全${H.order.length}問）。チーム数・出す問題・問題の数は、このゲームが終わるまで変えられません。` : "";
   $("btnStart").textContent = playing() ? "続きから再開" : "スタート";
   // 自分も答えるときの、なまえとチーム
@@ -951,7 +957,7 @@ async function startGame() {
   H.mode = "rate"; H.limit = Number($("optLimit").value);
   if (fresh) {
     H.qn = qnValue();
-    H.order = H.src ? poolIdx().slice(0, H.qn) : pickDefault(H.qn); H.qi = -1; H.answers = []; H.manual = []; H.roster = []; H.scores = [];
+    H.order = H.src ? (H.shuf ? shuffleArr(poolIdx()) : poolIdx()).slice(0, H.qn) : pickDefault(H.qn); H.qi = -1; H.answers = []; H.manual = []; H.roster = []; H.scores = [];
   }
   if (H.qi >= 0) { H.phase = "ranking"; step(); return; } // 続きから：今の順位を見せてから次の問題へ
   nextQ();
@@ -1512,6 +1518,8 @@ $("optTeams").addEventListener("change", () => {
   save(); renderHubLobby(); broadcast();
 });
 $("optLimit").addEventListener("change", () => { H.limit = Number($("optLimit").value); save(); sendViewAll(); });
+$("optOrder").addEventListener("change", () => { if (playing()) return; H.shuf = $("optOrder").value === "rand"; save(); showSrc(); });
+$("btnQnAll").addEventListener("click", () => { if (playing()) return; $("optQn").value = String(poolIdx().length); if (checkQn()) { H.qn = qnValue(); save(); sendViewAll(); } });
 $("btnKey").addEventListener("click", useKey);
 $("optKey").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) useKey(); });
 $("btnKeyOff").addEventListener("click", dropKey);
