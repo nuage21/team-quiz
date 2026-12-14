@@ -98,7 +98,6 @@
   body.mini-scene:has(#p-play.active) #inkPanel canvas { width: calc(var(--u) * 17); height: calc(var(--u) * 17); }
   body.mini-scene:has(#p-play.active) #inkPanel .lbl { font-size: calc(var(--u) * 3); }
   body.writer #inkPanel { display: none !important; }
-  .ver { font-size: calc(var(--u) * 3); color: var(--muted); }
   /* 書いている人のスマホは、指でページが動いたり拡大したりしない（ボタンは押せる） */
   body.writer, body.writer * { touch-action: none !important; }
   /* 答える人の書く欄 */
@@ -291,7 +290,6 @@
 <section id="p-join" class="screen p-screen">
   <h1>✍🏻 漢字手書きクイズ</h1>
   <div class="msg" id="pJoinMsg">部屋につないでいます…</div>
-  <div class="ver">版 12/14-5</div>
   <input type="text" id="pName" maxlength="10" placeholder="なまえ（ニックネーム）">
   <div class="sub"><span class="w">自分の番号を</span><span class="w">えらんでください</span><span class="w">（1番から順に答えます）</span></div>
   <div class="pseats" id="pSeats"></div>
