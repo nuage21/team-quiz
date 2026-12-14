@@ -15,6 +15,7 @@
     margin: 0; height: 100%; color: var(--text); background: #0b1626;
     font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
     touch-action: manipulation; overflow: hidden;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   }
   #scene { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; }
   .screen { display: none; position: fixed; inset: 0; padding: 3vh 5vw; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vh; -webkit-user-select: none; user-select: none; z-index: 1; }
@@ -99,7 +100,7 @@
   body.writer #inkPanel { display: none !important; }
   /* 答える人の書く欄 */
   .pad { display: flex; gap: calc(var(--u) * 2); justify-content: center; width: 100%; }
-  .pad canvas { background: #fbf4e2; border-radius: calc(var(--u) * 2); touch-action: none; box-shadow: inset 0 0 0 calc(var(--u) * .6) #c9a45c; }
+  .pad canvas { -webkit-touch-callout: none; background: #fbf4e2; border-radius: calc(var(--u) * 2); touch-action: none; box-shadow: inset 0 0 0 calc(var(--u) * .6) #c9a45c; }
   .padbtns { display: flex; gap: calc(var(--u) * 2); width: 100%; }
   .padbtns button { flex: none; font-size: calc(var(--u) * 4.4) !important; padding: calc(var(--u) * 2.6) calc(var(--u) * 3.4) !important; }
   .padbtns button.main { flex: 1; }
@@ -1356,6 +1357,9 @@ function buildPad(n) {
   }
 }
 function hookPad(c, i) {
+  // iPhone の長押しで文字選択・メニューが出ないようにする（指で書く途中に出ていた）
+  for (const ev of ["touchstart", "touchmove"]) c.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+  for (const ev of ["contextmenu", "selectstart"]) c.addEventListener(ev, (e) => e.preventDefault());
   let cur = null;
   const pos = (e) => { const r = c.getBoundingClientRect(); return [Math.round(Math.max(0, Math.min(1000, (e.clientX - r.left) / r.width * 1000))), Math.round(Math.max(0, Math.min(1000, (e.clientY - r.top) / r.height * 1000)))]; };
   c.addEventListener("pointerdown", (e) => { e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (er) {} cur = [pos(e)]; P.pad[i].push(cur); P.lastBox = i; paintBox(c, P.pad[i]); });
