@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="robots" content="noindex">
+<title>手書き判定の試験</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px 12px 40px; background: #0f1a33; color: #eef2ff; font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; -webkit-user-select: none; user-select: none; }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 18px; margin: 0 0 10px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .q { font-size: 15px; opacity: .85; }
+  .yomi { font-size: 28px; font-weight: 800; color: #ffd84a; letter-spacing: .05em; margin: 6px 0 10px; }
+  .boxes { display: flex; gap: 8px; justify-content: center; margin: 4px 0 10px; }
+  canvas { background: #fffdf5; border-radius: 10px; touch-action: none; display: block; box-shadow: 0 0 0 3px #c9a45c inset; }
+  button { font: inherit; font-size: 16px; font-weight: 700; border: 0; border-radius: 10px; padding: 11px 14px; background: #2c3b66; color: #fff; }
+  button.main { background: #ffd84a; color: #1a1a1a; flex: 1; }
+  .btns { display: flex; gap: 8px; }
+  .res { margin-top: 14px; background: #17244a; border-radius: 12px; padding: 10px 12px; font-size: 15px; line-height: 1.6; }
+  .res b.ok { color: #6cf08a; } .res b.ng { color: #ff7b6b; }
+  .small { font-size: 13px; opacity: .75; }
+  input { font: inherit; font-size: 16px; padding: 8px; border-radius: 8px; border: 0; width: 5.5em; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+  td, th { border-bottom: 1px solid #2c3b66; padding: 4px; text-align: left; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>手書き判定の試験</h1>
+  <div class="q">ひらがなの読みを、漢字で書いてください（1マスに1文字）</div>
+  <div class="yomi" id="yomi"></div>
+  <div class="boxes" id="boxes"></div>
+  <div class="btns">
+    <button id="undo">1画もどす</button>
+    <button id="clr">消す</button>
+    <button class="main" id="go">判定する</button>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button id="next">次のお題</button>
+    <span class="small">自分で決める：</span><input id="custom" placeholder="例：鬱"><button id="setc">使う</button>
+  </div>
+  <div class="res" id="res"><span class="small">書いたら「判定する」を押してください。</span></div>
+  <div class="res">
+    <div class="small">これまでの結果（この画面だけに残ります）</div>
+    <table id="log"><tr><th>お題</th><th>Google</th><th>KanjiCanvas</th></tr></table>
+  </div>
+  <p class="small" id="kcState">KanjiCanvas を読み込み中…</p>
+  <p class="small">Google の手書き認識には、書いた線だけを送ります。KanjiCanvas（MIT ライセンス）はスマホの中だけで判定します。</p>
+</div>
+<canvas id="kcv" width="256" height="256" style="display:none"></canvas>
+<script>
+// お題（読み・答え）。易しい字から、画数の多い字まで
+const QUIZ = [
+  ["き", "木"], ["みず", "水"], ["はやし", "林"], ["すいでん", "水田"], ["ぼん", "盆"],
+  ["ふくすい", "覆水"], ["ゆううつ", "憂鬱"], ["ていちょう", "丁重"], ["けいさつ", "警察"], ["からあげ", "唐揚"],
+  ["そご", "齟齬"],
+];
+let qi = 0, target = "", boxes = [], lastBox = null;
+
+function makeBoxes(n) {
+  const host = document.getElementById("boxes"); host.innerHTML = ""; boxes = [];
+  const wrapW = Math.min(560, document.documentElement.clientWidth - 24);
+  const sz = Math.floor(Math.min(240, (wrapW - (n - 1) * 8) / n));
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  for (let i = 0; i < n; i++) {
+    const cv = document.createElement("canvas");
+    cv.width = sz * dpr; cv.height = sz * dpr; cv.style.width = sz + "px"; cv.style.height = sz + "px";
+    host.appendChild(cv);
+    const b = { cv, g: cv.getContext("2d"), strokes: [], cur: null, t0: 0, sz, dpr };
+    b.g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    hook(b); boxes.push(b); redraw(b);
+  }
+}
+function guide(b) {
+  const g = b.g, s = b.sz; g.save(); g.strokeStyle = "rgba(180,140,80,.35)"; g.setLineDash([4, 5]); g.lineWidth = 1;
+  g.beginPath(); g.moveTo(s / 2, 6); g.lineTo(s / 2, s - 6); g.moveTo(6, s / 2); g.lineTo(s - 6, s / 2); g.stroke(); g.restore();
+}
+function redraw(b) {
+  const g = b.g; g.clearRect(0, 0, b.sz, b.sz); guide(b);
+  g.strokeStyle = "#1b1b1b"; g.lineCap = "round"; g.lineJoin = "round"; g.lineWidth = Math.max(4, b.sz / 26);
+  b.strokes.forEach((s) => { g.beginPath(); s.x.forEach((x, i) => (i ? g.lineTo(x, s.y[i]) : g.moveTo(x, s.y[i]))); if (s.x.length === 1) g.lineTo(s.x[0] + .1, s.y[0]); g.stroke(); });
+}
+function hook(b) {
+  const pos = (e) => { const r = b.cv.getBoundingClientRect(); return [(e.clientX - r.left) * b.sz / r.width, (e.clientY - r.top) * b.sz / r.height]; };
+  b.cv.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); b.cv.setPointerCapture(e.pointerId); if (!b.t0) b.t0 = performance.now();
+    const [x, y] = pos(e); b.cur = { x: [x], y: [y], t: [Math.round(performance.now() - b.t0)] }; b.strokes.push(b.cur); lastBox = b; redraw(b);
+  });
+  b.cv.addEventListener("pointermove", (e) => {
+    if (!b.cur) return; e.preventDefault();
+    const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    (list.length ? list : [e]).forEach((ev) => { const [x, y] = pos(ev); b.cur.x.push(x); b.cur.y.push(y); b.cur.t.push(Math.round(performance.now() - b.t0)); });
+    redraw(b);
+  });
+  const end = () => { b.cur = null; };
+  b.cv.addEventListener("pointerup", end); b.cv.addEventListener("pointercancel", end);
+}
+function setQuiz(yomi, ans) {
+  target = ans; document.getElementById("yomi").textContent = yomi; makeBoxes([...ans].length);
+  document.getElementById("res").innerHTML = '<span class="small">書いたら「判定する」を押してください。</span>';
+}
+document.getElementById("next").onclick = () => { qi = (qi + 1) % QUIZ.length; setQuiz(...QUIZ[qi]); };
+document.getElementById("setc").onclick = () => { const v = document.getElementById("custom").value.trim(); if (v) setQuiz("（" + v + "）", v); };
+document.getElementById("undo").onclick = () => { if (lastBox) { lastBox.strokes.pop(); redraw(lastBox); } };
+document.getElementById("clr").onclick = () => { boxes.forEach((b) => { b.strokes = []; b.t0 = 0; redraw(b); }); };
+
+// --- Google の手書き認識（1マスずつ送る）
+async function googleBox(b) {
+  const body = { options: "enable_pre_space", requests: [{ writing_guide: { writing_area_width: Math.round(b.sz), writing_area_height: Math.round(b.sz) }, ink: b.strokes.map((s) => [s.x.map(Math.round), s.y.map(Math.round), s.t]), language: "ja" }] };
+  const r = await fetch("https://inputtools.google.com/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json(); return (j[0] === "SUCCESS" && j[1][0] && j[1][0][1]) || [];
+}
+// --- KanjiCanvas（スマホの中だけで判定）
+function kcBox(b) {
+  if (!window.KanjiCanvas || !KanjiCanvas.refPatterns) return null;
+  const k = 256 / b.sz;
+  KanjiCanvas.recordedPattern_kcv = b.strokes.map((s) => s.x.map((x, i) => [x * k, s.y[i] * k]));
+  return String(KanjiCanvas.recognize("kcv") || "").trim().split(/\s+/).filter(Boolean);
+}
+function verdict(lists) {
+  // 1マスごとの1番目の候補をつないで、お題と同じなら正解
+  const top = lists.map((c) => (c && c[0]) || "？").join("");
+  return { top, ok: top === target };
+}
+window.judgeAll = async function () {
+  const chars = [...target];
+  const t1 = performance.now();
+  let g = null, gErr = "";
+  try { g = await Promise.all(boxes.map(googleBox)); g = g.map((c) => c.filter((x) => [...x].length === 1)); } catch (e) { gErr = "つながらない"; }
+  const gms = Math.round(performance.now() - t1);
+  const t2 = performance.now();
+  const k = boxes.map(kcBox);
+  const kms = Math.round(performance.now() - t2);
+  const gv = g ? verdict(g) : null, kv = k[0] ? verdict(k) : null;
+  const rank = (lists) => lists.map((c, i) => { const n = (c || []).indexOf(chars[i]); return n < 0 ? "なし" : n + 1 + "番"; }).join("・");
+  const line = (name, v, lists, ms, err) => v
+    ? name + "：<b class='" + (v.ok ? "ok" : "ng") + "'>" + v.top + "（" + (v.ok ? "正解" : "不正解") + "）</b> <span class='small'>" + ms + "ms／お題の字は候補の " + rank(lists) + "／候補 " + lists.map((c) => (c || []).slice(0, 4).join("")).join(" | ") + "</span>"
+    : name + "：<b class='ng'>" + (err || "読み込み中か、字が入っていない") + "</b>";
+  document.getElementById("res").innerHTML = line("Google", gv, g, gms, gErr) + "<br>" + line("KanjiCanvas", kv, k, kms);
+  const tr = document.createElement("tr");
+  tr.innerHTML = "<td>" + target + "</td><td>" + (gv ? (gv.ok ? "○ " : "× ") + gv.top : "－") + "</td><td>" + (kv ? (kv.ok ? "○ " : "× ") + kv.top : "－") + "</td>";
+  document.getElementById("log").appendChild(tr);
+  return { g: gv, k: kv, gl: g, kl: k };
+};
+document.getElementById("go").onclick = () => { if (boxes.some((b) => b.strokes.length)) judgeAll(); };
+
+setQuiz(...QUIZ[0]);
+addEventListener("resize", () => { if (!boxes.some((b) => b.strokes.length)) makeBoxes([...target].length); });
+// KanjiCanvas は大きい（約6.7MB）ので、あとから読み込む
+// KanjiCanvas（MIT・Dominik Klein ほか）は配信元から読む（手元に写さない）
+const KC = "https://cdn.jsdelivr.net/gh/asdfjkl/kanjicanvas@a921410/docs/resources/javascript/";
+(function () {
+  const t = performance.now();
+  const s1 = document.createElement("script"); s1.src = KC + "kanji-canvas.js";
+  s1.onload = () => {
+    KanjiCanvas.init("kcv");
+    const s2 = document.createElement("script"); s2.src = KC + "ref-patterns.js";
+    s2.onload = () => { document.getElementById("kcState").textContent = "KanjiCanvas 読み込み完了（" + ((performance.now() - t) / 1000).toFixed(1) + "秒・" + KanjiCanvas.refPatterns.length + "字）"; };
+    s2.onerror = () => { document.getElementById("kcState").textContent = "KanjiCanvas を読み込めませんでした"; };
+    document.body.appendChild(s2);
+  };
+  document.body.appendChild(s1);
+})();
+</script>
+</body>
+</html>
