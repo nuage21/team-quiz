@@ -98,6 +98,8 @@
   body.mini-scene:has(#p-play.active) #inkPanel canvas { width: calc(var(--u) * 17); height: calc(var(--u) * 17); }
   body.mini-scene:has(#p-play.active) #inkPanel .lbl { font-size: calc(var(--u) * 3); }
   body.writer #inkPanel { display: none !important; }
+  /* 書いている人のスマホは、指でページが動いたり拡大したりしない（ボタンは押せる） */
+  body.writer, body.writer * { touch-action: none !important; }
   /* 答える人の書く欄 */
   .pad { display: flex; gap: calc(var(--u) * 2); justify-content: center; width: 100%; }
   .pad canvas { -webkit-touch-callout: none; background: #fbf4e2; border-radius: calc(var(--u) * 2); touch-action: none; box-shadow: inset 0 0 0 calc(var(--u) * .6) #c9a45c; }
@@ -1345,6 +1347,25 @@ function viewInit(s) {
 // スマホ（回答者）側。部屋の親が自分も答えるときは、同じ端末の中でやりとりする
 // =====================================================================
 const P = { peer: null, conn: null, room: "", seat: -1, cid: "", state: null, timer: null, lastKey: "", lastWrongN: 0, pad: [], lastBox: 0, inkAt: 0, inkT: null };
+// スマホで書きやすくする。iPhone は拡大禁止の設定（user-scalable=no）を無視するので、指の操作で止める
+const isWriting = () => document.body.classList.contains("writer");
+const notField = (e) => !(e.target && e.target.closest && e.target.closest("input, textarea"));
+// 2本指の拡大はいつでも止める
+for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+// 書いている間は、スクロール・2本指の拡大・文字選択・長押しメニューを止める
+for (const ev of ["touchmove", "selectstart", "contextmenu", "dblclick"]) document.addEventListener(ev, (e) => { if (isWriting() && notField(e)) e.preventDefault(); }, { passive: false });
+document.addEventListener("touchmove", (e) => { if (e.touches && e.touches.length > 1 && notField(e)) e.preventDefault(); }, { passive: false });
+// 2回たたいて拡大するのを止める（ボタンは押せるまま）
+let lastTapAt = 0;
+document.addEventListener("touchend", (e) => {
+  if (!isWriting()) return;
+  const now = Date.now();
+  if (now - lastTapAt < 350 && notField(e) && !e.target.closest("button")) e.preventDefault();
+  lastTapAt = now;
+}, { passive: false });
+// それでも選択が始まったら、すぐ外す
+document.addEventListener("selectionchange", () => { if (isWriting()) { const sel = getSelection(); if (sel && sel.rangeCount && !notField({ target: document.activeElement })) return; if (sel && sel.rangeCount) sel.removeAllRanges(); } });
+
 // 答える人の書く欄。マスの大きさは画面の幅と高さから決める
 function buildPad(n) {
   const host = $("pPad"); if (!host) return;
