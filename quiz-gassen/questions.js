@@ -151,16 +151,12 @@ const CLAUDE_QUESTIONS = [
 ];
 
 // ---------------------------------------------------------------------
-// 大会の問題（問題登録アプリ → スプレッドシート「クイズ合戦問題集」から、Claude が写す）。
-// TOURNAMENTS は「大会」シート、TOURNAMENT_QUESTIONS は「問題」シート（状態が「有効」のものだけ）。
-// ロビーの「出す問題」で大会を選ぶと、その大会の問題を、ここに並べた順番（シートの「順番」）どおりに出す。
-// date（YYYY-MM-DD）を入れた大会は、その日が過ぎると選ぶ欄に出なくなる。date が空なら、いつでも出る。
-// 例： { name: "年越しクイズ大会", date: "2026-12-31" }
-//      { set: "年越しクイズ大会", q: "問題文", c: ["A", "B", "C", "D"], a: 0 },
+// 大会の問題（2026-12-14〜 鍵方式）。問題登録アプリで大会を作ると6文字の鍵が出る。
+// 司会が部屋のロビーで鍵を入れると、下の QUESTION_API（GAS「クイズ合戦問題配信」）から、その大会の問題だけを受け取る。
+// 大会の名前と問題は、このファイルにも公開リポジトリにも置かない（鍵を知らない人には見えないように）。
+// スクール版などに丸ごとコピーするときは、ここを別の配信先に変えれば、問題集を分けられる。
 // ---------------------------------------------------------------------
-const TOURNAMENTS = [];
-const TOURNAMENT_QUESTIONS = [];
+const QUESTION_API = "https://script.google.com/macros/s/AKfycbyZ-aeUIMaMNCqgtybpA5gVZEcgXgq69FZ7kibpIUHQgai9NZ10_0J8d6F37Xklc4jTWg/exec";
 
-// 全部をまとめた一覧（ゲームの中では、この番号で問題を指す）。src＝どの問題か（""＝既定、それ以外は大会名）
-const QUESTIONS = CLAUDE_QUESTIONS.map((q) => Object.assign({ src: "" }, q))
-  .concat(TOURNAMENT_QUESTIONS.map((q) => Object.assign({ src: q.set }, q)));
+// 全部をまとめた一覧（ゲームの中では、この番号で問題を指す）。src＝どの問題か（""＝既定、それ以外は鍵で受け取った大会名）
+const QUESTIONS = CLAUDE_QUESTIONS.map((q) => Object.assign({ src: "" }, q));

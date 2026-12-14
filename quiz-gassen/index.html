@@ -176,6 +176,10 @@
   .field > span { flex: none; }
   .phone .field select, .phone .field input { font: inherit; font-size: 17px; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--line); background: #fff; color: #222; width: auto; min-width: 0; flex: 1; max-width: 70%; text-align: left; }
   .phone .field input.qn { flex: none; width: 90px; text-align: center; }
+  .keyrow { display: flex; gap: 8px; align-items: center; }
+  .phone .keyrow input { flex: 1; min-width: 0; font-size: 20px; letter-spacing: .15em; text-transform: uppercase; text-align: center; }
+  .keyrow button { flex: none; }
+  .keyon { font-size: 15px; font-weight: 800; }
   .phone input.bad { border-color: var(--ng) !important; background: #ffe3e3 !important; }
   .note { font-size: 14px; color: var(--muted); line-height: 1.6; margin: 0; }
   .err { color: #ff9a8a; font-size: 15px; font-weight: bold; min-height: 0; }
@@ -362,6 +366,18 @@
 <!-- 部屋の親のスマホ：ロビー -->
 <section class="screen phone" id="h-lobby">
   <header class="sign"><h1>クイズ合戦</h1></header>
+  <div class="card2" id="keyBox">
+    <h3>問題の鍵（あれば）</h3>
+    <div id="keyIn">
+      <div class="keyrow"><input type="text" id="optKey" maxlength="12" placeholder="6文字" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="small" id="btnKey">使う</button></div>
+      <p class="note">鍵なしなら、いろいろな問題からランダムに出ます。</p>
+    </div>
+    <div id="keyOn" style="display:none">
+      <div class="keyon" id="keyName"></div>
+      <button class="ghost small" id="btnKeyOff" style="margin-top:6px">鍵をはずす</button>
+    </div>
+    <div class="err" id="keyErr"></div>
+  </div>
   <div class="card2">
     <div class="sub">部屋番号</div>
     <div class="bigcode" id="hCode">----</div>
@@ -380,7 +396,6 @@
     <h3>設定</h3>
     <div class="field"><span>チーム数</span><select id="optTeams"></select></div>
     <div class="field"><span>制限時間</span><select id="optLimit"><option value="20">1問 20秒</option><option value="30" selected>1問 30秒</option><option value="45">1問 45秒</option><option value="60">1問 60秒</option><option value="90">1問 90秒</option></select></div>
-    <div class="field"><span>出す問題</span><select id="optSrc"></select></div>
     <div class="field"><span>問題の数</span><span><input type="number" class="qn" id="optQn" min="1" step="1" inputmode="numeric"> 問</span></div>
     <p class="note" id="qnNote"></p>
     <div class="err" id="qnErr"></div>
@@ -606,7 +621,7 @@ function getCid() {
 // answers[i]: cid → { v, at }。manual[i]: 正規化した答え → true/false（手で直した分）
 const H = {
   code: "", peer: null, conns: new Map(), views: new Set(), localConn: null,
-  members: {}, phase: "lobby", order: [], qi: -1, deadline: 0, limit: 30, mode: "rate", teamN: TEAM_COUNT, qn: 0, src: "",
+  members: {}, phase: "lobby", order: [], qi: -1, deadline: 0, limit: 30, mode: "rate", teamN: TEAM_COUNT, qn: 0, src: "", key: "", extra: [],
   answers: [], manual: [], roster: [], scores: [], timer: null, closeTimer: null,
   role: "mc", auto: false, autoTimer: null, autoAt: 0,
 };
@@ -614,9 +629,9 @@ const H = {
 const AUTO_MS = { closed: 2500, reveal: 8000, ranking: 6000 };
 
 function save() {
-  const { code, members, phase, order, qi, limit, mode, teamN, qn, src, answers, manual, roster, scores, role } = H;
+  const { code, members, phase, order, qi, limit, mode, teamN, qn, src, key, extra, answers, manual, roster, scores, role } = H;
   const m = {}; for (const [c, x] of Object.entries(members)) m[c] = { name: x.name, team: x.team };
-  localStorage.setItem(SAVE_KEY, JSON.stringify({ code, members: m, phase: phase === "question" ? "closed" : phase, order, qi, limit, mode, teamN, qn, src, answers, manual, roster, scores, role, at: Date.now() }));
+  localStorage.setItem(SAVE_KEY, JSON.stringify({ code, members: m, phase: phase === "question" ? "closed" : phase, order, qi, limit, mode, teamN, qn, src, key, extra, answers, manual, roster, scores, role, at: Date.now() }));
 }
 function loadSaved() {
   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); return s && s.code && s.role && Date.now() - (s.at || 0) < 1000 * 60 * 60 * 12 ? s : null; } catch (e) { return null; }
@@ -632,12 +647,9 @@ function hostStart(s) {
     H.code = String(Math.floor(1000 + Math.random() * 9000));
   }
   H.auto = H.role === "player";
-  // 出す問題：既定（Claude の問題をランダム）か、大会（登録した順番どおり）。日付が過ぎた大会は出さない
-  if (typeof H.src !== "string") H.src = "";
-  if (!playing() && H.src && !srcList().some((x) => x.v === H.src)) { H.src = ""; H.qn = 0; }
-  const list = srcList(); if (H.src && !list.some((x) => x.v === H.src)) list.push({ v: H.src, label: H.src }); // 遊んでいる途中で日付が過ぎたとき
-  $("optSrc").innerHTML = list.map((x) => `<option value="${esc(x.v)}">${esc(x.label)}</option>`).join("");
-  $("optSrc").value = H.src;
+  // 出す問題：鍵なし＝既定（Claude の問題をランダム）、鍵あり＝その大会（登録した順番どおり）
+  if (typeof H.src !== "string" || !Array.isArray(H.extra) || !H.extra.length) Object.assign(H, { src: "", key: "", extra: [] });
+  setExtra(H.src, H.extra);
   const N = poolIdx().length;
   if (!(Number.isInteger(H.qn) && H.qn >= 1 && H.qn <= N)) H.qn = defaultQn();
   $("optTeams").innerHTML = TEAMS.map((_, i) => i + 1).map((n) => `<option value="${n}">${n}チーム</option>`).join("");
@@ -748,25 +760,61 @@ function renderHub() {
   else if (H.role === "mc") { if (!$("admin").classList.contains("active")) show("admin"); renderAdmin(); }
 }
 
-// ---- 出す問題（2026-12-06 Ryotaさんの依頼） ----
-// 既定＝Claude が作った問題。毎回ランダムに選び、最近出た問題はなるべく避ける。
-// 大会＝問題登録アプリで作った大会。登録した順番どおりに出す。日付が過ぎた大会は選べない（消す手間を減らすため）
+// ---- 出す問題（2026-12-14〜 鍵方式。Ryotaさんの依頼） ----
+// 鍵なし＝Claude が作った既定の問題。毎回ランダムに選び、最近出た問題はなるべく避ける。
+// 鍵あり＝問題登録アプリで作った大会の問題。司会（部屋を作ったスマホ）が鍵を入れると、配信用の GAS（QUESTION_API）から
+// その大会の問題だけを受け取り、登録した順番どおりに出す。参加する人は鍵を入れない（問題は部屋の親から届く）。
+// 大会の名前と問題は公開のファイルに置かないので、鍵を知らない人には見えない。
 const USED_KEY = "qg-used";
-function todayStr() { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; }
-function fmtDay(s) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); if (!m) return ""; return `${+m[2]}/${+m[3]}(${"日月火水木金土"[new Date(+m[1], +m[2] - 1, +m[3]).getDay()]})`; }
-function srcList() {
-  const today = todayStr();
-  const tours = (typeof TOURNAMENTS === "undefined" ? [] : TOURNAMENTS)
-    .filter((t) => t && t.name && (!t.date || t.date >= today) && QUESTIONS.some((q) => q.src === t.name));
-  return [{ v: "", label: "既定の問題（ランダム）" }].concat(tours.map((t) => ({ v: t.name, label: t.name + (t.date ? `（${fmtDay(t.date)}）` : "") })));
+const BASE_N = QUESTIONS.length;
+// 鍵で受け取った問題を QUESTIONS の後ろにつなぐ（ゲームの中では QUESTIONS の番号で問題を指すため）
+function setExtra(name, list) {
+  QUESTIONS.length = BASE_N;
+  if (name && Array.isArray(list)) for (const q of list) QUESTIONS.push(Object.assign({}, q, { src: name }));
+}
+const normKey = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+async function useKey() {
+  if (playing()) return;
+  const key = normKey($("optKey").value);
+  $("keyErr").textContent = "";
+  if (!QUESTION_API) { $("keyErr").textContent = "鍵はまだ使えません（準備中です）。"; return; }
+  if (key.length !== 6) { $("keyErr").textContent = "鍵は6文字です。問題を作った人に確かめてください。"; return; }
+  $("btnKey").disabled = true; $("btnKey").textContent = "確認中…";
+  let r = null;
+  try {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
+    const res = await fetch(QUESTION_API + "?key=" + encodeURIComponent(key), { signal: ctl.signal });
+    clearTimeout(timer);
+    r = await res.json();
+  } catch (e) { r = null; }
+  $("btnKey").disabled = false; $("btnKey").textContent = "使う";
+  if (playing()) return;
+  if (!r) { $("keyErr").textContent = "問題を受け取れませんでした。電波を確かめて、もう一度「使う」を押してください。"; return; }
+  if (!r.ok) { $("keyErr").textContent = "この鍵の問題は見つかりませんでした。鍵を確かめてください。"; return; }
+  const qs = (r.questions || []).filter((q) => q && q.q && (Array.isArray(q.c) ? Number.isInteger(q.a) && q.a >= 0 && q.a < q.c.length : Array.isArray(q.a) && q.a.length));
+  if (!qs.length) { $("keyErr").textContent = `「${r.name}」には、まだ問題がありません。問題登録アプリで足してから、もう一度「使う」を押してください。`; return; }
+  Object.assign(H, { src: String(r.name), key, extra: qs });
+  setExtra(H.src, H.extra);
+  H.qn = defaultQn(); $("optKey").value = "";
+  showSrc(); checkQn(); save(); sendViewAll(); renderHubLobby();
+}
+function dropKey() {
+  if (playing()) return;
+  Object.assign(H, { src: "", key: "", extra: [] });
+  setExtra("", []);
+  H.qn = defaultQn(); $("keyErr").textContent = "";
+  showSrc(); checkQn(); save(); sendViewAll(); renderHubLobby();
 }
 const poolIdx = (src = H.src) => QUESTIONS.map((q, i) => (q.src === src ? i : -1)).filter((i) => i >= 0);
 const defaultQn = () => { const N = poolIdx().length; return H.src ? N : Math.min(10, N); };
 function showSrc() {
   const N = poolIdx().length;
+  $("keyIn").style.display = H.src ? "none" : "";
+  $("keyOn").style.display = H.src ? "" : "none";
+  $("keyName").textContent = H.src ? `🔑 「${H.src}」の問題（${N}問）で遊びます` : "";
   $("optQn").max = String(N); $("optQn").value = String(H.qn);
   $("qnNote").textContent = H.src
-    ? `1〜${N}問の数字を入れます。「${H.src}」の問題は${N}問です（登録した順番で、先頭から出します）。`
+    ? `1〜${N}問の数字を入れます。登録した順番で、先頭から出します。`
     : `1〜${N}問の数字を入れます。既定の問題${N}問の中から、毎回ランダムに選びます（最近出た問題はなるべく避けます）。`;
 }
 // 既定の問題を qn 問選ぶ。まだ出ていない問題から選び、足りなければ出た記録を消して残りを選ぶ
@@ -790,7 +838,7 @@ function teamMembers(t) { return Object.entries(H.members).filter(([, x]) => x.t
 function playing() { return H.qi >= 0 && !finished(); }
 function renderHubLobby() {
   if (!H.code) return;
-  ["optTeams", "optQn", "optSrc"].forEach((id) => { $(id).disabled = playing(); });
+  ["optTeams", "optQn", "optKey", "btnKey", "btnKeyOff"].forEach((id) => { $(id).disabled = playing(); });
   $("hPlaying").textContent = playing() ? `いま第${H.qi + 1}問まで進んでいます（全${H.order.length}問）。チーム数・出す問題・問題の数は、このゲームが終わるまで変えられません。` : "";
   $("btnStart").textContent = playing() ? "続きから再開" : "スタート";
   // 自分も答えるときの、なまえとチーム
@@ -1063,7 +1111,8 @@ function viewConnect() {
 function viewReceive(m) {
   if (!m || m.t !== "view") return;
   const s = m.s;
-  Object.assign(H, { code: s.code, members: s.members, phase: s.phase, order: s.order, qi: s.qi, answers: s.answers, manual: s.manual, roster: s.roster, scores: s.scores, mode: s.mode, teamN: s.teamN, limit: s.limit, qn: s.qn, src: s.src || "", auto: s.auto });
+  Object.assign(H, { code: s.code, members: s.members, phase: s.phase, order: s.order, qi: s.qi, answers: s.answers, manual: s.manual, roster: s.roster, scores: s.scores, mode: s.mode, teamN: s.teamN, limit: s.limit, qn: s.qn, src: s.src || "", extra: s.extra || [], auto: s.auto });
+  setExtra(H.src, H.extra);
   H.deadline = Date.now() + s.remainMs;
   const key = `${s.phase}-${s.qi}`, same = key === V.key;
   const ansN = s.qi >= 0 && s.answers[s.qi] ? Object.keys(s.answers[s.qi]).length : 0;
@@ -1075,7 +1124,7 @@ function viewReceive(m) {
 }
 function viewSnapshot() {
   const m = {}; for (const [c, x] of Object.entries(H.members)) m[c] = { name: x.name, team: x.team, online: !!(H.conns.get(c) && H.conns.get(c).open) };
-  return { code: H.code, members: m, phase: H.phase, order: H.order, qi: H.qi, answers: H.answers, manual: H.manual, roster: H.roster, scores: H.scores, mode: H.mode, teamN: H.teamN, limit: H.limit, qn: H.qn, src: H.src, auto: H.auto, remainMs: H.phase === "question" ? Math.max(0, H.deadline - Date.now()) : 0 };
+  return { code: H.code, members: m, phase: H.phase, order: H.order, qi: H.qi, answers: H.answers, manual: H.manual, roster: H.roster, scores: H.scores, mode: H.mode, teamN: H.teamN, limit: H.limit, qn: H.qn, src: H.src, extra: H.src ? H.extra : [], auto: H.auto, remainMs: H.phase === "question" ? Math.max(0, H.deadline - Date.now()) : 0 };
 }
 function sendView(conn) { if (conn.open) conn.send({ t: "view", s: viewSnapshot() }); }
 function sendViewAll() { if (!H.views.size) return; const s = viewSnapshot(); for (const c of H.views) if (c.open) c.send({ t: "view", s }); }
@@ -1458,7 +1507,9 @@ $("optTeams").addEventListener("change", () => {
   save(); renderHubLobby(); broadcast();
 });
 $("optLimit").addEventListener("change", () => { H.limit = Number($("optLimit").value); save(); sendViewAll(); });
-$("optSrc").addEventListener("change", () => { H.src = $("optSrc").value; H.qn = defaultQn(); showSrc(); checkQn(); save(); sendViewAll(); });
+$("btnKey").addEventListener("click", useKey);
+$("optKey").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) useKey(); });
+$("btnKeyOff").addEventListener("click", dropKey);
 $("optQn").addEventListener("input", () => { if (checkQn()) { H.qn = qnValue(); save(); sendViewAll(); } });
 
 const room = params.get("room");
