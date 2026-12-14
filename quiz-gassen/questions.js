@@ -152,11 +152,11 @@ const CLAUDE_QUESTIONS = [
 
 // ---------------------------------------------------------------------
 // 大会の問題（2026-12-14〜 鍵方式）。問題登録アプリで大会を作ると6文字の鍵が出る。
-// 司会が部屋のロビーで鍵を入れると、下の QUESTION_API（GAS「クイズ合戦問題配信」）から、その大会の問題だけを受け取る。
+// 司会が部屋のロビーで鍵を入れると、下の QUESTION_API（GAS「クイズ合戦問題登録」の ?key=）から、その大会の問題だけを受け取る。
 // 大会の名前と問題は、このファイルにも公開リポジトリにも置かない（鍵を知らない人には見えないように）。
 // スクール版などに丸ごとコピーするときは、ここを別の配信先に変えれば、問題集を分けられる。
 // ---------------------------------------------------------------------
-const QUESTION_API = "https://script.google.com/macros/s/AKfycbyZ-aeUIMaMNCqgtybpA5gVZEcgXgq69FZ7kibpIUHQgai9NZ10_0J8d6F37Xklc4jTWg/exec";
+const QUESTION_API = "https://script.google.com/macros/s/AKfycbwwOEltjCOt4zvWcGHdAcvz_a3cs9-wxX0BfhblaR3ZNm5fJ3zWZXrv76Hkb2xG-GCC1w/exec";
 
 // 全部をまとめた一覧（ゲームの中では、この番号で問題を指す）。src＝どの問題か（""＝既定、それ以外は鍵で受け取った大会名）
 const QUESTIONS = CLAUDE_QUESTIONS.map((q) => Object.assign({ src: "" }, q));
