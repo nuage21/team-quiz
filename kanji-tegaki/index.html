@@ -1134,11 +1134,23 @@ function strokesOk(ch, n) {
 function roughBoxes(text, boxes) { return Array.from(text).some((ch, i) => !strokesOk(ch, (boxes[i] || []).length)); }
 // 見た目がほぼ同じ別の字（Google が答えと別の文字コードで返すことがある。12/14「毎日」と読んだのに不正解になった）
 const TWIN = { "曰": "日", "每": "毎", "囗": "口", "ロ": "口", "エ": "工", "カ": "力", "タ": "夕", "ニ": "二", "ハ": "八", "ト": "卜", "ー": "一", "－": "一", "—": "一", "ㇿ": "口" };
-// 1マスの候補から字を決める。1番目が答えのそっくりさんなら答えの字に。1番目が漢字でない（カタカナ・記号）ときは、3番目までに答えの字があれば答えの字に
+// 日本の文字（Shift_JIS で書ける字、約9,200字）。Google は中国の字体（每 など）を返すことがあるので、日本に無い字を見分ける
+let JIS = null;
+function jisSet() {
+  if (JIS) return JIS;
+  JIS = new Set();
+  try {
+    const d = new TextDecoder("shift_jis");
+    for (let a = 0x81; a <= 0xfc; a++) { if (a > 0x9f && a < 0xe0) continue; for (let b = 0x40; b <= 0xfc; b++) { if (b === 0x7f) continue; const t = d.decode(new Uint8Array([a, b])); if (Array.from(t).length === 1) JIS.add(t); } }
+  } catch (e) {}
+  return JIS;
+}
+// 1マスの候補から字を決める。1番目が答えのそっくりさんなら答えの字に。
+// 1番目が日本の漢字でない（カタカナ・記号・中国の字体）ときは、3番目までに答えの字があれば答えの字に。日本の別の漢字なら不正解のまま
 function pickChar(c, want) {
   if (!c.length) return "？";
-  const top = TWIN[c[0]] || c[0];
-  if (want.includes(top) || /\p{Script=Han}/u.test(c[0])) return top;
+  const top = TWIN[c[0]] || c[0], jis = jisSet();
+  if (want.includes(top) || (/\p{Script=Han}/u.test(top) && (!jis.size || jis.has(top)))) return top;
   for (const k of c.slice(1, 3)) { const n = TWIN[k] || k; if (want.includes(n)) return n; }
   return top;
 }
