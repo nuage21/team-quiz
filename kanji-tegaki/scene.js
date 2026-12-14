@@ -3,8 +3,9 @@
 // 出陣 → 竹林 → 古寺 → 雲の上の城 → 墨の渦（ラスボス）。絵はすべてここで一から描く（番組のセットや既存のキャラは写さない）
 // 使い方：const sc = Scene.init(canvas, { visible: () => true, top: () => 0 })
 //   sc.restage(n)  0 出陣・1 竹林・2 古寺・3 雲の上の城・4 墨の渦（ボスが出てくる動きも始まる）
-//   sc.charge(v)   出陣前のため（0〜1。墨の円が描かれていく）
-//   sc.warp(on)    出陣（墨が画面を払う）
+//   sc.charge(v)   出陣前のため（0〜1。朱の円相を描き足す）
+//   sc.count(n)    数字（3・2・1 を「三・二・一」として筆で書く。0 で消す）
+//   sc.warp(on)    出陣（極太の払い3本が紙を墨でぬりつぶす）
 //   sc.attack(v)   ボスが読みを撃つ構え
 //   sc.fire(x, y, done, track, glyph)  書いた字（glyph：canvas）が金色に光って下から飛び、着いたら斬って done()
 //   sc.splat(x, y) 墨が画面にべったり付く（時間切れ）
@@ -89,38 +90,113 @@ function init(cv, opt) {
   // ------------------------------------------------------------------
   // 背景
   // ------------------------------------------------------------------
-  // 0 出陣：暗い墨の部屋。墨の雲がゆっくり流れ、ためるほど金の円（円相）が描かれていく
-  function bg0() {
-    drawTex(texture("s0", (u, v, as) => {
-      const n = fbm(N1, u * 3 * as, v * 3), m = fbm(N2, u * 7 * as + 3, v * 7, 4);
-      const c = ramp(sst(-0.45, 0.6, n + m * 0.4), [[0, [8, 8, 12]], [0.55, [26, 24, 30]], [1, [58, 52, 56]]]);
-      return c;
-    }));
-    const cx = W / 2, cy = H * 0.45, R = Math.min(W, H) * 0.3, k = Math.max(S.charge, S.warp ? 1 : 0);
-    if (k > 0) {
-      // 円相：筆で一気に描いた円。ためた分だけ伸びる。かすれは細い線を重ねて見せる
-      g.save(); g.lineCap = "round";
-      const end = -Math.PI * 0.6 + TAU * 0.95 * k;
-      for (let i = 0; i < 7; i++) {
-        const off = (i - 3) * U * 0.55, a = i === 3 ? 0.95 : 0.35;
-        g.strokeStyle = "rgba(255," + (200 + i * 6) + ",110," + a + ")"; g.lineWidth = U * (i === 3 ? 1.6 : 0.5);
-        g.beginPath(); g.arc(cx, cy, R + off, -Math.PI * 0.6, end); g.stroke();
+  // ---- 筆の一画（出陣の数字・円相・払いで使う） ----
+  // pts（[x,y] の並び）に沿って、芯をぬり、そのまわりに毛先の細い線を重ねる。毛先はところどころ切れて「かすれ」になる
+  // p：書けた割合（0〜1）、w：筆の太さ、seed：かすれの出方。o.harai：最後を細く払う（無ければ止める）、o.dry：かすれの多さ
+  function brush(pts, w, p, col, seed, o = {}) {
+    const n = pts.length; if (p <= 0 || n < 2) return;
+    const L = [0];
+    for (let i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const tot = L[n - 1] || 1, upto = tot * Math.min(1, p), nx = [], ny = [];
+    for (let i = 0; i < n; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+      nx.push(-dy / l); ny.push(dx / l);
+    }
+    const inn = o.inn || 0.1, dry = o.dry === undefined ? 0.35 : o.dry, A = o.a === undefined ? 1 : o.a;
+    const prof = (s) => (s < inn ? 0.62 + 0.38 * Math.sin((s / inn) * Math.PI / 2) : 1) *
+      (o.harai ? 1 - sst(0.45, 1, s) * 0.88 : (1 - Math.sin(Math.PI * s) * 0.2) * (1 + sst(0.75, 1, s) * 0.25));
+    g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = col; g.fillStyle = col;
+    // 芯：にじみ（影）を付けてぬる
+    const lf = [], rt = [];
+    for (let i = 0; i < n && L[i] <= upto; i++) {
+      const sc = L[i] / tot, hw = w * 0.34 * prof(sc) * (1 - sst(0.35, 1, sc) * Math.min(0.85, dry * 1.6)) * (1 + N1(sc * 9 + seed * 3.1, seed) * 0.16);
+      lf.push([pts[i][0] + nx[i] * hw, pts[i][1] + ny[i] * hw]); rt.push([pts[i][0] - nx[i] * hw, pts[i][1] - ny[i] * hw]);
+    }
+    if (lf.length > 1) {
+      g.globalAlpha = A; g.shadowColor = o.bleed || "rgba(20,12,8,.45)"; g.shadowBlur = w * 0.12;
+      g.beginPath(); g.moveTo(lf[0][0], lf[0][1]); for (const q of lf) g.lineTo(q[0], q[1]);
+      for (let i = rt.length - 1; i >= 0; i--) g.lineTo(rt[i][0], rt[i][1]); g.closePath(); g.fill();
+      g.beginPath(); g.arc(pts[0][0], pts[0][1], w * 0.34 * prof(0), 0, TAU); g.fill();
+      if (!o.harai && p >= 1) { const e = pts[n - 1]; g.beginPath(); g.arc(e[0], e[1], w * 0.3, 0, TAU); g.fill(); } // 止めた所の丸み
+      g.shadowBlur = 0;
+    }
+    // 毛先：外側ほど薄く、よく切れる。書き終わりに近いほど墨が足りずにかすれる
+    const NB = o.nb || 26;
+    g.lineWidth = Math.max(0.8, (w / NB) * 2.6);
+    for (let b = 0; b < NB; b++) {
+      const off = b / (NB - 1) - 0.5, edge = Math.abs(off) * 2;
+      g.globalAlpha = A * (0.78 + 0.22 * (1 - edge));
+      g.beginPath(); let pen = false;
+      for (let i = 0; i < n && L[i] <= upto; i++) {
+        const s = L[i] / tot;
+        const kk = N3(b * 1.37 + seed * 11.3, s * 3.2 + seed) * 0.5 + 0.5;
+        const thr = 1.05 - edge * 0.45 - s * dry - (o.harai ? sst(0.6, 1, s) * 0.3 : 0);
+        if (kk > thr) { pen = false; continue; }
+        const hw = w * 0.44 * prof(s) * (1 + N1(b * 0.9 + seed, s * 3) * 0.18) * (1 + N1(s * 9 + seed * 3.1, seed) * 0.16);
+        const x = pts[i][0] + nx[i] * off * 2 * hw, y = pts[i][1] + ny[i] * off * 2 * hw;
+        if (!pen) { g.moveTo(x, y); pen = true; } else g.lineTo(x, y);
       }
-      g.globalCompositeOperation = "lighter";
-      const hx = cx + Math.cos(end) * R, hy = cy + Math.sin(end) * R;
-      glowDot(hx, hy, U * 8, "255,200,110", 0.8 * k);
-      glowDot(cx, cy, R * 1.4, "255,170,80", 0.12 * k);
-      g.restore();
+      g.stroke();
+    }
+    g.restore();
+  }
+  // 2次曲線の点の並び
+  const qpts = (x0, y0, x1, y1, x2, y2, m) => Array.from({ length: m + 1 }, (_, i) => { const t = i / m, u = 1 - t; return [u * u * x0 + 2 * u * t * x1 + t * t * x2, u * u * y0 + 2 * u * t * y1 + t * t * y2]; });
+  // 墨のしぶき（seed で毎回同じ形）
+  function spatter(x, y, r, dir, k, col, seed) {
+    let s = seed * 7919 + 13; const rr = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    g.save(); g.fillStyle = col;
+    for (let i = 0; i < 14; i++) {
+      const a = dir + (rr() - 0.5) * 1.6, d = r * (0.3 + rr() * 1.4) * k, sz = r * (0.02 + rr() * 0.07) * (1 - d / (r * 2.2));
+      if (sz <= 0) continue;
+      g.globalAlpha = 0.85; g.beginPath(); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, sz, 0, TAU); g.fill();
+    }
+    g.restore();
+  }
+
+  // 0 出陣：生成りの和紙。朱の円相を数えるたびに描き足し、その中に「三・二・一」を墨の筆で書く。
+  // 出陣で極太の払いが3本走り、紙を墨でぬりつぶす（12/14「筆感が欲しい、もっとカッコよく」で作り直した）
+  const NUM = { 3: [[-0.42, 0.9], [0, 0.72], [0.46, 1.36]], 2: [[-0.26, 0.86], [0.3, 1.34]], 1: [[0.02, 1.5]] };
+  function bg0() {
+    drawTex(texture("s0p", (u, v, as) => {
+      const n = fbm(N1, u * 4 * as, v * 4), f = fbm(N3, u * 90 * as, v * 9, 2) * 0.6 + fbm(N2, u * 10 * as, v * 120, 2) * 0.4;
+      const e = Math.hypot((u - 0.5) * 1.3, v - 0.47), dk = sst(0.35, 0.85, e);
+      const d = n * 16 + f * 12;
+      return [234 + d - dk * 60, 224 + d - dk * 64, 202 + d * 0.8 - dk * 70];
+    }, 90000));
+    const cx = W / 2, cy = H * 0.45, R = Math.min(W, H) * 0.3;
+    // 円相（朱）：ためた分だけ、0.55秒かけて描き足す
+    const ck = S.warp ? 1 : lerp(S.chargeFrom || 0, S.charge, sst(0, 1, (S.t - (S.chargeT || 0)) / 0.55));
+    if (ck > 0) {
+      const a0 = -Math.PI * 0.62, pts = [];
+      for (let i = 0; i <= 64; i++) { const a = a0 + TAU * 0.93 * (i / 64); const r = R * (1 + 0.025 * Math.sin(a * 2 + 1)); pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+      brush(pts, R * 0.15, ck, "#b3301c", 3, { harai: true, dry: 0.55, bleed: "rgba(120,20,10,.35)", inn: 0.06 });
+    }
+    // 数字：三・二・一。1画 0.13 秒で、上から順に書く
+    if (S.num && NUM[S.num]) {
+      const lt = S.t - S.numT, w = R * 0.24;
+      NUM[S.num].forEach(([dy, len], j) => {
+        const p = sst(0, 1, (lt - j * 0.15) / 0.13); if (p <= 0) return;
+        const y = cy + dy * R, x0 = cx - (len * R) / 2, x1 = cx + (len * R) / 2;
+        const pts = [[x0 - w * 0.2, y - w * 0.32], ...qpts(x0, y + w * 0.02, cx, y - R * 0.09, x1, y - R * 0.05, 30)];
+        brush(pts, w, p, "#17120e", S.num * 5 + j, { dry: 0.3 });
+        if (p > 0.05) spatter(x0 - w * 0.2, y - w * 0.3, w, Math.PI * 1.15, Math.min(1, p * 4), "#17120e", S.num * 3 + j);
+      });
     }
     if (S.warp) {
-      // 出陣：大きな墨の払いが画面を横切る
-      const d = S.t - S.warpT, p = Math.min(1, d / 0.7);
-      g.save(); g.fillStyle = "#050406";
-      g.beginPath(); g.moveTo(-W * 0.2 + W * 1.6 * p - W, H * 0.2);
-      g.quadraticCurveTo(W * 1.6 * p - W * 0.3, H * 0.55, W * 1.6 * p - W * 0.9, H * 0.95);
-      g.lineTo(-W, H); g.lineTo(-W, 0); g.closePath(); g.fill(); g.restore();
+      // 出陣：太い払いが左上から右下へ5本、すき間なく重なる。しぶきを飛ばしながら紙を墨でぬりつぶす
+      const d = S.t - S.warpT, bw = Math.max(W, H) * 0.36;
+      [0, 1, 2, 3, 4].map((j) => [-0.42 + j * 0.36, 0.2 + j * 0.36]).forEach(([y0, y1], j) => {
+        const p = sst(0, 1, (d - 0.42 - j * 0.09) / 0.22); if (p <= 0) return;
+        const pts = qpts(-W * 0.25, H * y0, W * 0.45, H * (y0 + y1) / 2 - H * 0.12, W * 1.3, H * y1, 40);
+        brush(pts, bw, p, "#0b0908", 40 + j, { harai: true, dry: 0.4, nb: 36, inn: 0.05 });
+        const q = pts[Math.min(40, Math.round(p * 40))];
+        if (p < 1) spatter(q[0], q[1], bw * 0.45, 0.5, 1, "#0b0908", 70 + j + Math.floor(d * 20));
+      });
+      const f = sst(1.0, 1.25, d);
+      if (f > 0) { g.save(); g.globalAlpha = f; g.fillStyle = "#0b0908"; g.fillRect(-W, -H, W * 3, H * 3); g.restore(); }
     }
-    vignette(0.7);
+    vignette(0.35);
   }
 
   // 1 竹林：月夜の竹林。霧が流れ、手前の竹ほど暗い。笹の葉が舞う
@@ -593,7 +669,6 @@ function init(cv, opt) {
     S.bolt = Math.max(0, S.bolt - dt * 3);
     g.save();
     if (S.shakeT >= 0) { const d = S.t - S.shakeT, sk = S.shakeK || 1; if (d < 0.7 * sk) g.translate(rnd(-1, 1) * U * 2.5 * sk * (1 - d / (0.7 * sk)), rnd(-1, 1) * U * 2.5 * sk * (1 - d / (0.7 * sk))); }
-    if (S.stage === 0 && S.charge > 0) { const v = U * 0.2 * S.charge; g.translate(rnd(-1, 1) * v, rnd(-1, 1) * v); }
     [bg0, bg1, bg2, bg3, bg4][S.stage]();
     drawBoss();
     drawFx(dt);
@@ -605,9 +680,10 @@ function init(cv, opt) {
   requestAnimationFrame(frame);
 
   return {
-    restage(n) { if (S.stage === 0 && n > 0 && S.warp) { S.flashT = S.t; S.flashA = 0.9; S.flashCol = "255,245,230"; } S.stage = n; S.stageT = S.t; S.defeatT = -1; S.warp = 0; S.charge = 0; S.leaves = []; S.bossFx = []; },
+    restage(n) { if (S.stage === 0 && n > 0 && S.warp) { S.flashT = S.t; S.flashA = 0.9; S.flashCol = "255,245,230"; } S.stage = n; S.stageT = S.t; S.defeatT = -1; S.warp = 0; S.charge = 0; S.chargeFrom = 0; S.num = 0; S.leaves = []; S.bossFx = []; },
     warp(on) { S.warp = on ? 1 : 0; S.warpT = on ? S.t : -1; if (on) { S.shakeT = S.t; S.shakeK = 1.4; } },
-    charge(v) { S.charge = v; },
+    charge(v) { S.chargeFrom = S.charge; S.charge = v; S.chargeT = S.t; },
+    count(n) { S.num = n; S.numT = S.t; if (n) { S.shakeT = S.t; S.shakeK = 0.35; } },
     attack(v) { if (v > 0 && S.attackTo <= 0) { S.lungeT = S.t; S.lungeHit = false; } S.attackTo = v; },
     // 書いた字（glyph）を下の (sx, sy) から (x, y) へ飛ばす。着いたら斬って done()
     fire(x, y, done, track, glyph, from) {

@@ -149,6 +149,11 @@
   #overlay .big { font-size: 12vmin; font-weight: 900; letter-spacing: .14em; color: #fff; text-shadow: 0 0 3vmin rgba(120,210,255,.55); animation: trackin .7s ease-out both; padding: 0 0 0 .14em; }
   #overlay .small { font-size: 3vmin; font-weight: 700; letter-spacing: .35em; color: #9fd8ff; margin: 2vmin 0; animation: fadein .6s ease-out .15s both; }
   #overlay .small:empty { display: none; }
+  /* 出陣：墨の太い明朝と朱の落款。このあと墨の払いにぬりつぶされる */
+  #overlay.ink .big { font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif; font-weight: 900; color: #15110d; font-size: 27vmin; letter-spacing: .04em; padding: 0 0 0 .04em; text-shadow: 0 0 .8vmin rgba(20,12,8,.45); animation: inkin .4s cubic-bezier(.2,1.3,.4,1) both; }
+  #overlay.ink .small { align-self: center; margin: 0 0 0 38vmin; font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif; font-weight: 900; font-size: 4.2vmin; letter-spacing: 0; color: #fbeee0; background: #b3301c; padding: .7vmin .8vmin; border-radius: .5vmin; writing-mode: vertical-rl; box-shadow: inset 0 0 0 .4vmin #fbeee0, inset 0 0 0 .7vmin #b3301c; animation: sealin .25s ease-out .3s both; }
+  @keyframes inkin { 0% { opacity: 0; transform: scale(1.35); filter: blur(1.5vmin); } 60% { opacity: 1; transform: scale(.97); filter: blur(0); } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes sealin { 0% { opacity: 0; transform: scale(1.6); } 100% { opacity: 1; transform: scale(1); } }
   #overlay.count .big { font-size: 30vmin; letter-spacing: 0; padding: 0; text-shadow: 0 0 5vmin rgba(120,210,255,.9); animation: countin .9s ease-out both; }
   #overlay:is(.stage, .clear) { flex-direction: column-reverse; }
   #overlay:is(.stage, .clear)::before, #overlay:is(.stage, .clear)::after { content: ""; position: absolute; left: 0; right: 0; height: 14vh; background: #000; }
@@ -803,21 +808,15 @@ const atkSfx = {
 const sfx = {
   // 敵が漢字を撃つ。w：ためる秒数（絵の動きと合わせる）
   attack(stage, w) { if (Room.mute()) return; audio(); (atkSfx[stage] || atkSfx[1])(Math.max(0.2, w || 0.25)); },
-  // カウント：電子音＋だんだん高まるエンジン。発進は轟音と加速音
+  // カウント：太鼓「ドン」と、画数だけ筆の「シュッ」。出陣は「ドドン」→ 大きな払い3つ → 「ドン」（12/14 筆の演出に合わせて作り直した）
   count(go, i) {
     if (Room.mute()) return; audio();
-    if (!go) {
-      tone(1046, 0.14, "sine", 0.16); tone(523, 0.3, "sine", 0.1, 0.02);
-      if (i === 0) { nz(0, 3.2, "lowpass", 120, 900, 0.5, 2.8, 2); sub(0, 3.2, 38, 70, 0.4); }
-      return;
-    }
-    impact(0, 1.3, 0.9);
-    nz(0, 0.8, "bandpass", 300, 3500, 1.1, 0.03, 1.2);
-    nz(0.05, 2.6, "lowpass", 2500, 120, 0.9, 0.08);
-    const a = ac, t = a.currentTime, o = a.createOscillator(), gn = a.createGain();
-    o.type = "sawtooth"; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(1500, t + 1.6);
-    const lp = a.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2200;
-    env(gn, t, 0.18, 0.3, 1.9); o.connect(lp).connect(gn).connect(bus()); o.start(t); o.stop(t + 2);
+    const don = (d, v) => { sub(d, 0.7, 105, 44, 1.0 * v); nz(d, 0.22, "lowpass", 900, 140, 0.7 * v, 0.003); nz(d, 0.04, "highpass", 3000, 2000, 0.2 * v, 0.002); };
+    if (!go) { don(0, 0.9); for (let j = 0; j < 3 - i; j++) nz(j * 0.15, 0.14, "bandpass", 1800, 5200, 0.35, 0.01, 0.9); return; }
+    don(0, 1.2); don(0.14, 0.9);
+    nz(0, 1.6, "lowpass", 500, 60, 0.5, 0.02);
+    for (let j = 0; j < 3; j++) nz(0.45 + j * 0.14, 0.3, "bandpass", 500, 2600, 0.9, 0.02, 0.8);
+    don(1.05, 1.1); impact(1.05, 0.8, 0.5);
   },
   // ステージ開始：海・空・宇宙でそれぞれ違う音（enterSfx）
   enter(b) { if (Room.mute()) return; audio(); (enterSfx[b] || enterSfx[1])(); },
@@ -1162,9 +1161,11 @@ function begin(o) {
   Room.showGame(); initScene();
   if (SC) SC.restage(0);
   renderHud(); controls([]);
-  [["3", 300], ["2", 1300], ["1", 2300], ["出陣！", 3300]].forEach(([t, ms], i) => fx(ms, () => {
-    overlay("count", t); sfx.count(i === 3, i);
-    if (SC) { if (i < 3) SC.charge((i + 1) / 3); else SC.warp(true); }
+  // 数字は背景の紙に筆で「三・二・一」と書く（絵が無いときだけ文字で出す）。出陣は字と朱の落款
+  [["3", 300], ["2", 1300], ["1", 2300], ["出陣", 3300]].forEach(([t, ms], i) => fx(ms, () => {
+    sfx.count(i === 3, i);
+    if (!SC) { overlay("count", t); return; }
+    if (i < 3) { SC.count(3 - i); SC.charge((i + 1) / 3); } else { SC.count(0); SC.warp(true); overlay("ink", t, "一筆"); }
   }));
   fx(4400, hideOverlay);
   broadcast();
