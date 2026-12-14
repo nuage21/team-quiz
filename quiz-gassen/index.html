@@ -130,7 +130,10 @@
   #gradeLayer.show { display: flex; }
 
   /* スマホ */
-  .phone { max-width: 520px; width: 100%; margin: 0 auto; gap: 16px; justify-content: flex-start; padding-top: 6vh; }
+  /* 画面は全幅でスクロールし、中身だけ幅520pxに収める（ほかの3本の lib/room.js と同じ。2026-12-14 Ryotaさんの指摘：画面を520pxの箱にすると、スクロールバーが中身の横に出て邪魔・中身も細くなる） */
+  .phone { gap: 16px; justify-content: flex-start; padding: 6vh 16px 40px; }
+  .phone > * { width: 100%; max-width: 520px; }
+  .phone > a { width: auto; }
   .phone h1 { font-size: 36px; }
   .phone .sub { font-size: 15px; }
   .phone .msg { font-size: 18px; }
