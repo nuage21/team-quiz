@@ -182,7 +182,9 @@
   .keyrow { display: flex; gap: 8px; align-items: center; }
   .phone .keyrow input { flex: 1; min-width: 0; font-size: 20px; letter-spacing: .15em; text-transform: uppercase; text-align: center; }
   .keyrow button { flex: none; }
-  .keyon { font-size: 15px; font-weight: 800; }
+  .srcwin { background: rgba(0,0,0,.35); border: 2px solid rgba(255,210,63,.55); border-radius: 14px; padding: 12px 14px; text-align: center; }
+  .srcwin .t { font-size: 20px; font-weight: 800; color: #ffe066; line-height: 1.35; }
+  .srcwin .s { font-size: 13px; color: #c9d4f0; margin-top: 2px; }
   .phone input.bad { border-color: var(--ng) !important; background: #ffe3e3 !important; }
   .note { font-size: 14px; color: var(--muted); line-height: 1.6; margin: 0; }
   .err { color: #ff9a8a; font-size: 15px; font-weight: bold; min-height: 0; }
@@ -370,15 +372,13 @@
 <section class="screen phone" id="h-lobby">
   <header class="sign"><h1>クイズ合戦</h1></header>
   <div class="card2" id="keyBox">
-    <h3>問題の鍵（あれば）</h3>
+    <h3>出題する問題</h3>
+    <div class="srcwin" id="srcWin"></div>
     <div id="keyIn">
-      <div class="keyrow"><input type="text" id="optKey" maxlength="12" placeholder="6文字" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="small" id="btnKey">使う</button></div>
-      <p class="note">鍵なしなら、いろいろな問題からランダムに出ます。</p>
+      <div class="keyrow"><input type="text" id="optKey" maxlength="12" placeholder="鍵（6文字）" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="small" id="btnKey">入れる</button></div>
+      <p class="note">作った問題で遊ぶときは、問題を作ったときに出た鍵を入れます。</p>
     </div>
-    <div id="keyOn" style="display:none">
-      <div class="keyon" id="keyName"></div>
-      <button class="ghost small" id="btnKeyOff" style="margin-top:6px">鍵をはずす</button>
-    </div>
+    <button class="ghost small" id="btnKeyOff" style="display:none;align-self:center">デフォルトに戻す</button>
     <div class="err" id="keyErr"></div>
   </div>
   <div class="card2">
@@ -790,12 +790,12 @@ async function useKey() {
     clearTimeout(timer);
     r = await res.json();
   } catch (e) { r = null; }
-  $("btnKey").disabled = false; $("btnKey").textContent = "使う";
+  $("btnKey").disabled = false; $("btnKey").textContent = "入れる";
   if (playing()) return;
-  if (!r) { $("keyErr").textContent = "問題を受け取れませんでした。電波を確かめて、もう一度「使う」を押してください。"; return; }
+  if (!r) { $("keyErr").textContent = "問題を受け取れませんでした。電波を確かめて、もう一度「入れる」を押してください。"; return; }
   if (!r.ok) { $("keyErr").textContent = "この鍵の問題は見つかりませんでした。鍵を確かめてください。"; return; }
   const qs = (r.questions || []).filter((q) => q && q.q && (Array.isArray(q.c) ? Number.isInteger(q.a) && q.a >= 0 && q.a < q.c.length : Array.isArray(q.a) && q.a.length));
-  if (!qs.length) { $("keyErr").textContent = `「${r.name}」には、まだ問題がありません。問題登録アプリで足してから、もう一度「使う」を押してください。`; return; }
+  if (!qs.length) { $("keyErr").textContent = `「${r.name}」には、まだ問題がありません。問題登録アプリで足してから、もう一度「入れる」を押してください。`; return; }
   Object.assign(H, { src: String(r.name), key, extra: qs });
   setExtra(H.src, H.extra);
   H.qn = defaultQn(); $("optKey").value = "";
@@ -813,8 +813,10 @@ const defaultQn = () => { const N = poolIdx().length; return H.src ? N : Math.mi
 function showSrc() {
   const N = poolIdx().length;
   $("keyIn").style.display = H.src ? "none" : "";
-  $("keyOn").style.display = H.src ? "" : "none";
-  $("keyName").textContent = H.src ? `🔑 「${H.src}」の問題（${N}問）で遊びます` : "";
+  $("btnKeyOff").style.display = H.src ? "" : "none";
+  $("srcWin").innerHTML = H.src
+    ? `<div class="t">${esc(H.src)}</div><div class="s">${N}問・作った順に出します</div>`
+    : `<div class="t">デフォルト</div><div class="s">いろいろな問題からランダムに出します</div>`;
   $("optQn").max = String(N); $("optQn").value = String(H.qn);
   $("qnNote").textContent = H.src
     ? `1〜${N}問の数字を入れます。登録した順番で、先頭から出します。`
