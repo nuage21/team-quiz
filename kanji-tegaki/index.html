@@ -1132,12 +1132,22 @@ function strokesOk(ch, n) {
   return n >= want - Math.max(1, Math.round(want * 0.2)) && n <= Math.ceil(want * 1.5) + 2;
 }
 function roughBoxes(text, boxes) { return Array.from(text).some((ch, i) => !strokesOk(ch, (boxes[i] || []).length)); }
+// 見た目がほぼ同じ別の字（Google が答えと別の文字コードで返すことがある。12/14「毎日」と読んだのに不正解になった）
+const TWIN = { "曰": "日", "每": "毎", "囗": "口", "ロ": "口", "エ": "工", "カ": "力", "タ": "夕", "ニ": "二", "ハ": "八", "ト": "卜", "ー": "一", "－": "一", "—": "一", "ㇿ": "口" };
+// 1マスの候補から字を決める。1番目が答えのそっくりさんなら答えの字に。1番目が漢字でない（カタカナ・記号）ときは、3番目までに答えの字があれば答えの字に
+function pickChar(c, want) {
+  if (!c.length) return "？";
+  const top = TWIN[c[0]] || c[0];
+  if (want.includes(top) || /\p{Script=Han}/u.test(c[0])) return top;
+  for (const k of c.slice(1, 3)) { const n = TWIN[k] || k; if (want.includes(n)) return n; }
+  return top;
+}
 // 部屋の親だけが読み取る。1マスごとの1番目の候補をつないで、答えと同じなら正解
 async function recognize(boxes) {
   const key = H.qi + "-" + H.ans;
   Room.run("judging");
   let text = null;
-  try { const res = await Promise.all(boxes.map(googleInk)); text = res.map((c) => c[0] || "？").join(""); } catch (e) { text = null; }
+  try { const res = await Promise.all(boxes.map(googleInk)); const q = curQ(); text = res.map((c, i) => pickChar(c, answers(q).map((a) => Array.from(a)[i]))).join(""); } catch (e) { text = null; }
   if (H.phase !== "answering" || key !== H.qi + "-" + H.ans) { H.judging = false; return; }
   if (text === null) Room.run("judgeFail"); else Room.run("judge", text, roughBoxes(text, boxes));
 }
