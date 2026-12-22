@@ -907,8 +907,8 @@ function playerStart(room) {
   P.cid = localStorage.getItem("gb-cid") || Math.random().toString(36).slice(2) + Date.now().toString(36);
   localStorage.setItem("gb-cid", P.cid);
   $("pName").value = localStorage.getItem("gb-name") || "";
-  const saved = JSON.parse(sessionStorage.getItem("gb-seat") || "null");
-  if (saved && saved.room === room) P.seat = saved.seat;
+  const saved = JSON.parse(sessionStorage.getItem("gb-seat") || localStorage.getItem("gb-seat") || "null");
+  if (saved && saved.room === room && Date.now() - (saved.at || 0) < 3 * 3600e3 && $("pName").value) P.seat = saved.seat; // QRを読み直しても同じ番号に戻る（3時間以内）
   show("p-join");
   renderPSeats(null);
   P.peer = new Peer(undefined, peerOptions());
@@ -929,18 +929,19 @@ function localJoin(seat, name) { $("pName").value = name; sendJoin(seat); }
 
 function connectToHost() {
   if (P.conn && P.conn.open) return;
-  $("pJoinMsg").textContent = "部屋につないでいます…";
+  if (!P.fails && P.seat < 0) $("pJoinMsg").textContent = "部屋につないでいます…"; // つながらない理由や、覚えている番号の案内は消さない
   const conn = P.peer.connect(ID_PREFIX + P.room, { reliable: true });
   P.conn = conn;
   conn.on("open", () => {
-    $("pJoinMsg").textContent = "つながりました！";
+    P.fails = 0; $("pJoinMsg").textContent = "つながりました！ 番号をえらんでください";
     if (P.seat >= 0) sendJoin(P.seat); // 入り直しのときは同じ番号で戻る
     Room.miniStart(P.peer, P.room);
   });
   conn.on("data", playerReceive);
   setTimeout(() => {
     if (P.conn !== conn || conn.open) return;
-    $("pJoinMsg").textContent = `部屋 ${P.room} から返事がありません。部屋が終わったか、司会の画面が閉じているのかもしれません（自動でもう一度ためします）`;
+    P.fails = (P.fails || 0) + 1;
+    $("pJoinMsg").textContent = P.fails < 2 ? "つながるまで時間がかかっています。そのままお待ちください…" : `部屋 ${P.room} につながりません。Wi-Fiを切る（使っていなければ入れる）と、つながることがあります（自動でもう一度ためします）`;
     P.conn = null; try { conn.close(); } catch (e) {} connectToHost();
   }, 8000);
   conn.on("close", () => {
@@ -955,23 +956,45 @@ function sendJoin(i) {
   const name = $("pName").value.trim().slice(0, 10);
   localStorage.setItem("gb-name", name);
   P.seat = i;
-  sessionStorage.setItem("gb-seat", JSON.stringify({ room: P.room, seat: i }));
-  P.conn.send({ t: "join", seat: i, name, cid: P.cid });
+  const at = JSON.stringify({ room: P.room, seat: i, at: Date.now() });
+  sessionStorage.setItem("gb-seat", at); localStorage.setItem("gb-seat", at);
+  const join = { t: "join", seat: i, name, cid: P.cid };
+  if (Room.local) { P.conn.send(join); return; }
+  renderPSeats(P.seats || null);
+  // つながる前に押した番号は覚えておき、つながったら（connectToHost の open で）参加する
+  if (!P.conn || !P.conn.open) { $("pJoinMsg").textContent = `${i + 1}番で参加します。部屋につながるまでお待ちください…`; return; }
+  $("pJoinMsg").textContent = `${i + 1}番で参加しています…`;
+  P.conn.send(join);
+  // 返事が無ければ、もう一度送る。それでも無ければ、つなぎ直す
+  const conn = P.conn;
+  clearTimeout(P.joinT);
+  P.joinT = setTimeout(() => {
+    if (P.conn !== conn) return;
+    if (conn.open) conn.send(join);
+    P.joinT = setTimeout(() => { if (P.conn === conn) { P.conn = null; try { conn.close(); } catch (e) {} connectToHost(); } }, 4000);
+  }, 3000);
 }
 
+// ボタンは作り直さず、中身だけ書き換える（押している最中に、ほかの人の参加で消えないように）
 function renderPSeats(seats) {
-  $("pSeats").innerHTML = "";
-  for (let i = 0; i < SEATS; i++) {
-    const s = seats ? seats[i] : null;
-    const b = document.createElement("button");
-    b.innerHTML = `${i + 1}<small>${s && s.taken ? esc(s.name) : "あき"}</small>`;
-    b.disabled = !seats || (s && s.taken && i !== P.seat);
+  P.seats = seats;
+  const box = $("pSeats");
+  while (box.children.length < SEATS) {
+    const i = box.children.length, b = document.createElement("button");
     b.addEventListener("click", () => {
       if (!$("pName").value.trim()) { $("pJoinMsg").textContent = "先になまえを入れてください"; $("pName").focus(); return; }
       sendJoin(i);
     });
-    $("pSeats").appendChild(b);
+    box.appendChild(b);
   }
+  [...box.children].forEach((b, i) => {
+    const s = seats ? seats[i] : null;
+    const h = `${i + 1}<small>${!seats ? (i === P.seat ? "待機中" : "…") : s && s.taken ? esc(s.name) : "あき"}</small>`;
+    if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
+    b.disabled = !!(s && s.taken && i !== P.seat);
+    b.style.outline = i === P.seat ? "4px solid #fff" : "";
+  });
+  if (seats && P.seat < 0 && seats.length >= SEATS && seats.every((x) => x.taken)) $("pJoinMsg").textContent = "番号はぜんぶ埋まっています。空くと押せるようになります";
 }
 
 function playerReceive(m) {
@@ -981,9 +1004,9 @@ function playerReceive(m) {
     if (m.t === "taken") { P.seat = -1; Room.lobbyMsg("その番号はもう使われています。ほかの番号をえらんでください"); Room.renderLobby(); return; }
     if (m.t === "state" && m.phase === "lobby") { P.state = m; P.seat = m.seat; Room.showLobby(); return; }
   }
-  if (m.t === "lobby") { if (!P.state) renderPSeats(m.seats); return; }
-  if (m.t === "taken") { P.seat = -1; sessionStorage.removeItem("gb-seat"); renderPSeats(m.seats); $("pJoinMsg").textContent = "その番号はもう使われています。ほかの番号をえらんでください"; return; }
-  if (m.t === "state") { P.state = m; P.seat = m.seat; renderPlay(); }
+  if (m.t === "lobby") { if (!P.state || $("p-join").classList.contains("active")) renderPSeats(m.seats); return; }
+  if (m.t === "taken") { clearTimeout(P.joinT); P.seat = -1; sessionStorage.removeItem("gb-seat"); localStorage.removeItem("gb-seat"); renderPSeats(m.seats); $("pJoinMsg").textContent = "その番号はもう使われています。ほかの番号をえらんでください"; return; }
+  if (m.t === "state") { clearTimeout(P.joinT); P.state = m; P.seat = m.seat; renderPlay(); }
 }
 
 // スマホの場面：5つの回答台は画面の真ん中ちょい下（上から54%）。下の入力欄と重なるときは、入力欄のすぐ上まで上げる（残り時間の棒よりは下）
