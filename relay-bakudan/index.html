@@ -1142,7 +1142,16 @@ Room.init({
   mySeat: () => (P.state ? P.seat : -1), myRoom: () => P.room,
   onConnOpen(conn) { conn.send({ t: "lobby", seats: seatList() }); },
   seatHint: (i) => `${i + 1}番目に答える`,
-  seatState: (i) => (H.phase === "lobby" ? "" : slotsOf(i).map((k) => (H.slots[k] ? `${k + 1}番 ${H.slotState[k] === "good" ? "⭕" : H.slotState[k] === "bad" ? "❌" : "？"} ${H.slots[k]}` : H.phase === "answering" && k === H.turn ? `${k + 1}番 回答中…` : "")).filter(Boolean).join(" / ")),
+  seatsFirst: true, // 残りの答えの一覧が長いので、司会の画面では回答者を先に出す
+  timeLeft: () => (H.phase === "answering" ? { ms: fuseRemain(), total: H.timeLimit * 1000, paused: !H.fuse.running } : null),
+  seatMark: (i) => {
+    if (!["answering", "done"].includes(H.phase)) return "";
+    const ks = slotsOf(i);
+    if (ks.some((k) => H.slotState[k] === "bad")) return "ng";
+    if (H.phase === "answering" && ks.includes(H.turn)) return "wait";
+    return ks.some((k) => H.slotState[k] === "good") ? "ok" : "";
+  },
+  seatState: (i) => (H.phase === "lobby" ? "" : slotsOf(i).map((k) => (H.slots[k] ? `${k + 1}番 ${H.slotState[k] === "good" ? "⭕" : H.slotState[k] === "bad" ? "❌" : "？"} ${H.slots[k]}` : H.phase === "answering" && k === H.turn ? `${k + 1}番 回答中…` : H.slotState[k] === "bad" ? `${k + 1}番 ❌ 時間切れ` : "")).filter(Boolean).join(" / ")),
   lobbyExtra() { renderPool(QUESTIONS, (q) => q.q); },
   phaseText() {
     if (H.phase === "result") return `結果：${H.score} / ${H.order.length} 問クリア`;

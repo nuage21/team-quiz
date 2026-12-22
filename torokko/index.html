@@ -1187,7 +1187,21 @@ Room.init({
   mySeat: () => (P.state ? P.seat : -1), myRoom: () => P.room,
   onConnOpen(conn) { conn.send({ t: "lobby", seats: seatList() }); },
   seatHint: () => "左か右を選ぶ",
-  seatState: (i) => (H.current && H.votes[i] !== null && H.votes[i] !== undefined ? (H.phase === "answering" ? "選んだ" : LR[H.votes[i]]) : ""),
+  timeLeft: () => (H.phase === "answering" ? { ms: H.deadline - Date.now(), total: H.timeLimit * 1000 } : null),
+  // 司会の画面の行の色。正誤は、トロッコの結果が出てから（done）出す
+  seatMark: (i) => {
+    if (!H.current || !H.seats[i].conn) return "";
+    const v = H.votes[i] ?? null;
+    if (H.phase === "answering") return v === null ? "wait" : "sent";
+    return H.phase === "done" ? (v === H.current.a ? "ok" : "ng") : "";
+  },
+  seatState: (i) => {
+    if (!H.current || !["answering", "moving", "done"].includes(H.phase)) return "";
+    const v = H.votes[i] ?? null;
+    if (H.phase === "answering") return v !== null ? "✔ 選んだ" : H.seats[i].conn ? "考え中…" : "";
+    if (v === null) return H.seats[i].conn ? "選ばなかった" + (H.phase === "done" ? " ❌" : "") : "";
+    return LR[v] + (H.phase === "done" ? (v === H.current.a ? " ⭕" : " ❌") : "");
+  },
   lobbyExtra() { renderPool(QUESTIONS, qKey); },
   phaseText() {
     if (H.phase === "result") return H.score >= H.order.length ? `結果：全${H.order.length}問正解！` : `結果：${H.score}問目まで正解`;

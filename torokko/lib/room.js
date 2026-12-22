@@ -43,6 +43,27 @@ const CSS = `
 .r-seats div { display: flex; gap: 10px; align-items: center; font-size: 16px; }
 .r-seats b { flex: none; width: 2.2em; height: 2.2em; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--bg); }
 .r-seats .off { color: var(--muted); }
+/* 司会の画面：残り時間は、下へスクロールしても上に残す。だれが送った・まちがえたかは行の色でも分かるようにする（12/22 Ryotaさん） */
+#r-mc .r-time { position: sticky; top: -8px; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 6px 16px; border-radius: 14px; background: #0a1440; border: 2px solid var(--accent); color: #fff; font-weight: bold; }
+#r-mc .r-time[hidden] { display: none; }
+#r-mc .r-time strong { flex: none; min-width: 1.3em; text-align: center; font-size: 38px; line-height: 1.1; color: var(--accent); font-variant-numeric: tabular-nums; }
+#r-mc .r-time i { flex: 1; height: 10px; border-radius: 5px; background: rgba(255,255,255,.18); overflow: hidden; }
+#r-mc .r-time i u { display: block; height: 100%; background: var(--accent); }
+#r-mc .r-time.hurry { border-color: #ff5a5a; background: #4a0d1c; }
+#r-mc .r-time.hurry strong { color: #ff9a9a; }
+#r-mc .r-time.hurry u { background: #ff5a5a; }
+#r-mc .r-card { padding: 12px 14px; gap: 8px; }
+#r-mc { gap: 10px !important; padding-top: 14px !important; }
+#r-mc.seats-first #rMcInfo { order: 1; }
+#r-mc.seats-first #rMcInfo ~ :not(.r-card) { order: 2; }
+#r-mc .r-seats { gap: 2px; }
+#r-mc .r-seats div { padding: 3px 8px 5px; border-radius: 12px; }
+#r-mc .r-seats b { width: 1.9em; height: 1.9em; }
+#r-mc .r-seats .r-note { flex: 1; white-space: pre-line; text-align: right; line-height: 1.4; }
+#r-mc .r-seats .wait .r-note { color: #ffd98a; }
+#r-mc .r-seats .sent .r-note, #r-mc .r-seats .ok .r-note { color: #8ff0b0; }
+#r-mc .r-seats .ng { background: rgba(255,60,80,.28); box-shadow: inset 0 0 0 2px #ff6b7a; }
+#r-mc .r-seats .ng .r-note { color: #fff; font-weight: bold; }
 /* スマホ画面は中身が長いとき上下が切れて「次へ」が押せなかった（12/05 Ryotaさん）。スクロールでき、長いときは上から並べる */
 .p-screen { overflow-y: auto !important; justify-content: center; justify-content: safe center !important; padding-bottom: calc(4vh + env(safe-area-inset-bottom)) !important; }
 /* iPad の Safari は、画面をなぞるとページ全体がゴムのように上下へのびて戻る。大画面がそのたびに動いていた（12/07 Ryotaさん）。
@@ -278,6 +299,7 @@ R.init = function (app) {
 </section>
 <section class="screen r-screen" id="r-mc">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="color:var(--accent)">司会の画面</b><span id="rMcRoom"></span><button class="ghost small" id="rMcQr">QRを出す</button></div>
+  <div class="r-time" id="rMcTime" hidden><span id="rMcTimeLb">残り</span><strong id="rMcSec"></strong><i><u id="rMcBar"></u></i></div>
   <div class="r-card"><div id="rMcStatus" style="font-weight:bold;font-size:18px"></div><p class="r-note" id="rMcGuide"></p><div class="r-acts" id="rMcActs"></div><div class="r-auto" id="rMcCount"></div></div>
   <div class="r-card" id="rMcInfo"></div>
   <div class="r-card"><h3>回答者</h3><div class="r-seats" id="rMcSeats"></div></div>
@@ -541,9 +563,23 @@ R.renderMc = function () {
   R.acts.forEach((a) => { const b = document.createElement("button"); b.textContent = a[0]; if (a[1]) b.className = a[1]; b.addEventListener("click", () => { if (R.acts.includes(a)) runAct(a); }); $("rMcActs").appendChild(b); });
   $("rMcInfo").innerHTML = R.app.mcInfo();
   const seats = R.app.seatList();
-  $("rMcSeats").innerHTML = seats.map((s, i) => `<div><b>${i + 1}</b><span class="${s.taken ? "" : "off"}">${s.taken ? esc(s.name) : s.name ? "（切断）" + esc(s.name) : "あき"}</span><span class="r-note">${esc(R.app.seatState ? R.app.seatState(i) : "")}</span></div>`).join("");
+  $("r-mc").classList.toggle("seats-first", !!R.app.seatsFirst);
+  mcTime(); if (!R.mcTimer) R.mcTimer = setInterval(mcTime, 200);
+  $("rMcSeats").innerHTML = seats.map((s, i) => `<div class="${R.app.seatMark ? R.app.seatMark(i) : ""}"><b>${i + 1}</b><span class="${s.taken ? "" : "off"}">${s.taken ? esc(s.name) : s.name ? "（切断）" + esc(s.name) : "あき"}</span><span class="r-note">${esc(R.app.seatState ? R.app.seatState(i) : "")}</span></div>`).join("");
   $("rMcLobby").style.display = R.phase === "lobby" ? "none" : "";
 };
+
+// 司会の画面の残り時間。アプリの timeLeft() が { ms, total, paused } を返す間だけ出す
+function mcTime() {
+  const box = $("rMcTime"), t = R.app.timeLeft ? R.app.timeLeft() : null;
+  box.hidden = !t;
+  if (!t) return;
+  const sec = Math.max(0, Math.ceil(t.ms / 1000));
+  $("rMcTimeLb").textContent = t.paused ? "停止中" : "残り";
+  $("rMcSec").textContent = sec;
+  $("rMcBar").style.width = Math.max(0, Math.min(100, (t.ms / t.total) * 100)) + "%";
+  box.classList.toggle("hurry", sec <= 5);
+}
 
 // ---------------------------------------------------------------------
 // 会場の画面（映すだけ）

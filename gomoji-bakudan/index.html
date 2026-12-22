@@ -1108,17 +1108,31 @@ Room.init({
   mySeat: () => (P.state ? P.seat : -1), myRoom: () => P.room,
   onConnOpen(conn) { conn.send({ t: "lobby", seats: seatList() }); },
   seatHint: (i) => `${i + 1}文字目`,
-  seatState: (i) => { if (!["answering", "reveal", "done"].includes(H.phase)) return ""; const ks = slotsOf(i); if (!ks.length) return ""; const nos = ks.map((k) => k + 1).join("・") + "文字目"; return H.phase === "answering" ? `${nos}：${ks.every((k) => H.answers[k]) ? "✔ 送信済み" : "考え中…"}` : `${nos}：「${ks.map((k) => H.answers[k] || "？").join("")}」`; },
+  timeLeft: () => (H.phase === "answering" ? { ms: H.deadline - Date.now(), total: H.timeLimit * 1000 } : null),
+  // 司会の画面の行の色。締め切ったあとは、大画面でパネルを開ける前でも司会には正誤を出す
+  seatMark: (i) => {
+    const ks = ["answering", "reveal", "done"].includes(H.phase) ? slotsOf(i) : [];
+    if (!ks.length) return "";
+    if (H.phase === "answering") return ks.every((k) => H.answers[k]) ? "sent" : "wait";
+    return ks.every(judgeAt) ? "ok" : "ng";
+  },
+  seatState: (i) => {
+    const ks = ["answering", "reveal", "done"].includes(H.phase) ? slotsOf(i) : [];
+    if (!ks.length) return "";
+    if (H.phase === "answering") return `${ks.map((k) => k + 1).join("・")}文字目：${ks.every((k) => H.answers[k]) ? "✔ 送信済み" : "考え中…"}`;
+    return ks.map((k) => `${k + 1}文字目${H.answers[k] ? `「${H.answers[k]}」` : "未送信"}${judgeAt(k) ? "⭕" : `❌ 正解は「${H.chars[k]}」`}`).join("\n");
+  },
   lobbyExtra() { renderPool(loadQuestions(), (q) => q[0]); },
   phaseText() {
     if (H.phase === "result") return `結果：${H.score} / ${H.order.length} 問クリア`;
     const lb = { ready: "お題を出す前", answering: "答えを集めています", reveal: "パネルを開けます", done: H.outcome === "clear" ? "クリア！" : "MISS…" }[H.phase] || "";
-    return `第${H.qi + 1}問 / 全${H.order.length}問　${lb}`;
+    const bad = H.phase === "done" && H.outcome !== "clear" ? H.seats.map((s, i) => (slotsOf(i).some((k) => !judgeAt(k)) ? s.name : "")).filter(Boolean) : [];
+    return `第${H.qi + 1}問 / 全${H.order.length}問　${lb}${bad.length ? ` まちがい：${bad.join("・")}` : ""}`;
   },
   guide() {
     return {
       ready: "「お題を出す」を押すと、5人のスマホにお題が出ます。",
-      answering: "全員が送るか時間切れで、自動で締め切ります。待てないときは「ここで締め切る」。",
+      answering: "全員が送るか時間切れで、自動で締め切ります。",
       reveal: H.openMode === "all" ? "「一斉オープン」で5枚を開けます。" : "1番から順に1枚ずつ開けます。",
       done: H.qi >= H.order.length - 1 ? "「結果を見る」で最後の発表です。" : "「次の問題へ」で進みます。",
       result: "もう一度遊ぶか、ロビーへ戻ります。",
