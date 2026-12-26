@@ -106,7 +106,7 @@ footer{text-align:center;color:#d8b8a0;font-size:12px;margin-top:22px;line-heigh
 </div>
 <script>
 "use strict";
-const ANALYTICS_ENDPOINT=""; // GitHub Pagesは静的なので、外部の受け口URLを設定するまで送信なし
+const ANALYTICS_ENDPOINT="https://kisei-aruaru-analytics.nuage21.workers.dev/track";
 function track(e){try{if(!ANALYTICS_ENDPOINT)return;const b=JSON.stringify({event:e,date:new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"})});navigator.sendBeacon?navigator.sendBeacon(ANALYTICS_ENDPOINT,new Blob([b],{type:"application/json"})):fetch(ANALYTICS_ENDPOINT,{method:"POST",body:b,keepalive:true}).catch(()=>{})}catch(_){}}
 const TIME_LIMIT=20; // 秒/問。時間切れも不合格(別班員と同じ)
 const QS=[
