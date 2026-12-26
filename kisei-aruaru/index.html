@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>帰省あるある検定｜全5問、1問ミスで不合格</title>
+<meta name="description" content="無料・登録不要。全5問、誤答か時間切れで即不合格。帰省を無事に乗り切れるか判定します。">
+<!--
+  構造は別班員 適性試験に準拠:
+  心得 → 全5問・誤答/時間切れで即不合格 → 結果通知 → シェア(コピー/X/LINE/Threads) + 広告募集
+  客への課金なし(有料PDF等は置かない)。収益は直接広告枠のみ。
+  公開先は GitHub Pages 想定(静的)。計測は ANALYTICS_ENDPOINT に外部受け口を設定するまで送信なし。
+  計測イベント: page_view / game_start / fail_q1〜fail_q5 / pass / share_* / ad_pricing_click_*
+  個人情報は送らない(イベント名+日付のみ)。fail/pass は1プレイ1回だけ。
+-->
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(180deg,#2b2118,#17110c);color:#2a211c;min-height:100vh}
+.wrap{max-width:520px;margin:auto;padding:18px 16px 40px}
+.ad{border:1.5px dashed #c9a86a;border-radius:14px;color:#ffe9c4;text-align:center;padding:12px;margin-bottom:16px;background:rgba(255,255,255,.06);font-size:13px}.ad b{display:block;color:#fff}.ad a{color:#ffd97a}
+.card{background:#fff8ec;border:3px solid #c99a2e;border-radius:24px;padding:26px 20px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.kicker{text-align:center;color:#b4232a;font-weight:800;letter-spacing:.3em;font-size:12px}
+h1{text-align:center;font-size:32px;line-height:1.3;margin:8px 0}
+.sub{text-align:center;color:#7a6a5f;line-height:1.7;font-size:14px}
+.rules{background:#fff;border:2px solid #e5cf9a;border-radius:16px;padding:16px 18px;margin:18px 0;line-height:1.9;font-size:15px}
+.rules b{color:#b4232a}
+.progress{height:8px;background:#eadfc6;border-radius:99px;overflow:hidden;margin:18px 0}.bar{height:100%;background:#b4232a;width:0;transition:.3s}
+.timer{height:6px;background:#eadfc6;border-radius:99px;overflow:hidden;margin:8px 0}.timerbar{height:100%;background:#c99a2e;width:100%}
+.q{font-size:20px;font-weight:900;line-height:1.6;margin:14px 0}.scene{color:#7a6a5f;font-size:13px}
+.choice{display:block;width:100%;text-align:left;border:2px solid #e5cf9a;background:#fff;border-radius:16px;padding:15px;margin:10px 0;font-size:16px;font-weight:700;cursor:pointer}.choice:active{transform:scale(.98)}
+.result{display:none;text-align:center}.result.show{display:block;animation:pop .4s}@keyframes pop{from{transform:scale(.9);opacity:0}}
+.verdict{font-size:44px;font-weight:900;line-height:1.2}.verdict.fail{color:#b4232a}.verdict.pass{color:#1e7a3c}
+.judge{font-size:18px;font-weight:800;margin:10px 0}.msg{line-height:1.8;font-weight:700}
+.btn{display:block;width:100%;border:0;border-radius:999px;padding:15px;font-size:16px;font-weight:900;cursor:pointer;text-decoration:none;text-align:center;margin-top:10px}
+.primary{background:#b4232a;color:#fff}.gold{background:#c99a2e;color:#fff}.ghost{background:#fff;border:2px solid #e5cf9a;color:#2a211c}
+.shareRow{display:flex;gap:8px;margin-top:10px}.shareRow .btn{flex:1;padding:13px 4px;font-size:14px;margin-top:0}
+section{background:#fff;border-radius:20px;padding:22px 18px;margin-top:22px}
+table{width:100%;border-collapse:collapse}th,td{padding:9px;border-bottom:1px solid #eee;text-align:left}td:last-child{text-align:right;font-weight:800}
+footer{text-align:center;color:#d8b8a0;font-size:12px;margin-top:22px;line-height:1.9}footer a{color:#ffd97a}
+.toast{color:#b4232a;font-weight:700;min-height:20px;margin-top:8px}
+.reflect{background:#fff;border:2px solid #e5cf9a;border-radius:18px;padding:20px 16px;margin:20px 0;text-align:left;line-height:1.9}
+.reflect h2{font-size:18px;margin:0 0 8px;text-align:center}.reflect p{margin:8px 0;font-size:15px}
+.reflect label{display:block;font-size:14px;font-weight:700;margin-top:12px}
+.reflect input{width:76px;font-size:17px;font-weight:800;text-align:center;border:2px solid #e5cf9a;border-radius:10px;padding:7px 4px;margin:0 4px;color:#2a211c;background:#fff8ec}
+.reflect .calc{background:#fff8ec;border-radius:12px;padding:12px 14px;text-align:center;font-weight:800}
+.reflect .big{font-size:30px;color:#b4232a}.reflect .note{font-size:12px;color:#7a6a5f;line-height:1.7}
+.hidden{display:none}
+</style></head><body><div class="wrap">
+<div class="ad" data-ad-slot="top"><b>広告掲載 募集中</b>この試験に、あなたの会社の名前を出す 先着10社 <a href="#ad" data-ad-link="top">料金を見る</a></div>
+
+<main class="card">
+<div class="kicker">年末年始 ・ 帰省あるある</div>
+<h1>帰省あるある検定</h1>
+
+<div id="intro">
+<p class="sub">実家で起きる5つの場面。<br>無事に乗り切れるか、判定します。</p>
+<div class="rules"><b>心得</b><br>
+1. 親戚の質問は、すべて出題範囲<br>
+2. 笑顔の裏に、試しがある<br>
+3. 全5問。誤答か時間切れで即不合格</div>
+<button class="btn primary" id="startBtn">試験を開始する</button>
+<p class="sub">無料・登録不要・約60秒</p>
+</div>
+
+<div id="play" class="hidden">
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div class="scene" id="scene"></div>
+<div class="timer"><div class="timerbar" id="timerbar"></div></div>
+<div class="q" id="q"></div><div id="choices"></div>
+</div>
+
+<div class="result" id="result">
+<div class="scene">帰省あるある検定 結果通知</div>
+<div class="verdict" id="verdict"></div>
+<div class="judge" id="judge"></div>
+<p class="msg" id="msg"></p>
+
+<div class="reflect" id="reflect">
+<h2>最後に、ひとつだけ</h2>
+<p>笑って乗り切る帰省も、<br>数えてみると意外と少ないものです。</p>
+<label>年に <input type="number" id="daysPerYear" value="5" min="0" max="365" inputmode="numeric"> 日、親のところへ帰るとして</label>
+<label>親はいま <input type="number" id="parentAge" value="70" min="40" max="110" inputmode="numeric"> 歳くらい</label>
+<p class="calc" id="reflectCalc"></p>
+<p id="reflectMsg"></p>
+<p class="note">※85歳まで元気に会えると仮定した、ただの目安です。未来は誰にも分かりません。だからこそ、今回の帰省の1日を、少しだけ味わってみてください。</p>
+</div>
+
+<div class="ad" data-ad-slot="result" style="color:#8a6d1f;background:#fff8e6"><b style="color:#6b5410">広告掲載 募集中</b>結果を見た全員が目にする枠です 先着10社 <a href="#ad" data-ad-link="result" style="color:#b4232a">料金を見る</a></div>
+<button class="btn primary" id="shareBtn">結果をコピーしてシェア</button>
+<div class="shareRow">
+<a class="btn gold" id="xBtn" target="_blank" rel="noopener">X</a>
+<a class="btn gold" id="lineBtn" target="_blank" rel="noopener">LINE</a>
+<a class="btn gold" id="threadsBtn" target="_blank" rel="noopener">Threads</a>
+</div>
+<button class="btn ghost" id="againBtn">もう一回受ける</button>
+<div class="toast" id="toast"></div>
+</div>
+</main>
+
+<section id="ad"><h2>広告枠のご案内</h2>
+<p>このゲームは無料で公開し、運営は広告枠でまかないます。枠は先着10社です。</p>
+<table><tr><th>枠</th><th>場所</th><th>料金（税込）</th></tr>
+<script>for(let i=1;i<=10;i++)document.write(`<tr><td>第${i}枠</td><td>${i%2?'トップ':'結果画面'}</td><td>¥${(i*10000).toLocaleString()}</td></tr>`)</script></table>
+<p>掲載期間：お申し込みから2ヶ月（自動更新なし）<br>
+掲載内容：画像1点＋リンク1点（審査あり）<br>
+お申し込み：<a href="mailto:nuagemerry@muse.ai?subject=帰省あるある検定 広告枠希望">nuagemerry@muse.ai</a> へ「広告枠希望」と送ってください。<br>
+表示回数・クリック数の保証はありません。</p></section>
+
+<footer>帰省あるある検定（無料）<br>架空の試験です。実在の組織とは関係ありません。<br>運営：Unwind（運営者：井川凌汰）／ <a href="#ad">広告枠のご案内</a></footer>
+</div>
+<script>
+"use strict";
+const ANALYTICS_ENDPOINT=""; // GitHub Pagesは静的なので、外部の受け口URLを設定するまで送信なし
+function track(e){try{if(!ANALYTICS_ENDPOINT)return;const b=JSON.stringify({event:e,date:new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"})});navigator.sendBeacon?navigator.sendBeacon(ANALYTICS_ENDPOINT,new Blob([b],{type:"application/json"})):fetch(ANALYTICS_ENDPOINT,{method:"POST",body:b,keepalive:true}).catch(()=>{})}catch(_){}}
+const TIME_LIMIT=20; // 秒/問。時間切れも不合格(別班員と同じ)
+const QS=[
+{scene:"第1問・玄関を開けた瞬間",q:"母「あら、太った？」",c:[["笑って流す",0],["「正月太りはこれからや」と返す",1],["体重計の場所を聞く",0]],judge:"玄関で詰む人",msg:"最初のひと言で詰みました。帰省は玄関から始まっています。"},
+{scene:"第2問・夕食の席",q:"親戚「結婚はまだなん？」全員が箸を止めた。",c:[["「仕事が忙しくて…」",0],["スマホを見始める",0],["「いい人いたら紹介して」と返す",1]],judge:"質問攻めに弱い人",msg:"夕食の席で包囲されました。返し文句は事前に用意しましょう。"},
+{scene:"第3問・お年玉の時間",q:"久しぶりに会う親戚の子が、じっとこちらを見ている。",c:[["「大きくなったね」で乗り切ろうとする",0],["ポチ袋を常備している",1],["財布の中身を確認する",0]],judge:"準備不足の人",msg:"お年玉は突然やってきます。ポチ袋は帰省の必需品です。"},
+{scene:"第4問・夜、自分の部屋だった場所",q:"布団はある。でも部屋は物置になっていた。Wi-Fiも弱い。",c:[["これも実家、と寝る",1],["リビングで粘る",0],["帰りの新幹線を調べ始める",0]],judge:"実家に馴染めない人",msg:"物置になった部屋を受け入れられるかが分かれ目でした。"},
+{scene:"第5問・帰る日",q:"母「これ持って帰り」お土産と食材で袋が3つに増えた。",c:[["1つだけ選ぶ",0],["「送って」と言ってみる",0],["ありがたく全部持つ",1]],judge:"最後で詰む人",msg:"帰り際の袋3つが最後の関門でした。ありがたく持つのが正解です。"}
+];
+let i=0,current=null,counted=false,timer=null;
+const $=id=>document.getElementById(id);
+track("page_view");
+function start(){i=0;current=null;counted=false;$("intro").classList.add("hidden");$("result").classList.remove("show");$("play").classList.remove("hidden");track("game_start");render()}
+function render(){
+ const q=QS[i];
+ $("bar").style.width=(i/QS.length*100)+"%";
+ $("scene").textContent=q.scene;$("q").textContent=q.q;$("choices").innerHTML="";
+ q.c.forEach(([t,ok])=>{const b=document.createElement("button");b.className="choice";b.textContent=t;b.onclick=()=>answer(ok);$("choices").appendChild(b)});
+ clearInterval(timer);let left=TIME_LIMIT*10;
+ $("timerbar").style.width="100%";
+ timer=setInterval(()=>{left--; $("timerbar").style.width=Math.max(0,left/(TIME_LIMIT*10)*100)+"%"; if(left<=0){clearInterval(timer);fail(true)}},100);
+}
+function answer(ok){clearInterval(timer); if(!ok)return fail(false); i++; i<QS.length?render():pass()}
+function fail(timeout){
+ if(counted)return; counted=true;
+ track("fail_q"+(i+1));
+ const q=QS[i];
+ current={verdict:"不合格",judge:timeout?"時間切れで詰む人":q.judge,msg:(timeout?"考えている間に時間が来ました。":"")+"第"+(i+1)+"問で不合格。"+q.msg};
+ show(false);
+}
+function pass(){
+ if(counted)return; counted=true;
+ track("pass");
+ current={verdict:"合格",judge:"実家マスター",msg:"全5問クリア。帰省を無事に乗り切れる人です。家族にこの結果を見せましょう。"};
+ show(true);
+}
+function show(isPass){
+ clearInterval(timer);
+ $("play").classList.add("hidden");$("result").classList.add("show");
+ const v=$("verdict");v.textContent=current.verdict;v.className="verdict "+(isPass?"pass":"fail");
+ $("judge").textContent="判定：「"+current.judge+"」";
+ $("msg").textContent=current.msg;
+ const text=encodeURIComponent(shareText()),url=encodeURIComponent(location.href);
+ $("xBtn").href="https://twitter.com/intent/tweet?text="+text;
+ $("lineBtn").href="https://social-plugins.line.me/lineit/share?url="+url+"&text="+text;
+ $("threadsBtn").href="https://www.threads.net/intent/post?text="+text;
+}
+let reflectTracked=false;
+function updateReflect(){
+ const days=Math.max(0,Math.min(365,Number($("daysPerYear").value)||0));
+ const age=Math.max(40,Math.min(110,Number($("parentAge").value)||70));
+ const years=Math.max(0,85-age), total=days*years;
+ const months=(total/30).toFixed(1).replace(/\.0$/,"");
+ $("reflectCalc").innerHTML=years>0
+  ? `この先、親と過ごせる日は<br>あと <span class="big">${total.toLocaleString()}日</span> くらい<br>（約${months}か月分）`
+  : `この先、親と過ごせる日は<br><span class="big">今日の1日</span>から数え直しです`;
+ $("reflectMsg").textContent=years>0
+  ? `年に${days}日なら、あと${years}年で${total.toLocaleString()}日。多いようで、並べてみるとこれだけです。「太った？」も「結婚はまだ？」も、聞けるうちが花かもしれません。`
+  : "長く一緒にいられること自体が、ありがたいことです。今日の何気ない会話を、大切にどうぞ。";
+ if(!reflectTracked){reflectTracked=true;track("reflect_view")}
+}
+$("daysPerYear").addEventListener("input",updateReflect);
+$("parentAge").addEventListener("input",updateReflect);
+updateReflect();
+function shareText(){return `帰省あるある検定、${current.verdict}でした。判定は「${current.judge}」。\n全5問、1問ミスで不合格。あなたは乗り切れる？\n#帰省あるある検定`}
+$("startBtn").onclick=start;
+$("shareBtn").onclick=async()=>{track("share_click");try{navigator.share?await navigator.share({title:"帰省あるある検定",text:shareText(),url:location.href}):(await navigator.clipboard.writeText(shareText()+"\n"+location.href),$("toast").textContent="結果をコピーしました。")}catch(_){}};
+$("xBtn").onclick=()=>track("share_x_click");
+$("lineBtn").onclick=()=>track("share_line_click");
+$("threadsBtn").onclick=()=>track("share_threads_click");
+$("againBtn").onclick=()=>{track("play_again");$("result").classList.remove("show");$("intro").classList.remove("hidden")};
+document.querySelectorAll("[data-ad-link]").forEach(a=>a.onclick=()=>track("ad_pricing_click_"+a.dataset.adLink));
+</script></body></html>
