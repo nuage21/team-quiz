@@ -59,7 +59,7 @@ footer{text-align:center;color:#d8b8a0;font-size:12px;margin-top:22px;line-heigh
 <h1>帰省あるある検定</h1>
 
 <div id="intro">
-<div class="hero"><div class="house">🏠</div><div class="family">👵👴🍊🐱</div><div class="caption">ただいま、のあとに試練が始まる</div></div>
+<div class="hero"><div class="house">🏠</div><div class="family">👵🏻👴🏻🍊🐱</div><div class="caption">ただいま、のあとに試練が始まる</div></div>
 <p class="sub">実家で起きる5つの場面。<br>無事に乗り切れるか、判定します。</p>
 <div class="rules"><b>心得</b><br>
 1. 親戚の質問は、すべて出題範囲<br>
@@ -121,11 +121,11 @@ const ANALYTICS_ENDPOINT="https://kisei-aruaru-analytics.nuage21.workers.dev/tra
 function track(e){try{if(!ANALYTICS_ENDPOINT)return;const b=JSON.stringify({event:e,date:new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"})});navigator.sendBeacon?navigator.sendBeacon(ANALYTICS_ENDPOINT,new Blob([b],{type:"application/json"})):fetch(ANALYTICS_ENDPOINT,{method:"POST",body:b,keepalive:true}).catch(()=>{})}catch(_){}}
 const TIME_LIMIT=20; // 秒/問。時間切れも不合格(別班員と同じ)
 const QS=[
-{scene:"第1問・玄関",place:"🏠 実家の玄関",art:"🚪👵💬",q:"玄関を開けた瞬間、母が言った。「あら、太った？」",c:[["体重計に乗って証明する",0],["「お母さんこそ若返った？」と褒め返す",1],["「失礼やろ」と玄関で喧嘩を始める",0]],ans:"「お母さんこそ若返った？」と褒め返す",judge:"玄関で詰む人",msg:"正解は褒め返し。話題を母に移せば、体重の話は消えます。"},
-{scene:"第2問・食卓",place:"🍲 みんなの食卓",art:"🍲👴👵👀",q:"親戚「結婚はまだなん？」食卓の全員が、箸を止めてこちらを見ている。",c:[["トイレに逃げて戻らない",0],["「じゃあ、いい人紹介して」と球を返す",1],["存在しない恋人の話を作る",0]],ans:"「じゃあ、いい人紹介して」と球を返す",judge:"質問攻めに弱い人",msg:"正解は球を返すこと。紹介できないと分かると、この質問は終わります。"},
+{scene:"第1問・玄関",place:"🏠 実家の玄関",art:"🚪👵🏻💬",q:"玄関を開けた瞬間、母が言った。「あら、太った？」",c:[["体重計に乗って証明する",0],["「お母さんこそ若返った？」と褒め返す",1],["「失礼やろ」と玄関で喧嘩を始める",0]],ans:"「お母さんこそ若返った？」と褒め返す",judge:"玄関で詰む人",msg:"正解は褒め返し。話題を母に移せば、体重の話は消えます。"},
+{scene:"第2問・食卓",place:"🍲 みんなの食卓",art:"🍲👴🏻👵🏻👀",q:"親戚「結婚はまだなん？」食卓の全員が、箸を止めてこちらを見ている。",c:[["トイレに逃げて戻らない",0],["「じゃあ、いい人紹介して」と球を返す",1],["存在しない恋人の話を作る",0]],ans:"「じゃあ、いい人紹介して」と球を返す",judge:"質問攻めに弱い人",msg:"正解は球を返すこと。紹介できないと分かると、この質問は終わります。"},
 {scene:"第3問・冷蔵庫",place:"🧊 実家の冷蔵庫",art:"🍮✏️👀",q:"冷蔵庫にプリンが1つ。フタに、弟の名前が大きく書いてある。",c:[["名前を消して、なかったことにする",0],["名前が書いてあるものは食べない",1],["半分だけ食べて戻す",0]],ans:"名前が書いてあるものは食べない",judge:"プリンで詰む人",msg:"正解は食べないこと。実家の冷蔵庫で名前入りは、絶対に触ってはいけません。"},
-{scene:"第4問・お風呂",place:"🛁 実家のお風呂",art:"🛁🔥😱",q:"母「お風呂沸いてるよ」入ってみたら、熱くて足が入れられない。",c:[["我慢して一気に入る",0],["水を足して、ちょうどよくする",1],["風呂場から大声で文句を言う",0]],ans:"水を足して、ちょうどよくする",judge:"お風呂で詰む人",msg:"正解は水を足すこと。実家のお風呂は、だいたい熱いものなのです。"},
-{scene:"第5問・帰る日",place:"🧳 帰りの玄関",art:"🍊🧳👵",q:"帰る日。母が袋を3つ持ってきた。「みかんと、おかずと、これも持って帰り」",c:[["1つだけ選んで、あとは置いていく",0],["ありがたく全部持って帰る",1],["玄関に置いたまま、そっと出る",0]],ans:"ありがたく全部持って帰る",judge:"最後で詰む人",msg:"正解は全部持つこと。袋の数だけ、母の気持ちが入っています。"}
+{scene:"第4問・お風呂",place:"🛁 実家のお風呂",art:"🛁🔥💦",q:"母「お風呂沸いてるよ」入ってみたら、熱くて足が入れられない。",c:[["我慢して一気に入る",0],["水を足して、ちょうどよくする",1],["風呂場から大声で文句を言う",0]],ans:"水を足して、ちょうどよくする",judge:"お風呂で詰む人",msg:"正解は水を足すこと。実家のお風呂は、だいたい熱いものなのです。"},
+{scene:"第5問・帰る日",place:"🧳 帰りの玄関",art:"🍊🧳👵🏻",q:"帰る日。母が袋を3つ持ってきた。「みかんと、おかずと、これも持って帰り」",c:[["1つだけ選んで、あとは置いていく",0],["ありがたく全部持って帰る",1],["玄関に置いたまま、そっと出る",0]],ans:"ありがたく全部持って帰る",judge:"最後で詰む人",msg:"正解は全部持つこと。袋の数だけ、母の気持ちが入っています。"}
 ];
 let i=0,current=null,counted=false,timer=null;
 const $=id=>document.getElementById(id);
@@ -157,7 +157,7 @@ function pass(){
 function show(isPass){
  clearInterval(timer);
  $("play").classList.add("hidden");$("result").classList.add("show");
- $("resultArt").textContent=isPass?"🏆🍊👵":"💥🏠👀";const v=$("verdict");v.textContent=current.verdict;v.className="verdict "+(isPass?"pass":"fail");
+ $("resultArt").textContent=isPass?"🏆🍊👵🏻":"💥🏠👀";const v=$("verdict");v.textContent=current.verdict;v.className="verdict "+(isPass?"pass":"fail");
  $("judge").textContent="判定：「"+current.judge+"」";
  $("msg").textContent=current.msg;
  const text=encodeURIComponent(shareText()),url=encodeURIComponent(location.href);
