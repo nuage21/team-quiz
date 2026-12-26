@@ -41,6 +41,16 @@ footer{text-align:center;color:#d8b8a0;font-size:12px;margin-top:22px;line-heigh
 .reflect .calc{background:#fff8ec;border-radius:12px;padding:12px 14px;text-align:center;font-weight:800}
 .reflect .big{font-size:30px;color:#b4232a}.reflect .note{font-size:12px;color:#7a6a5f;line-height:1.7}
 .hidden{display:none}
+.hero{background:linear-gradient(180deg,#ffe3a3,#ffd0a8);border:2px solid #e5cf9a;border-radius:20px;padding:18px 10px 12px;text-align:center;margin:14px 0}
+.hero .house{font-size:64px;line-height:1.1}
+.hero .family{font-size:34px;letter-spacing:6px}
+.hero .caption{font-size:13px;font-weight:800;color:#8a5a1f;margin-top:6px}
+.sceneArt{background:linear-gradient(135deg,#fff3d6,#ffe0b8);border:2px solid #e5cf9a;border-radius:20px;text-align:center;padding:20px 10px 14px;margin:12px 0}
+.sceneArt .art{font-size:72px;line-height:1.15;letter-spacing:4px}
+.sceneArt .place{font-size:13px;font-weight:900;color:#b4232a;letter-spacing:.2em;margin-top:6px}
+.choice{font-size:17px;padding:17px 15px}
+.resultArt{font-size:72px;line-height:1.2;margin:8px 0}
+
 </style></head><body><div class="wrap">
 <div class="ad" data-ad-slot="top"><b>広告掲載 募集中</b>この試験に、あなたの会社の名前を出す 先着10社 <a href="#ad" data-ad-link="top">料金を見る</a></div>
 
@@ -49,6 +59,7 @@ footer{text-align:center;color:#d8b8a0;font-size:12px;margin-top:22px;line-heigh
 <h1>帰省あるある検定</h1>
 
 <div id="intro">
+<div class="hero"><div class="house">🏠</div><div class="family">👵👴🍊🐱</div><div class="caption">ただいま、のあとに試練が始まる</div></div>
 <p class="sub">実家で起きる5つの場面。<br>無事に乗り切れるか、判定します。</p>
 <div class="rules"><b>心得</b><br>
 1. 親戚の質問は、すべて出題範囲<br>
@@ -60,14 +71,14 @@ footer{text-align:center;color:#d8b8a0;font-size:12px;margin-top:22px;line-heigh
 
 <div id="play" class="hidden">
 <div class="progress"><div class="bar" id="bar"></div></div>
-<div class="scene" id="scene"></div>
+<div class="scene" id="scene"></div><div class="sceneArt"><div class="art" id="art"></div><div class="place" id="place"></div></div>
 <div class="timer"><div class="timerbar" id="timerbar"></div></div>
 <div class="q" id="q"></div><div id="choices"></div>
 </div>
 
 <div class="result" id="result">
 <div class="scene">帰省あるある検定 結果通知</div>
-<div class="verdict" id="verdict"></div>
+<div class="resultArt" id="resultArt"></div><div class="verdict" id="verdict"></div>
 <div class="judge" id="judge"></div>
 <p class="msg" id="msg"></p>
 
@@ -110,11 +121,11 @@ const ANALYTICS_ENDPOINT="https://kisei-aruaru-analytics.nuage21.workers.dev/tra
 function track(e){try{if(!ANALYTICS_ENDPOINT)return;const b=JSON.stringify({event:e,date:new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"})});navigator.sendBeacon?navigator.sendBeacon(ANALYTICS_ENDPOINT,new Blob([b],{type:"application/json"})):fetch(ANALYTICS_ENDPOINT,{method:"POST",body:b,keepalive:true}).catch(()=>{})}catch(_){}}
 const TIME_LIMIT=20; // 秒/問。時間切れも不合格(別班員と同じ)
 const QS=[
-{scene:"第1問・玄関を開けた瞬間",q:"母「あら、太った？」",c:[["笑って流す",0],["「正月太りはこれからや」と返す",1],["体重計の場所を聞く",0]],judge:"玄関で詰む人",msg:"最初のひと言で詰みました。帰省は玄関から始まっています。"},
-{scene:"第2問・夕食の席",q:"親戚「結婚はまだなん？」全員が箸を止めた。",c:[["「仕事が忙しくて…」",0],["スマホを見始める",0],["「いい人いたら紹介して」と返す",1]],judge:"質問攻めに弱い人",msg:"夕食の席で包囲されました。返し文句は事前に用意しましょう。"},
-{scene:"第3問・お年玉の時間",q:"久しぶりに会う親戚の子が、じっとこちらを見ている。",c:[["「大きくなったね」で乗り切ろうとする",0],["ポチ袋を常備している",1],["財布の中身を確認する",0]],judge:"準備不足の人",msg:"お年玉は突然やってきます。ポチ袋は帰省の必需品です。"},
-{scene:"第4問・夜、自分の部屋だった場所",q:"布団はある。でも部屋は物置になっていた。Wi-Fiも弱い。",c:[["これも実家、と寝る",1],["リビングで粘る",0],["帰りの新幹線を調べ始める",0]],judge:"実家に馴染めない人",msg:"物置になった部屋を受け入れられるかが分かれ目でした。"},
-{scene:"第5問・帰る日",q:"母「これ持って帰り」お土産と食材で袋が3つに増えた。",c:[["1つだけ選ぶ",0],["「送って」と言ってみる",0],["ありがたく全部持つ",1]],judge:"最後で詰む人",msg:"帰り際の袋3つが最後の関門でした。ありがたく持つのが正解です。"}
+{scene:"第1問・玄関",place:"🏠 実家の玄関",art:"🚪👵💬",q:"玄関を開けた瞬間、母が言った。「あら、太った？」",c:[["体重計に乗って証明する",0],["「お母さんこそ若返った？」と褒め返す",1],["「失礼やろ」と玄関で喧嘩を始める",0]],ans:"「お母さんこそ若返った？」と褒め返す",judge:"玄関で詰む人",msg:"正解は褒め返し。話題を母に移せば、体重の話は消えます。"},
+{scene:"第2問・食卓",place:"🍲 みんなの食卓",art:"🍲👴👵👀",q:"親戚「結婚はまだなん？」食卓の全員が、箸を止めてこちらを見ている。",c:[["トイレに逃げて戻らない",0],["「じゃあ、いい人紹介して」と球を返す",1],["存在しない恋人の話を作る",0]],ans:"「じゃあ、いい人紹介して」と球を返す",judge:"質問攻めに弱い人",msg:"正解は球を返すこと。紹介できないと分かると、この質問は終わります。"},
+{scene:"第3問・冷蔵庫",place:"🧊 実家の冷蔵庫",art:"🍮✏️👀",q:"冷蔵庫にプリンが1つ。フタに、弟の名前が大きく書いてある。",c:[["名前を消して、なかったことにする",0],["名前が書いてあるものは食べない",1],["半分だけ食べて戻す",0]],ans:"名前が書いてあるものは食べない",judge:"プリンで詰む人",msg:"正解は食べないこと。実家の冷蔵庫で名前入りは、絶対に触ってはいけません。"},
+{scene:"第4問・お風呂",place:"🛁 実家のお風呂",art:"🛁🔥😱",q:"母「お風呂沸いてるよ」入ってみたら、熱くて足が入れられない。",c:[["我慢して一気に入る",0],["水を足して、ちょうどよくする",1],["風呂場から大声で文句を言う",0]],ans:"水を足して、ちょうどよくする",judge:"お風呂で詰む人",msg:"正解は水を足すこと。実家のお風呂は、だいたい熱いものなのです。"},
+{scene:"第5問・帰る日",place:"🧳 帰りの玄関",art:"🍊🧳👵",q:"帰る日。母が袋を3つ持ってきた。「みかんと、おかずと、これも持って帰り」",c:[["1つだけ選んで、あとは置いていく",0],["ありがたく全部持って帰る",1],["玄関に置いたまま、そっと出る",0]],ans:"ありがたく全部持って帰る",judge:"最後で詰む人",msg:"正解は全部持つこと。袋の数だけ、母の気持ちが入っています。"}
 ];
 let i=0,current=null,counted=false,timer=null;
 const $=id=>document.getElementById(id);
@@ -123,7 +134,7 @@ function start(){i=0;current=null;counted=false;$("intro").classList.add("hidden
 function render(){
  const q=QS[i];
  $("bar").style.width=(i/QS.length*100)+"%";
- $("scene").textContent=q.scene;$("q").textContent=q.q;$("choices").innerHTML="";
+ $("scene").textContent=q.scene;$("art").textContent=q.art;$("place").textContent=q.place;$("q").innerText=q.q;$("choices").innerHTML="";
  q.c.forEach(([t,ok])=>{const b=document.createElement("button");b.className="choice";b.textContent=t;b.onclick=()=>answer(ok);$("choices").appendChild(b)});
  clearInterval(timer);let left=TIME_LIMIT*10;
  $("timerbar").style.width="100%";
@@ -146,7 +157,7 @@ function pass(){
 function show(isPass){
  clearInterval(timer);
  $("play").classList.add("hidden");$("result").classList.add("show");
- const v=$("verdict");v.textContent=current.verdict;v.className="verdict "+(isPass?"pass":"fail");
+ $("resultArt").textContent=isPass?"🏆🍊👵":"💥🏠👀";const v=$("verdict");v.textContent=current.verdict;v.className="verdict "+(isPass?"pass":"fail");
  $("judge").textContent="判定：「"+current.judge+"」";
  $("msg").textContent=current.msg;
  const text=encodeURIComponent(shareText()),url=encodeURIComponent(location.href);
