@@ -7,76 +7,100 @@
 <meta name="referrer" content="no-referrer">
 <title>問題の編集 スクール版</title>
 <style>
-  :root { --ink: #1c2440; --sub: #5d6785; --line: #d9deeb; --bg: #f3f5fa; --main: #2447b8; --ok: #0d7a4f; --ng: #b3261e; }
+  :root { --ink: #161d33; --sub: #4a5470; --line: #d3d9e6; --bg: #eef1f7; --main: #2447b8; --ok: #0b6b45; --okbg: #e3f5ec; --ng: #a8231b; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 500 16px/1.6 "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 500 17px/1.55 "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; }
   button, input, select, textarea { font: inherit; color: inherit; }
-  button { cursor: pointer; white-space: nowrap; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 9px 14px; font-weight: 700; }
+  button { cursor: pointer; white-space: nowrap; border: 1px solid #b7bfd3; background: #fff; border-radius: 10px; padding: 10px 14px; font-weight: 700; }
   button:disabled { opacity: .5; cursor: default; }
   button.main { background: var(--main); border-color: var(--main); color: #fff; }
   button.warn { color: var(--ng); }
   :focus-visible { outline: 3px solid #8fb0ff; outline-offset: 1px; }
-  input[type=text], input[type=search], select, textarea { width: 100%; border: 1px solid #b7bfd3; border-radius: 10px; padding: 10px 12px; background: #fff; }
+  input[type=text], input[type=search], select, textarea { width: 100%; border: 1px solid #98a2bc; border-radius: 10px; padding: 11px 12px; background: #fff; }
   textarea { min-height: 220px; resize: vertical; }
   .w { display: inline-block; }
-  header { background: #14235f; color: #fff; padding: calc(12px + env(safe-area-inset-top)) 16px 12px; }
-  header h1 { margin: 0; font-size: 18px; }
-  .wrap { max-width: 860px; margin: 0 auto; }
-  main { padding: 14px 14px 110px; }
-  .games { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  @media (min-width: 700px) { .games { grid-template-columns: repeat(3, 1fr); } }
-  .games button { padding: 10px 6px; font-size: 14px; }
-  .on { background: var(--main) !important; border-color: var(--main) !important; color: #fff !important; }
-  .tools { display: grid; gap: 10px; margin: 14px 0 10px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chips button { padding: 6px 12px; border-radius: 99px; font-size: 14px; }
-  .count { color: var(--sub); font-size: 14px; }
-  .row { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; white-space: normal; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-weight: 500; }
-  .item { display: flex; gap: 6px; margin-bottom: 8px; }
-  .row .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  .row b { display: block; line-height: 1.5; }
-  .row .a { color: var(--ok); font-weight: 700; font-size: 15px; }
-  .row .x { color: var(--sub); font-size: 14px; }
-  .row.off { background: #eceef4; opacity: .75; }
-  .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: #e8ecf8; color: var(--main); margin-right: 4px; white-space: nowrap; }
-  .thumbs { display: flex; gap: 4px; flex: none; }
-  .thumbs img { width: 52px; height: 39px; object-fit: contain; border: 1px solid var(--line); background: #fff; }
-  .add { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); text-align: center; }
-  .add button { width: 100%; max-width: 420px; padding: 14px; font-size: 17px; box-shadow: 0 6px 16px rgba(20,35,95,.3); }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  header { background: #14235f; color: #fff; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; }
+  header h1 { margin: 0 2px 8px; font-size: 16px; }
+  .games { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .games button { padding: 9px 2px; font-size: 14px; background: #263a86; border-color: #4a5fb0; color: #fff; }
+  .games .on { background: #fff; border-color: #fff; color: #14235f; }
+  main { padding: 12px 12px 110px; }
+  .tools { display: grid; gap: 8px; margin-bottom: 10px; }
+  .count { color: var(--sub); margin: 4px 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .on { background: var(--main); border-color: var(--main); color: #fff; }
+
+  /* 一覧：難しさごとに見出しを付け、1枚の表のように並べる */
+  .group { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; margin: 0; padding: 8px 4px; background: var(--bg); font-size: 16px; font-weight: 800; }
+  .group small { color: var(--sub); font-size: 15px; font-weight: 700; }
+  .rows { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
+  .row { display: block; width: 100%; text-align: left; white-space: normal; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 11px 12px; font-weight: 500; background: #fff; }
+  .rows .row:last-child { border-bottom: 0; }
+  .row:hover { background: #f5f8ff; }
+  .row:focus-visible { outline-offset: -3px; }
+  .row b { display: block; line-height: 1.45; overflow-wrap: anywhere; }
+  .ans { display: flex; gap: 8px; align-items: center; margin-top: 5px; line-height: 1.4; }
+  .ans i { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 14px; }
+  .ans.ok i { background: var(--ok); color: #fff; } .ans.no i { background: #e6e9f1; color: var(--sub); }
+  .ans.ok { color: var(--ok); font-weight: 800; } .ans.no { color: var(--sub); font-size: 16px; }
+  .ans span { min-width: 0; overflow-wrap: anywhere; }
+  .ans img, .qimg { flex: none; width: 56px; height: 42px; object-fit: contain; border: 1px solid var(--line); background: #fff; }
+  .qimg { display: block; width: 96px; height: 72px; margin-top: 6px; }
+  .tag { display: inline-block; font-size: 13px; font-weight: 800; padding: 0 8px; border-radius: 6px; background: #ffe9b8; color: #6b4300; white-space: nowrap; }
+  /* 漢字の2本は、字と読みだけなので2列に並べる */
+  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--line); }
+  .tiles .row { border: 0; padding: 9px 12px; }
+  .tiles b { font-size: 24px; line-height: 1.3; } .tiles .ans { margin: 0; } .tiles .ans i { display: none; }
+  .tiles .x { color: var(--sub); font-size: 15px; }
+  @media (min-width: 760px) {
+    header { padding: 14px 20px; } main { padding: 16px 20px 110px; }
+    .games { grid-template-columns: repeat(6, 1fr); } .games button { font-size: 15px; }
+    .tools { grid-template-columns: 1fr 320px; }
+    .list .row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 4px 24px; align-items: center; }
+    .list .ans:first-child { margin-top: 0; }
+    .tiles { grid-template-columns: repeat(4, 1fr); } .list .tiles .row { display: block; }
+  }
+
+  .add { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; padding: 14px 14px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 35%); text-align: center; }
+  .add button { width: 100%; max-width: 420px; padding: 13px; font-size: 18px; box-shadow: 0 6px 16px rgba(20,35,95,.3); }
   .sheet { position: fixed; inset: 0; z-index: 10; background: rgba(15,22,50,.55); display: none; overflow: auto; overscroll-behavior: contain; }
   .sheet.open { display: block; }
-  .box { background: #fff; max-width: 640px; margin: 0 auto; min-height: 100%; padding: calc(14px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom)); }
-  @media (min-width: 700px) { .box { margin: 30px auto; min-height: 0; border-radius: 16px; } }
-  .box h2 { margin: 0; font-size: 18px; }
-  .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
-  .f { margin: 14px 0; } .f > label, .f > .l { display: block; font-weight: 700; margin-bottom: 5px; }
-  .hint { color: var(--sub); font-size: 13px; margin: 4px 0 0; }
-  .err { color: var(--ng); font-weight: 700; min-height: 1.6em; }
-  #top:empty { display: none; }
-  .foot { display: flex; flex-wrap: wrap; gap: 8px; } .foot .main { flex: 1 0 100%; padding: 13px; }
-  .opt { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; } .opt input[type=radio] { width: 24px; height: 24px; flex: none; }
-  .pic { display: flex; gap: 10px; align-items: center; } .pic img { width: 120px; height: 90px; object-fit: contain; border: 1px solid var(--line); background: #fff; }
+  .box { background: #fff; max-width: 640px; margin: 0 auto; min-height: 100%; padding: 0 16px calc(20px + env(safe-area-inset-bottom)); }
+  @media (min-width: 760px) { .box { margin: 30px auto; min-height: 0; border-radius: 16px; } .head { border-radius: 16px 16px 0 0; } }
+  .box h2 { margin: 0; font-size: 19px; }
+  #ask .box { padding-top: calc(24px + env(safe-area-inset-top)); }
+  .head { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0 -16px 8px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background: #fff; border-bottom: 1px solid var(--line); }
+  .f { margin: 16px 0; } .f > label, .f > .l { display: block; font-weight: 800; margin-bottom: 5px; }
+  .good { background: var(--okbg); border-left: 5px solid var(--ok); border-radius: 10px; padding: 10px 12px; } .bad { background: #f3f4f8; border-left: 5px solid #98a2bc; border-radius: 10px; padding: 10px 12px; }
+  .good > .f:first-child, .bad > .f:first-child { margin-top: 0; } .good > .f:last-child, .bad > .f:last-child { margin-bottom: 0; }
+  .good + .bad { margin-top: 12px; }
+  .hint { color: var(--sub); font-size: 15px; margin: 5px 0 0; }
+  .err { color: var(--ng); font-weight: 800; }
+  .foot { display: flex; flex-wrap: wrap; gap: 8px; } .foot .main { flex: 1 0 100%; padding: 14px; font-size: 18px; }
+  .opt { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; padding: 6px 8px; border-radius: 10px; } .opt:has(:checked) { background: var(--okbg); } .opt input[type=radio] { width: 26px; height: 26px; flex: none; accent-color: var(--ok); }
+  .pic { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .pic img { width: 80px; height: 60px; object-fit: contain; border: 1px solid var(--line); background: #fff; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; margin-top: 12px; }
-  .grid button { padding: 6px; font-size: 12px; white-space: normal; line-height: 1.35; } .grid img { width: 100%; aspect-ratio: 4/3; object-fit: contain; display: block; margin-bottom: 4px; background: #fff; }
+  .grid button { padding: 6px; font-size: 14px; white-space: normal; line-height: 1.35; } .grid img { width: 100%; aspect-ratio: 4/3; object-fit: contain; display: block; margin-bottom: 4px; background: #fff; }
   .find { display: flex; gap: 8px; margin-top: 12px; }
-  #toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 96px; z-index: 30; background: #14235f; color: #fff; padding: 10px 18px; border-radius: 99px; font-weight: 700; display: none; white-space: nowrap; }
+  #top:empty { display: none; }
+  #toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(12px + env(safe-area-inset-top)); z-index: 30; background: var(--ok); color: #fff; padding: 10px 20px; border-radius: 99px; font-weight: 800; display: none; white-space: nowrap; box-shadow: 0 6px 16px rgba(0,0,0,.3); }
   #busy { position: fixed; inset: 0; z-index: 40; background: rgba(255,255,255,.5); display: none; place-items: center; }
   #busy::after { content: ""; width: 46px; height: 46px; border-radius: 50%; border: 5px solid #c6d0ee; border-top-color: var(--main); animation: r 1s linear infinite; }
   @keyframes r { to { transform: rotate(1turn); } }
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1>問題の編集 <span class="w" id="school"></span></h1></div></header>
+<header><div class="wrap"><h1>問題の編集 <span class="w" id="school"></span></h1><div class="games" id="games"></div></div></header>
 <main class="wrap">
   <div class="err" id="top"></div>
   <div id="app" hidden>
-    <div class="games" id="games"></div>
     <div class="tools">
       <input type="search" id="find" placeholder="問題や答えの言葉でさがす">
-      <div class="chips" id="chips"></div>
-      <div class="count" id="count"></div>
+      <select id="lv" aria-label="しぼりこむ"></select>
     </div>
-    <div id="list"></div>
+    <div class="count" id="count"></div>
+    <div id="list" class="list"></div>
     <div class="add"><button class="main" id="add">＋ 問題を足す</button></div>
   </div>
 </main>
