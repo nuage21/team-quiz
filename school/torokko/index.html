@@ -432,7 +432,10 @@
 <script src="lib/qrcode.js"></script>
 <script src="lib/room.js"></script>
 <script src="lib/synth.js"></script>
+<script src="../school.js"></script>
+<script>schoolLoad("torokko")</script>
 <script src="questions.js"></script>
+<script>schoolUse(QUESTIONS)</script>
 <script src="cave3d.js"></script>
 <script src="cave2d.js"></script>
 <script>
@@ -683,7 +686,7 @@ const LR = ["左", "右"];
 
 // パネルの文字は長さに合わせて大きさを変える
 // 国旗の絵（flags/ にある国だけ。記号は英小文字2つ）
-function flagImg(code, cls) { return /^[a-z]{2}$/.test(code || "") ? `<img class="${cls}" src="flags/${code}.svg" alt="">` : ""; }
+function flagImg(code, cls) { const u = schoolPic(code); return u ? `<img class="${cls}" src="${u}" alt="">` : ""; }
 function setFace(k, named) {
   const el = $("face" + k), f = H.current.f;
   el.classList.toggle("flagface", !!f);

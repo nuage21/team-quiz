@@ -389,14 +389,17 @@
 <script src="lib/qrcode.js"></script>
 <script src="lib/room.js"></script>
 <script src="lib/synth.js"></script>
+<script src="../school.js"></script>
+<script>schoolLoad("gomoji-bakudan")</script>
 <script src="questions.js"></script>
+<script>schoolUse(DEFAULT_QUESTIONS)</script>
 <script src="studio.js"></script>
 <script>
 // =====================================================================
 // 最初から入っているお題（答えは5文字・1つに決まるもの）
 // =====================================================================
 const SEATS = 5;
-const STORAGE_KEY = "gomoji-bakudan-questions-s1";
+const STORAGE_KEY = "gomoji-bakudan-questions";
 const ID_PREFIX = "gomoji-bakudan-s1-";
 
 // 出た問題を覚えて、全部出し切るまで同じ問題を出さない（この端末のブラウザに記録する）
@@ -532,6 +535,7 @@ const H = {
 for (let i = 0; i < SEATS; i++) H.seats.push({ name: "", cid: "", conn: null });
 
 function loadQuestions() {
+  return DEFAULT_QUESTIONS.slice(); // スクール版の問題は、先生の編集画面で直す
   try { const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); if (Array.isArray(s) && s.length) return s.map((x) => (x[2] ? x : ((d) => (d ? [x[0], x[1], d[2]] : x))(DEFAULT_QUESTIONS.find((y) => y[0] === x[0] && y[1] === x[1])))); } catch (e) {}
   return DEFAULT_QUESTIONS.slice();
 }
@@ -1125,7 +1129,7 @@ Room.init({
     <div class="r-field"><span>制限時間</span><select id="optTime"><option value="20">1問 20秒</option><option value="30" selected>1問 30秒</option><option value="45">1問 45秒</option><option value="60">1問 60秒</option></select></div>
     <div class="r-field"><span>オープン</span><select id="optOpen"><option value="all" selected>5人いっせいに</option><option value="one">1文字ずつ</option></select></div>
     <p class="r-note" id="poolInfo"></p>
-    <div class="r-line"><button class="ghost small" id="btnResetUsed">出た問題の記録を消す</button><button class="ghost small" id="btnEdit">お題を編集</button></div>`,
+    <div class="r-line"><button class="ghost small" id="btnResetUsed">出た問題の記録を消す</button><button class="ghost small" id="btnEdit" style="display:none">お題を編集</button></div>`,
   audio, hostReceive, hostDrop, playerReceive, localPlayerInit, localJoin, seatList, start, snapshot, apply, onSync, viewInit,
   acts: { begin, startAnswering, closeAnswers, openAll, openCard, next, lobby: backToLobby, again: () => start(true) },
   hubInit(code) { H.code = code; },
