@@ -9,7 +9,7 @@ const HIRA = /^[ぁ-ゖー]+$/;
 const L3 = { 1: "やさしい", 2: "ふつう", 3: "難しい" };
 
 export const GAMES = {
-  "quiz-gassen": { name: "クイズ合戦", icon: "🏆", key: (q) => `${q.set || ""}\n${q.q}`, min: { 0: 10 } },
+  "quiz-gassen": { name: "クイズ合戦", icon: "🏆", key: (q) => q.q, min: { 0: 10 } },
   "gomoji-bakudan": { name: "5文字完成クイズ", icon: "🔤", levels: L3, key: (q) => q[0], min: { 1: 2, 2: 3, 3: 5 } },
   "relay-bakudan": { name: "リレーバクダン", icon: "💣", levels: L3, key: (q) => q.q, min: { 1: 2, 2: 3, 3: 5 } },
   torokko: { name: "トロッコ分かれ道", icon: "⛏️", levels: L3, key: (q) => q.q + "\n" + [...q.c].sort().join("\n"), min: { 1: 2, 2: 3, 3: 5 } },
@@ -22,8 +22,8 @@ export const levelOf = (q) => (Array.isArray(q) ? q[2] : q.d) || 0;
 export function minimum(game, list) {
   const g = GAMES[game];
   for (const [d, m] of Object.entries(g.min)) {
-    const c = list.filter((q) => (g.levels ? levelOf(q) === +d : !q.set)).length;
-    if (c < m) return g.levels ? `「${g.levels[d]}」の問題は、${m}問より少なくできません。先に別の問題を足してください。` : `「いつもの問題」は、${m}問より少なくできません。`;
+    const c = list.filter((q) => (g.levels ? levelOf(q) === +d : true)).length;
+    if (c < m) return g.levels ? `「${g.levels[d]}」の問題は、${m}問より少なくできません。先に別の問題を足してください。` : `問題は、${m}問より少なくできません。先に別の問題を足してください。`;
   }
   return "";
 }
@@ -84,9 +84,6 @@ export function check(game, x, school) {
       if (!o.a.length) return err("正解を1つ以上入れてください。");
     }
     if (x.img) { if (!isPic(x.img, school)) return err("この画像は使えません。"); o.img = x.img; }
-    const set = str(x.set || "", 24);
-    if (n(set) > 24) return err("まとまりの名前は24文字までです。");
-    if (set) o.set = set;
     return { q: o };
   }
   return err("このゲームは編集できません。");

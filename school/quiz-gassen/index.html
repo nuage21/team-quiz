@@ -374,11 +374,9 @@
 <!-- 部屋の親のスマホ：ロビー -->
 <section class="screen phone" id="h-lobby">
   <header class="sign"><h1>クイズ合戦</h1></header>
-  <div class="card2" id="keyBox">
+  <div class="card2" id="keyBox" style="display:none">
     <h3>出題する問題</h3>
     <div class="srcwin" id="srcWin"></div>
-    <select id="optSet" aria-label="出題する問題"></select>
-    <style>#keyIn, #btnKeyOff { display: none !important; }</style>
     <div id="keyIn">
       <div class="keyrow"><input type="text" id="optKey" maxlength="12" placeholder="鍵（6文字）" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="small" id="btnKey">入れる</button></div>
       <p class="note">作った問題で遊ぶときは、問題を作ったときに出た鍵を入れます。</p>
@@ -662,7 +660,6 @@ function hostStart(s) {
   H.auto = H.role === "player";
   // 出す問題：鍵なし＝既定（Claude の問題をランダム）、鍵あり＝その大会（登録した順番どおり）
   if (typeof H.src !== "string" || !Array.isArray(H.extra) || !H.extra.length) Object.assign(H, { src: "", key: "", extra: [] });
-  if (!playing() && SCHOOL_SETS[H.src]) H.extra = SCHOOL_SETS[H.src];
   setExtra(H.src, H.extra);
   const N = poolIdx().length;
   if (!(Number.isInteger(H.qn) && H.qn >= 1 && H.qn <= N)) H.qn = defaultQn();
@@ -822,17 +819,16 @@ function dropKey() {
 const poolIdx = (src = H.src) => QUESTIONS.map((q, i) => (q.src === src ? i : -1)).filter((i) => i >= 0);
 const defaultQn = () => { const N = poolIdx().length; return H.src ? N : Math.min(10, N); };
 function showSrc() {
-  schoolSets();
   const N = poolIdx().length;
   $("keyIn").style.display = H.src ? "none" : "";
   $("btnKeyOff").style.display = H.src ? "" : "none";
   $("srcWin").innerHTML = H.src
     ? `<div class="t">${esc(H.src)}</div><div class="s">${N}問・${H.shuf ? "ランダムに" : "作った順に"}出します</div>`
-    : `<div class="t">いつもの問題</div><div class="s">いろいろな問題からランダムに出します</div>`;
+    : `<div class="t">デフォルト</div><div class="s">いろいろな問題からランダムに出します</div>`;
   $("optQn").max = String(N); $("optQn").value = String(H.qn); $("qnMax").textContent = String(N);
   // 出す順番は、鍵で選んだ問題のときだけ選べる（デフォルトはいつもランダム）
   $("orderRow").style.display = H.src ? "" : "none"; $("optOrder").value = H.shuf ? "rand" : "seq";
-  $("qnNote").textContent = !H.src ? "いつもの問題から毎回ランダムに選びます（最近出た問題はなるべく避けます）。"
+  $("qnNote").textContent = !H.src ? "毎回ランダムに選びます（最近出た問題はなるべく避けます）。"
     : H.shuf ? "登録した問題からランダムに選び、出す順番も入れかえます。" : "登録した順番で、先頭から出します。";
 }
 const shuffleArr = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -857,7 +853,7 @@ function teamMembers(t) { return Object.entries(H.members).filter(([, x]) => x.t
 function playing() { return H.qi >= 0 && !finished(); }
 function renderHubLobby() {
   if (!H.code) return;
-  ["optTeams", "optQn", "btnQnAll", "optOrder", "optKey", "btnKey", "btnKeyOff", "optSet"].forEach((id) => { $(id).disabled = playing(); });
+  ["optTeams", "optQn", "btnQnAll", "optOrder", "optKey", "btnKey", "btnKeyOff"].forEach((id) => { $(id).disabled = playing(); });
   $("hPlaying").textContent = playing() ? `いま第${H.qi + 1}問まで進んでいます（全${H.order.length}問）。チーム数・出す問題・問題の数は、このゲームが終わるまで変えられません。` : "";
   $("btnStart").textContent = playing() ? "続きから再開" : "スタート";
   // 自分も答えるときの、なまえとチーム

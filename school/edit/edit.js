@@ -4,7 +4,7 @@ import { GAMES, check, levelOf } from "./rules.js";
 const { id: SID, name: SNAME, api: API } = window.SCHOOL, KEY = decodeURIComponent(location.hash.slice(1));
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const S = { game: "quiz-gassen", rows: {}, lv: 0, set: "", view: "on", cur: null, draft: null, was: "" };
+const S = { game: "quiz-gassen", rows: {}, lv: 0, view: "on", cur: null, draft: null, was: "" };
 const pic = (p) => (/^[a-z]{2}$/.test(p || "") ? `../torokko/flags/${p}.svg` : p ? `${API}/i/${p.slice(1)}` : "");
 const country = new Intl.DisplayNames(["ja"], { type: "region" });
 const lines = (s) => s.split("\n").map((x) => x.replace(/｜/g, "|").trim()).filter(Boolean);
@@ -39,9 +39,8 @@ function look(g, q) {
   return { q: q.q, a: q.c[q.a], x: "ほか：" + q.c.filter((_, i) => i !== q.a).join("・"), p: q.f ? [q.f[q.a], q.f[q.a ? 0 : 1]] : q.img ? [q.img] : [] };
 }
 const rows = () => S.rows[S.game] || [];
-const inSet = (r) => S.game !== "quiz-gassen" || (r.q.set || "") === S.set;
 async function load(game) {
-  S.game = game; S.lv = 0; S.set = ""; S.view = "on"; $("find").value = "";
+  S.game = game; S.lv = 0; S.view = "on"; $("find").value = "";
   const r = await api(game);
   if (S.game !== game) return;
   if (!r.ok) { $("top").textContent = r.error; $("app").hidden = !Object.keys(S.rows).length; if (S.rows[game]) draw(); return; }
@@ -50,39 +49,24 @@ async function load(game) {
 function draw() {
   const g = GAMES[S.game], word = $("find").value.trim();
   $("games").innerHTML = Object.entries(GAMES).map(([k, x]) => `<button data-g="${k}" class="${k === S.game ? "on" : ""}">${x.icon} ${x.name}</button>`).join("");
-  const sets = [...new Set(rows().map((r) => r.q.set).filter(Boolean))];
-  if (S.set && !sets.includes(S.set)) S.set = "";
-  $("set").hidden = S.game !== "quiz-gassen";
-  $("set").innerHTML = ["", ...sets].map((n) => `<option value="${esc(n)}">${esc(n || "いつもの問題")}</option>`).join(""); $("set").value = S.set;
-  const base = rows().filter(inSet), on = base.filter((r) => !r.off), off = base.length - on.length;
+  const base = rows(), on = base.filter((r) => !r.off), off = base.length - on.length;
   const chip = (k, t) => `<button data-c="${k}" class="${(S.view === "off" ? "off" : String(S.lv)) === k ? "on" : ""}">${t}</button>`;
   $("chips").innerHTML = chip("0", `すべて ${on.length}`) + Object.entries(g.levels || {}).map(([d, t]) => chip(d, `${t} ${on.filter((r) => levelOf(r.q) === +d).length}`)).join("") + (off || S.view === "off" ? chip("off", `外した問題 ${off}`) : "");
   const list = base.filter((r) => r.off === (S.view === "off") && (!S.lv || S.view === "off" || levelOf(r.q) === S.lv) && (!word || JSON.stringify(r.q).includes(word)));
-  $("count").textContent = word ? `${list.length}問 見つかりました` : S.set ? "上から順に出ます" : "";
-  const mv = S.set && S.view === "on" && !word;
-  $("list").innerHTML = list.map((r, i) => {
+  $("count").textContent = word ? `${list.length}問 見つかりました` : "";
+  $("list").innerHTML = list.map((r) => {
     const l = look(S.game, r.q), d = levelOf(r.q);
-    return `<div class="item"><button class="row ${r.off ? "off" : ""}" data-id="${r.id}"><span class="t">${r.state === "new" ? '<span class="tag">足した</span>' : r.state ? '<span class="tag">直した</span>' : ""}${g.levels ? `<span class="tag">${g.levels[d]}</span>` : ""}<b>${esc(l.q)}</b><span class="a">${esc(l.a)}</span>${l.x ? `<br><span class="x">${esc(l.x)}</span>` : ""}</span>${l.p && l.p.length ? `<span class="thumbs">${l.p.map((p) => `<img loading="lazy" src="${esc(pic(p))}" alt="">`).join("")}</span>` : ""}</button>${mv ? `<span class="mv"><button data-up="${i}" aria-label="上へ" ${i ? "" : "disabled"}>↑</button><button data-dn="${i}" aria-label="下へ" ${i < list.length - 1 ? "" : "disabled"}>↓</button></span>` : ""}</div>`;
+    return `<div class="item"><button class="row ${r.off ? "off" : ""}" data-id="${r.id}"><span class="t">${r.state === "new" ? '<span class="tag">足した</span>' : r.state ? '<span class="tag">直した</span>' : ""}${g.levels ? `<span class="tag">${g.levels[d]}</span>` : ""}<b>${esc(l.q)}</b><span class="a">${esc(l.a)}</span>${l.x ? `<br><span class="x">${esc(l.x)}</span>` : ""}</span>${l.p && l.p.length ? `<span class="thumbs">${l.p.map((p) => `<img loading="lazy" src="${esc(pic(p))}" alt="">`).join("")}</span>` : ""}</button></div>`;
   }).join("") || `<p class="count">問題がありません。</p>`;
   S.list = list;
 }
 $("games").onclick = (e) => { const b = e.target.closest("[data-g]"); if (b) load(b.dataset.g); };
 $("chips").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; S.view = b.dataset.c === "off" ? "off" : "on"; S.lv = +b.dataset.c || 0; draw(); };
 $("find").oninput = draw;
-$("set").onchange = () => { S.set = $("set").value; S.view = "on"; draw(); };
-$("list").onclick = async (e) => {
-  const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.id) return edit(rows().find((r) => r.id === +b.dataset.id));
-  const i = +(b.dataset.up ?? b.dataset.dn), j = b.dataset.up ? i - 1 : i + 1, ids = S.list.map((r) => r.id), g = S.game;
-  [ids[i], ids[j]] = [ids[j], ids[i]];
-  const r = await api(g, { op: "order", ids });
-  if (!r.ok) return toast(r.error);
-  const at = new Map(ids.map((id, k) => [id, k])), slots = S.rows[g].map((x, k) => (at.has(x.id) ? k : -1)).filter((k) => k >= 0), sorted = ids.map((id) => S.rows[g].find((x) => x.id === id));
-  slots.forEach((k, n) => (S.rows[g][k] = sorted[n])); draw();
-};
+$("list").onclick = (e) => { const b = e.target.closest("[data-id]"); if (b) edit(rows().find((r) => r.id === +b.dataset.id)); };
 
 // ---- 1問の編集 ----
-const blank = { "gomoji-bakudan": () => ["", "", 2], "relay-bakudan": () => ({ q: "", a: [], d: 2 }), torokko: () => ({ q: "", c: ["", ""], a: 0, d: 2 }), "quiz-gassen": () => ({ q: "", c: ["", "", "", ""], a: 0, ...(S.set ? { set: S.set } : {}) }), "kanji-furigana": () => ({ k: "", a: "", d: 2 }), "kanji-tegaki": () => ({ k: "", y: "", d: 2, c: "" }) };
+const blank = { "gomoji-bakudan": () => ["", "", 2], "relay-bakudan": () => ({ q: "", a: [], d: 2 }), torokko: () => ({ q: "", c: ["", ""], a: 0, d: 2 }), "quiz-gassen": () => ({ q: "", c: ["", "", "", ""], a: 0 }), "kanji-furigana": () => ({ k: "", a: "", d: 2 }), "kanji-tegaki": () => ({ k: "", y: "", d: 2, c: "" }) };
 $("add").onclick = () => edit(null);
 function edit(row) {
   S.cur = row;
@@ -110,8 +94,6 @@ function form(err = "") {
     h += `<div class="f"><div class="l">答え方</div><div class="chips"><button data-kind="c" class="${q.c ? "on" : ""}">選ぶ</button><button data-kind="w" class="${q.c ? "" : "on"}">文字で書く</button></div></div>`;
     h += q.c ? `<div class="f"><div class="l">選択肢（丸を付けたものが正解）</div>${[0, 1, 2, 3].map((i) => `<div class="opt"><input type="radio" name="ok" value="${i}" aria-label="${i + 1}つ目が正解" ${q.a === i ? "checked" : ""}><input type="text" id="c${i}" value="${esc(q.c[i] || "")}" maxlength="40" aria-label="選択肢${i + 1}" autocomplete="off"></div>`).join("")}<p class="hint">使わない欄は空けておく</p></div>`
       : `<div class="f"><label for="a">正解にする答え</label><textarea id="a" style="min-height:110px">${esc(q.a.join("\n"))}</textarea><p class="hint"><span class=w>1行に1つ。</span><span class=w>漢字とひらがななど、</span><span class=w>正解にしたい書き方を全部書く</span></p></div>`;
-    const sets = [...new Set(rows().map((x) => x.q.set).filter(Boolean))];
-    h += `<div class="f"><label for="setSel">まとまり</label><select id="setSel">${["", ...sets].map((n) => `<option value="${esc(n)}" ${(q.set || "") === n ? "selected" : ""}>${esc(n || "いつもの問題")}</option>`).join("")}<option value="＋" ${q.set && !sets.includes(q.set) ? "selected" : ""}>＋ 新しいまとまりを作る</option></select><input type="text" id="setNew" maxlength="24" placeholder="例：2学期のまとめ" value="${esc(q.set && !sets.includes(q.set) ? q.set : "")}" style="margin-top:8px" ${q.set && !sets.includes(q.set) ? "" : "hidden"}></div>`;
   }
   if (L) h += `<div class="f"><div class="l">難しさ</div><div class="chips">${Object.entries(L).map(([d, t]) => `<button data-lv="${d}" class="${levelOf(q) === +d ? "on" : ""}">${t}</button>`).join("")}</div></div>`;
   $("editBox").innerHTML = `<div class="head"><h2>${r ? "問題を直す" : "問題を足す"}</h2><button id="close">閉じる</button></div>${h}<div class="err" id="err">${esc(err)}</div><div class="foot"><button class="main" id="save">保存する</button>${r ? `<button class="${r.off ? "" : "warn"}" id="off">${r.off ? "また出すようにする" : "この問題を外す"}</button>${r.state === "edited" ? '<button id="undo">はじめの内容にもどす</button>' : ""}` : ""}</div>`;
@@ -124,10 +106,9 @@ function read() {
   if (g === "kanji-tegaki") return { k: dot(v("k")).join("|"), y: v("y"), d: q.d, c: v("c") };
   if (g === "relay-bakudan") { const s = dot(v("s")); return { q: v("q"), a: lines(v("a")), ...(s.length ? { s } : {}), d: q.d }; }
   if (g === "torokko") { const o = { q: v("q"), c: [v("c0"), v("c1")], a: 0, d: q.d }; if (q.f && q.f.some(Boolean)) { o.f = q.f; if ($("h") && $("h").checked) o.h = 1; } return o; }
-  const o = { q: v("q") }, set = v("setSel") === "＋" ? v("setNew").trim() : v("setSel");
+  const o = { q: v("q") };
   if (q.c) { o.c = [0, 1, 2, 3].map((i) => v("c" + i)); const x = document.querySelector("[name=ok]:checked"); o.a = x ? +x.value : -1; } else o.a = lines(v("a"));
   if (q.img) o.img = q.img;
-  if (set) o.set = set;
   return o;
 }
 // 空けた選択肢をつめる
@@ -153,11 +134,9 @@ $("editBox").onclick = async (e) => {
   const r = S.cur, d = b.dataset;
   if (b.id === "close") return closeEdit();
   if (b.id === "save") {
-    if ($("setSel") && $("setSel").value === "＋" && !$("setNew").value.trim()) return void ($("err").textContent = "新しいまとまりの名前を入れてください。");
     const c = check(S.game, pack(read()), SID);
     if (c.error) return void ($("err").textContent = c.error);
     if (r && JSON.stringify(read()) === S.was) { open("edit", false); return toast("変えたところはありません"); }
-    if (c.q.set) S.set = c.q.set;
     return send(r ? { op: "edit", id: r.id, rev: r.rev, q: c.q } : { op: "add", q: c.q }, "保存しました");
   }
   if (b.id === "off") return send({ op: r.off ? "show" : "hide", id: r.id, rev: r.rev }, r.off ? "また出るようにしました" : "外しました");
@@ -167,7 +146,6 @@ $("editBox").onclick = async (e) => {
   if (d.nopic) { keep(); if (d.nopic === "img") delete S.draft.img; else if (S.draft.f) S.draft.f[+d.nopic] = ""; return form(); }
   if (d.pic) { keep(); return pickPic(d.pic); }
 };
-$("editBox").onchange = (e) => { if (e.target.id === "setSel") { $("setNew").hidden = e.target.value !== "＋"; if (!$("setNew").hidden) $("setNew").focus(); } };
 addEventListener("beforeunload", (e) => { if ($("edit").classList.contains("open") && JSON.stringify(read()) !== S.was) e.preventDefault(); });
 
 // ---- 画像 ----
