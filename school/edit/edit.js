@@ -21,7 +21,7 @@ async function api(name, body) {
 }
 function ask(text, yes) {
   return new Promise((done) => {
-    $("askBox").innerHTML = `<h2>${esc(text)}</h2><div class="foot" style="margin-top:18px"><button class="main" id="y">${esc(yes)}</button><button id="n">編集にもどる</button></div>`;
+    $("askBox").innerHTML = `<h2>${text.split("\n").map((t) => `<span class="w">${esc(t)}</span>`).join("")}</h2><div class="foot" style="margin-top:18px"><button class="main" id="y">${esc(yes)}</button><button id="n">編集にもどる</button></div>`;
     open("ask", true);
     const end = (v) => { open("ask", false); done(v); };
     $("y").onclick = () => end(true); $("n").onclick = () => end(false);
@@ -105,7 +105,7 @@ function form(err = "") {
       : `<div class="f"><label for="a">正解にする答え</label><textarea id="a" style="min-height:110px">${esc(q.a.join("\n"))}</textarea><p class="hint"><span class=w>1行に1つ。</span><span class=w>漢字とひらがななど、</span><span class=w>正解にしたい書き方を全部書く</span></p></div>`;
   }
   if (L) h += `<div class="f"><div class="l">難しさ</div><div class="chips">${Object.entries(L).map(([d, t]) => `<button data-lv="${d}" class="${levelOf(q) === +d ? "on" : ""}">${t}</button>`).join("")}</div></div>`;
-  $("editBox").innerHTML = `<div class="head"><h2>${r ? "問題を直す" : "問題を足す"}</h2><button id="close">閉じる</button></div>${h}<div class="err" id="err">${esc(err)}</div><div class="foot"><button class="main" id="save">保存する</button>${r ? `<button class="${r.off ? "" : "warn"}" id="off">${r.off ? "また出すようにする" : "この問題を外す"}</button>${r.state === "edited" ? '<button id="undo">はじめの内容にもどす</button>' : ""}` : ""}</div>`;
+  $("editBox").innerHTML = `<div class="head"><h2>${r ? "問題を直す" : "問題を足す"}</h2><button id="close">閉じる</button></div>${h}<div class="err" id="err">${esc(err)}</div><div class="foot"><button class="main" id="save">保存する</button>${r ? `<button class="${r.off ? "" : "warn"}" id="off">${r.off ? "また出すようにする" : "この問題を外す"}</button>${r.off ? '<button class="warn" id="del">完全に削除する</button>' : ""}${r.state === "edited" ? '<button id="undo">はじめの内容にもどす</button>' : ""}` : ""}</div>`;
 }
 // 画面の入力を1問の形にする
 function read() {
@@ -131,13 +131,14 @@ const put = (row) => { const l = S.rows[S.game], i = l.findIndex((r) => r.id ===
 async function send(body, done) {
   const r = await api(S.game, body);
   if (r.row) put(r.row);
+  if (r.gone) S.rows[S.game] = rows().filter((x) => x.id !== r.gone);
   if (!r.ok) {
     if (r.row) { draw(); edit(r.row); }
     $("err").textContent = r.error; $("err").scrollIntoView({ block: "center" }); return;
   }
   open("edit", false); draw(); toast(done);
 }
-async function closeEdit() { if (JSON.stringify(read()) === S.was || (await ask("保存していません。閉じますか？", "保存しないで閉じる"))) open("edit", false); }
+async function closeEdit() { if (JSON.stringify(read()) === S.was || (await ask("保存していません。\n閉じますか？", "保存しないで閉じる"))) open("edit", false); }
 $("editBox").onclick = async (e) => {
   const b = e.target.closest("button"); if (!b) return;
   const r = S.cur, d = b.dataset;
@@ -149,6 +150,7 @@ $("editBox").onclick = async (e) => {
     return send(r ? { op: "edit", id: r.id, rev: r.rev, q: c.q } : { op: "add", q: c.q }, "保存しました");
   }
   if (b.id === "off") return send({ op: r.off ? "show" : "hide", id: r.id, rev: r.rev }, r.off ? "また出るようにしました" : "外しました");
+  if (b.id === "del") return void ((await ask(`「${look(S.game, r.q).q}」を\n完全に削除しますか？\nもとに戻せません。`, "削除する")) && send({ op: "delete", id: r.id, rev: r.rev }, "削除しました"));
   if (b.id === "undo") return send({ op: "undo", id: r.id, rev: r.rev }, "はじめの内容にもどしました");
   if (d.lv) { keep(); if (Array.isArray(S.draft)) S.draft[2] = +d.lv; else S.draft.d = +d.lv; return form(); }
   if (d.kind) { keep(); const q = S.draft; if ((d.kind === "c") === !!q.c) return; if (q.c) { q.a = [q.c[q.a] || ""].filter(Boolean); delete q.c; } else { q.c = [q.a[0] || "", "", "", ""]; q.a = 0; } return form(); }
