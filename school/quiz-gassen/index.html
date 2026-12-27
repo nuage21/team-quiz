@@ -377,6 +377,8 @@
   <div class="card2" id="keyBox">
     <h3>出題する問題</h3>
     <div class="srcwin" id="srcWin"></div>
+    <select id="optSet" aria-label="出題する問題"></select>
+    <style>#keyIn, #btnKeyOff { display: none !important; }</style>
     <div id="keyIn">
       <div class="keyrow"><input type="text" id="optKey" maxlength="12" placeholder="鍵（6文字）" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="small" id="btnKey">入れる</button></div>
       <p class="note">作った問題で遊ぶときは、問題を作ったときに出た鍵を入れます。</p>
@@ -488,7 +490,10 @@
 <script src="lib/relay.js"></script>
 <script src="lib/synth.js"></script>
 <script src="lib/qrcode.js"></script>
+<script src="../school.js"></script>
+<script>schoolLoad("quiz-gassen")</script>
 <script src="questions.js"></script>
+<script>schoolUse(QUESTIONS)</script>
 <script>
 // =====================================================================
 // 共通
@@ -657,6 +662,7 @@ function hostStart(s) {
   H.auto = H.role === "player";
   // 出す問題：鍵なし＝既定（Claude の問題をランダム）、鍵あり＝その大会（登録した順番どおり）
   if (typeof H.src !== "string" || !Array.isArray(H.extra) || !H.extra.length) Object.assign(H, { src: "", key: "", extra: [] });
+  if (!playing() && SCHOOL_SETS[H.src]) H.extra = SCHOOL_SETS[H.src];
   setExtra(H.src, H.extra);
   const N = poolIdx().length;
   if (!(Number.isInteger(H.qn) && H.qn >= 1 && H.qn <= N)) H.qn = defaultQn();
@@ -778,7 +784,7 @@ const BASE_N = QUESTIONS.length;
 // 鍵で受け取った問題を QUESTIONS の後ろにつなぐ（ゲームの中では QUESTIONS の番号で問題を指すため）
 function setExtra(name, list) {
   QUESTIONS.length = BASE_N;
-  if (name && Array.isArray(list)) for (const q of list) QUESTIONS.push(Object.assign({}, q, { src: name }));
+  if (Array.isArray(list)) list.forEach((q, k) => { QUESTIONS[SCHOOL_AT + k] = Object.assign({}, q, { src: name || "*" }); });
 }
 const normKey = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 async function useKey() {
@@ -816,16 +822,17 @@ function dropKey() {
 const poolIdx = (src = H.src) => QUESTIONS.map((q, i) => (q.src === src ? i : -1)).filter((i) => i >= 0);
 const defaultQn = () => { const N = poolIdx().length; return H.src ? N : Math.min(10, N); };
 function showSrc() {
+  schoolSets();
   const N = poolIdx().length;
   $("keyIn").style.display = H.src ? "none" : "";
   $("btnKeyOff").style.display = H.src ? "" : "none";
   $("srcWin").innerHTML = H.src
     ? `<div class="t">${esc(H.src)}</div><div class="s">${N}問・${H.shuf ? "ランダムに" : "作った順に"}出します</div>`
-    : `<div class="t">デフォルト</div><div class="s">いろいろな問題からランダムに出します</div>`;
+    : `<div class="t">いつもの問題</div><div class="s">いろいろな問題からランダムに出します</div>`;
   $("optQn").max = String(N); $("optQn").value = String(H.qn); $("qnMax").textContent = String(N);
   // 出す順番は、鍵で選んだ問題のときだけ選べる（デフォルトはいつもランダム）
   $("orderRow").style.display = H.src ? "" : "none"; $("optOrder").value = H.shuf ? "rand" : "seq";
-  $("qnNote").textContent = !H.src ? "デフォルトの問題から毎回ランダムに選びます（最近出た問題はなるべく避けます）。"
+  $("qnNote").textContent = !H.src ? "いつもの問題から毎回ランダムに選びます（最近出た問題はなるべく避けます）。"
     : H.shuf ? "登録した問題からランダムに選び、出す順番も入れかえます。" : "登録した順番で、先頭から出します。";
 }
 const shuffleArr = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -850,7 +857,7 @@ function teamMembers(t) { return Object.entries(H.members).filter(([, x]) => x.t
 function playing() { return H.qi >= 0 && !finished(); }
 function renderHubLobby() {
   if (!H.code) return;
-  ["optTeams", "optQn", "btnQnAll", "optOrder", "optKey", "btnKey", "btnKeyOff"].forEach((id) => { $(id).disabled = playing(); });
+  ["optTeams", "optQn", "btnQnAll", "optOrder", "optKey", "btnKey", "btnKeyOff", "optSet"].forEach((id) => { $(id).disabled = playing(); });
   $("hPlaying").textContent = playing() ? `いま第${H.qi + 1}問まで進んでいます（全${H.order.length}問）。チーム数・出す問題・問題の数は、このゲームが終わるまで変えられません。` : "";
   $("btnStart").textContent = playing() ? "続きから再開" : "スタート";
   // 自分も答えるときの、なまえとチーム
@@ -958,7 +965,7 @@ async function startGame() {
   H.mode = "rate"; H.limit = Number($("optLimit").value);
   if (fresh) {
     H.qn = qnValue();
-    H.order = H.src ? (H.shuf ? shuffleArr(poolIdx()) : poolIdx()).slice(0, H.qn) : pickDefault(H.qn); H.qi = -1; H.answers = []; H.manual = []; H.roster = []; H.scores = [];
+    H.order = H.src ? (H.shuf ? shuffleArr(poolIdx()) : poolIdx()).slice(0, H.qn) : schoolFreeze(pickDefault(H.qn)); H.qi = -1; H.answers = []; H.manual = []; H.roster = []; H.scores = [];
   }
   if (H.qi >= 0) { H.phase = "ranking"; step(); return; } // 続きから：今の順位を見せてから次の問題へ
   nextQ();
@@ -1136,7 +1143,7 @@ function viewReceive(m) {
 }
 function viewSnapshot() {
   const m = {}; for (const [c, x] of Object.entries(H.members)) m[c] = { name: x.name, team: x.team, online: !!(H.conns.get(c) && H.conns.get(c).open) };
-  return { code: H.code, members: m, phase: H.phase, order: H.order, qi: H.qi, answers: H.answers, manual: H.manual, roster: H.roster, scores: H.scores, mode: H.mode, teamN: H.teamN, limit: H.limit, qn: H.qn, src: H.src, extra: H.src ? H.extra : [], auto: H.auto, remainMs: H.phase === "question" ? Math.max(0, H.deadline - Date.now()) : 0 };
+  return { code: H.code, members: m, phase: H.phase, order: H.order, qi: H.qi, answers: H.answers, manual: H.manual, roster: H.roster, scores: H.scores, mode: H.mode, teamN: H.teamN, limit: H.limit, qn: H.qn, src: H.src, extra: H.extra, auto: H.auto, remainMs: H.phase === "question" ? Math.max(0, H.deadline - Date.now()) : 0 };
 }
 function sendView(conn) { if (conn.open) conn.send({ t: "view", s: viewSnapshot() }); }
 function sendViewAll() { if (!H.views.size) return; const s = viewSnapshot(); for (const c of H.views) if (c.open) c.send({ t: "view", s }); }

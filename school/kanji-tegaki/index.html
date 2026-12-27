@@ -316,7 +316,10 @@
 <!-- 公開先はファイルを1本ずつ最大10分ためる。新しい index.html と古い scene.js が混ざると止まる（12/14 出陣が真っ黒になった）。
      room.js・questions.js・scene.js を直したら、下の v= をそろえて上げる -->
 <script src="lib/room.js?v=1214c"></script>
+<script src="../school.js"></script>
+<script>schoolLoad("kanji-tegaki")</script>
 <script src="questions.js?v=1214c"></script>
+<script>schoolUse(QUESTIONS)</script>
 <script src="scene.js?v=1214c"></script>
 <script>
 const SEATS = 5;           // 回答者の数＝ミスできる回数（1人1回まで時間切れOK）
