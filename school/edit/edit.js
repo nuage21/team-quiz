@@ -29,15 +29,21 @@ function ask(text, yes) {
 }
 
 // ---- 一覧 ----
-// 一覧に出す：問題・正解・そのほかの選択肢・絵
+const SHORT = { "quiz-gassen": "クイズ合戦", "gomoji-bakudan": "5文字完成", "relay-bakudan": "リレー", torokko: "トロッコ", "kanji-furigana": "ふりがな", "kanji-tegaki": "手書き" };
+// 一覧に出す：問題・正解・まちがいの選択肢・絵。トロッコは、ゲームに出る2つだけを見せる
 function look(g, q) {
-  if (g === "gomoji-bakudan") return { q: q[0], a: q[1] };
-  if (g === "relay-bakudan") return { q: q.q, a: `答え ${q.a.length}個`, x: q.a.slice(0, 8).map((e) => e.split("|")[0]).join("・") + (q.a.length > 8 ? " …" : "") };
-  if (g === "kanji-furigana") return { q: q.k, a: q.a.split("|").join("・") };
-  if (g === "kanji-tegaki") return { q: q.k.split("|").join("・"), a: q.y, x: q.c };
-  if (!q.c) return { q: q.q, a: q.a.join("・"), p: q.img ? [q.img] : [] };
-  return { q: q.q, a: q.c[q.a], x: "ほか：" + q.c.filter((_, i) => i !== q.a).join("・"), p: q.f ? [q.f[q.a], q.f[q.a ? 0 : 1]] : q.img ? [q.img] : [] };
+  if (g === "gomoji-bakudan") return { q: q[0], ok: [q[1]] };
+  if (g === "relay-bakudan") return { q: q.q, ok: [`${q.a.slice(0, 6).map((e) => e.split("|")[0]).join("・")}${q.a.length > 6 ? "・など" : ""}`, "", `（${q.a.length}個）`] };
+  if (g === "kanji-furigana") return { q: q.k, ok: [q.a.split("|").join("・")] };
+  if (g === "kanji-tegaki") return { q: q.k.split("|").join("・"), ok: [q.y], x: q.c };
+  if (!q.c) return { q: q.q, ok: [q.a.join("・")], img: q.img };
+  const f = q.f || [];
+  if (g === "torokko") { const w = q.a ? 0 : 1; return { q: q.q, ok: [q.c[q.a], f[q.a]], no: [[q.c[w], f[w]]] }; }
+  return { q: q.q, ok: [q.c[q.a]], no: [[q.c.filter((_, i) => i !== q.a).join("・")]], img: q.img };
 }
+// 「・」で区切った言葉の途中では折り返さない
+const words = (t) => t.split("・").map((x, i, a) => `<span class="w">${esc(x)}${i < a.length - 1 ? "・" : ""}</span>`).join("");
+const ans = (cls, mark, [t, p, n]) => `<span class="ans ${cls}"><i>${mark}</i>${p ? `<img loading="lazy" src="${esc(pic(p))}" alt="">` : ""}<span>${words(t)}${n ? `<span class="w">${n}</span>` : ""}</span></span>`;
 const rows = () => S.rows[S.game] || [];
 async function load(game) {
   S.game = game; S.lv = 0; S.view = "on"; $("find").value = "";
@@ -48,20 +54,23 @@ async function load(game) {
 }
 function draw() {
   const g = GAMES[S.game], word = $("find").value.trim();
-  $("games").innerHTML = Object.entries(GAMES).map(([k, x]) => `<button data-g="${k}" class="${k === S.game ? "on" : ""}">${x.icon} ${x.name}</button>`).join("");
-  const base = rows(), on = base.filter((r) => !r.off), off = base.length - on.length;
-  const chip = (k, t) => `<button data-c="${k}" class="${(S.view === "off" ? "off" : String(S.lv)) === k ? "on" : ""}">${t}</button>`;
-  $("chips").innerHTML = chip("0", `すべて ${on.length}`) + Object.entries(g.levels || {}).map(([d, t]) => chip(d, `${t} ${on.filter((r) => levelOf(r.q) === +d).length}`)).join("") + (off || S.view === "off" ? chip("off", `外した問題 ${off}`) : "");
-  const list = base.filter((r) => r.off === (S.view === "off") && (!S.lv || S.view === "off" || levelOf(r.q) === S.lv) && (!word || JSON.stringify(r.q).includes(word)));
-  $("count").textContent = word ? `${list.length}問 見つかりました` : "";
-  $("list").innerHTML = list.map((r) => {
-    const l = look(S.game, r.q), d = levelOf(r.q);
-    return `<div class="item"><button class="row ${r.off ? "off" : ""}" data-id="${r.id}"><span class="t">${r.state === "new" ? '<span class="tag">足した</span>' : r.state ? '<span class="tag">直した</span>' : ""}${g.levels ? `<span class="tag">${g.levels[d]}</span>` : ""}<b>${esc(l.q)}</b><span class="a">${esc(l.a)}</span>${l.x ? `<br><span class="x">${esc(l.x)}</span>` : ""}</span>${l.p && l.p.length ? `<span class="thumbs">${l.p.map((p) => `<img loading="lazy" src="${esc(pic(p))}" alt="">`).join("")}</span>` : ""}</button></div>`;
-  }).join("") || `<p class="count">問題がありません。</p>`;
-  S.list = list;
+  $("games").innerHTML = Object.entries(GAMES).map(([k, x]) => `<button data-g="${k}" class="${k === S.game ? "on" : ""}">${x.icon} ${SHORT[k]}</button>`).join("");
+  const on = rows().filter((r) => !r.off), off = rows().length - on.length, out = S.view === "off";
+  const opt = (v, t, n) => `<option value="${v}">${t}（${n}問）</option>`;
+  $("lv").innerHTML = opt("0", "すべての問題", on.length) + Object.entries(g.levels || {}).map(([d, t]) => opt(d, t, on.filter((r) => levelOf(r.q) === +d).length)).join("") + (off || out ? opt("off", "外した問題", off) : "");
+  $("lv").value = out ? "off" : String(S.lv);
+  const list = rows().filter((r) => r.off === out && (!S.lv || levelOf(r.q) === S.lv) && (!word || JSON.stringify(r.q).includes(word)));
+  $("count").textContent = word ? `「${word}」は${list.length}問` : ""; $("count").hidden = !word;
+  const tile = S.game.startsWith("kanji");
+  const row = (r) => {
+    const l = look(S.game, r.q), tag = r.state ? `<span class="tag">${r.state === "new" ? "足した" : "直した"}</span>` : "";
+    return `<button class="row" data-id="${r.id}"><span>${tag}<b>${esc(l.q)}</b>${l.img ? `<img class="qimg" loading="lazy" src="${esc(pic(l.img))}" alt="">` : ""}</span><span>${ans("ok", "○", l.ok)}${(l.no || []).map((n) => ans("no", "×", n)).join("")}${l.x ? `<span class="x">${esc(l.x)}</span>` : ""}</span></button>`;
+  };
+  const groups = g.levels ? Object.entries(g.levels).map(([d, t]) => [t, list.filter((r) => levelOf(r.q) === +d)]) : [[out ? "外した問題" : "すべての問題", list]];
+  $("list").innerHTML = groups.filter(([, l]) => l.length).map(([t, l]) => `<h2 class="group">${t}<small>${l.length}問</small></h2><div class="rows ${tile ? "tiles" : ""}">${l.map(row).join("")}</div>`).join("") || `<p class="count">問題がありません。</p>`;
 }
 $("games").onclick = (e) => { const b = e.target.closest("[data-g]"); if (b) load(b.dataset.g); };
-$("chips").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; S.view = b.dataset.c === "off" ? "off" : "on"; S.lv = +b.dataset.c || 0; draw(); };
+$("lv").onchange = () => { const v = $("lv").value; S.view = v === "off" ? "off" : "on"; S.lv = +v || 0; draw(); scrollTo(0, 0); };
 $("find").oninput = draw;
 $("list").onclick = (e) => { const b = e.target.closest("[data-id]"); if (b) edit(rows().find((r) => r.id === +b.dataset.id)); };
 
@@ -86,7 +95,7 @@ function form(err = "") {
   else h = `<div class="f"><label for="q">問題文</label><textarea id="q" maxlength="80" style="min-height:84px">${esc(q.q)}</textarea></div>`;
   if (g === "relay-bakudan") h += `<div class="f"><label for="a">答え（5つ以上）</label><textarea id="a">${esc(q.a.join("\n"))}</textarea><p class="hint"><span class=w>1行に1つ。</span><span class=w>同じ答えの別の書き方は「|」で区切る。</span><span class=w>例：月曜日|月曜</span></p></div>` + fld("s", "付けても外しても正解にする言葉（なくてもよい）", (q.s || []).join("・"), "<span class=w>例：「座」と入れると、</span><span class=w>「おひつじ」も「おひつじ座」も正解</span>");
   if (g === "torokko") {
-    h += fld("c0", "正解", q.c[0], "", 40) + picBox(0, "正解の画像", q.f && q.f[0]) + fld("c1", "まちがい", q.c[1], "", 40) + picBox(1, "まちがいの画像", q.f && q.f[1]);
+    h += `<div class="good">${fld("c0", "○ 正解", q.c[0], "", 40)}${picBox(0, "画像（なくてもよい）", q.f && q.f[0])}</div><div class="bad">${fld("c1", "× まちがい", q.c[1], "", 40)}${picBox(1, "画像（なくてもよい）", q.f && q.f[1])}</div>`;
     if (q.f && q.f.some(Boolean)) h += `<div class="f"><label><input type="checkbox" id="h" ${q.h ? "checked" : ""}> 答えが出るまで名前をかくす</label></div>`;
   }
   if (g === "quiz-gassen") {
