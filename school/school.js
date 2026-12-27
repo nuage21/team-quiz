@@ -1,7 +1,6 @@
 const SCHOOL = {"id":"school","name":"スクール版","api":"https://team-quiz-school.nuage21.workers.dev"};
 // 先生が直した問題を読む（頭の SCHOOL は build.mjs が付ける）。読めないときは、前に読んだ問題か、もとの問題で遊べる
 const SCHOOL_AT = 5000; // クイズ合戦で、部屋ごとに固めた問題を置く番号
-const SCHOOL_SETS = Object.create(null);
 let schoolApp = "", schoolFailed = false;
 function schoolLoad(app) {
   schoolApp = app;
@@ -22,8 +21,7 @@ function schoolUse(list) {
   if (schoolFailed) schoolNote();
   if (!Array.isArray(qs) || !qs.length) return;
   if (schoolApp === "quiz-gassen") {
-    const all = qs.map(({ set, ...q }) => { if (q.img) q.img = schoolPic(q.img); if (set) (SCHOOL_SETS[set] = SCHOOL_SETS[set] || []).push(q); return set ? null : { src: "", ...q }; });
-    qs = all.filter(Boolean);
+    qs = qs.map((q) => ({ src: "", ...q, ...(q.img ? { img: schoolPic(q.img) } : {}) }));
   }
   list.length = 0;
   for (const q of qs) list.push(q);
@@ -37,25 +35,9 @@ function schoolNote() {
   });
 }
 
-// ---- クイズ合戦：出題する問題の選び方 ----
-// 選んだ問題は部屋といっしょに固めて持つ（遊んでいる途中で先生が直しても、出ている問題はずれない）
+// クイズ合戦：選んだ問題は部屋といっしょに固めて持つ（遊んでいる途中で先生が直しても、出ている問題はずれない）
 function schoolFreeze(idx) {
   H.extra = idx.map((i) => QUESTIONS[i]);
   setExtra("", H.extra);
   return idx.map((_, k) => SCHOOL_AT + k);
-}
-function schoolSets() {
-  const el = $("optSet"), names = Object.keys(SCHOOL_SETS);
-  if (H.src && !names.includes(H.src)) names.push(H.src);
-  el.style.display = names.length ? "" : "none";
-  el.innerHTML = ["", ...names].map((n) => `<option value="${esc(n)}">${esc(n || "いつもの問題")}</option>`).join("");
-  el.value = H.src;
-  el.onchange = () => {
-    if (playing()) return;
-    const n = el.value;
-    Object.assign(H, { src: n, key: "", extra: SCHOOL_SETS[n] || [], shuf: false });
-    setExtra(H.src, H.extra);
-    H.qn = defaultQn();
-    showSrc(); checkQn(); save(); sendViewAll(); renderHubLobby();
-  };
 }
