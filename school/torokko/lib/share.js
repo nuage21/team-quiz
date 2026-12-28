@@ -316,7 +316,7 @@ body .r-screen button#rRoleSolo::before, .phone #btnRoleSolo::before { content: 
   function begin() {
     baseCid = P.cid;
     if (wantSolo) { wantSolo = false; write(SOLO, P.room); }
-    solo = isLocal() && read(SOLO) === P.room;
+    solo = !QUIZ && isLocal() && read(SOLO) === P.room;
     document.body.classList.toggle("sh-solo", solo);
     const s = read(SAVE), ok = s && s.room === P.room && Date.now() - s.at < KEEP && Array.isArray(s.people) && s.people.length;
     people = ok ? s.people.map((x) => { const p = newPerson(x.k); return Object.assign(p, { name: x.name, seat: x.seat, team: x.team ?? -1, joined: true, at: 1 }); }) : [newPerson(0)];
@@ -344,7 +344,7 @@ body .r-screen button#rRoleSolo::before, .phone #btnRoleSolo::before { content: 
   }
   document.addEventListener("DOMContentLoaded", () => {
     const player = $(QUIZ ? "btnRolePlayer" : "rRolePlayer"), join = $(QUIZ ? "btnHubJoin" : "rMyJoin"), go = $(QUIZ ? "btnStart" : "rStart");
-    if (!player || !join || !go) return;
+    if (QUIZ || !player || !join || !go) return; // クイズ合戦はチームで競うので、1台では遊びにくい（2026-12-28 Ryotaさん）
     const b = document.createElement("button"); b.id = QUIZ ? "btnRoleSolo" : "rRoleSolo"; b.className = player.className;
     b.innerHTML = '1台でみんなで遊ぶ<small><span class="w">なまえを人数分登録して、</span><span class="w">1台を順番に</span><span class="w">回します。</span></small>';
     player.after(b);
