@@ -149,21 +149,21 @@ const HIRA = /^[ぁ-ゖー]+$/;
 const L3 = { 1: "やさしい", 2: "ふつう", 3: "難しい" };
 
 const GAMES = {
-  "quiz-gassen": { name: "クイズ合戦", icon: "🏆", key: (q) => q.q, min: { 0: 10 } },
+  "quiz-gassen": { name: "クイズ合戦", icon: "🏆", sort: "ジャンル", levels: { 1: "国語", 2: "数学", 3: "理科", 4: "社会", 5: "英語", 6: "音楽・美術・体育・家庭", 7: "雑学" }, key: (q) => q.q, min: { 0: 10 } },
   "gomoji-bakudan": { name: "5文字完成クイズ", icon: "🔤", levels: L3, key: (q) => q[0], min: { 1: 2, 2: 3, 3: 5 } },
   "relay-bakudan": { name: "リレーバクダン", icon: "💣", levels: L3, key: (q) => q.q, min: { 1: 2, 2: 3, 3: 5 } },
   torokko: { name: "トロッコ分かれ道", icon: "⛏️", levels: L3, key: (q) => q.q + "\n" + [...q.c].sort().join("\n"), min: { 1: 2, 2: 3, 3: 5 } },
   "kanji-furigana": { name: "漢字ふりがなクイズ", icon: "📖", levels: { 1: "1 小学校の読み", 2: "2 中学校の読み", 3: "3 中学校の難しい読み", 4: "4 大人でも迷う読み", 5: "5 最後の1問" }, key: (q) => q.k, min: { 1: 1, 2: 5, 3: 2, 4: 1, 5: 1 } },
   "kanji-tegaki": { name: "漢字手書きクイズ", icon: "✍🏻", levels: { 1: "1 小1〜3の字", 2: "2 小4〜6の字", 3: "3 中学の字", 4: "4 難しい字", 5: "5 最後の1問" }, key: (q) => q.k, min: { 1: 2, 2: 3, 3: 3, 4: 1, 5: 1 } },
 };
-const levelOf = (q) => (Array.isArray(q) ? q[2] : q.d) || 0;
+const levelOf = (q) => (Array.isArray(q) ? q[2] : q.d || q.g) || 0;
 
 // 1回のゲームに足りる数が残っているか。足りないときは、先生に見せる文を返す
 function minimum(game, list) {
   const g = GAMES[game];
   for (const [d, m] of Object.entries(g.min)) {
-    const c = list.filter((q) => (g.levels ? levelOf(q) === +d : true)).length;
-    if (c < m) return g.levels ? `「${g.levels[d]}」の問題は、${m}問より少なくできません。先に別の問題を足してください。` : `問題は、${m}問より少なくできません。先に別の問題を足してください。`;
+    const c = list.filter((q) => (+d ? levelOf(q) === +d : true)).length;
+    if (c < m) return +d ? `「${g.levels[d]}」の問題は、${m}問より少なくできません。先に別の問題を足してください。` : `問題は、${m}問より少なくできません。先に別の問題を足してください。`;
   }
   return "";
 }
@@ -224,6 +224,8 @@ function check(game, x, school) {
       if (!o.a.length) return err("正解を1つ以上入れてください。");
     }
     if (x.img) { if (!isPic(x.img, school)) return err("この画像は使えません。"); o.img = x.img; }
+    if (!lv(x.g, 7)) return err("ジャンルを選んでください。");
+    o.g = x.g;
     return { q: o };
   }
   return err("このゲームは編集できません。");
@@ -309,7 +311,7 @@ $("find").oninput = draw;
 $("list").onclick = (e) => { const b = e.target.closest("[data-id]"); if (b) edit(rows().find((r) => r.id === +b.dataset.id)); };
 
 // ---- 1問の編集 ----
-const blank = { "gomoji-bakudan": () => ["", "", 2], "relay-bakudan": () => ({ q: "", a: [], d: 2 }), torokko: () => ({ q: "", c: ["", ""], a: 0, d: 2 }), "quiz-gassen": () => ({ q: "", c: ["", "", "", ""], a: 0 }), "kanji-furigana": () => ({ k: "", a: "", d: 2 }), "kanji-tegaki": () => ({ k: "", y: "", d: 2, c: "" }) };
+const blank = { "gomoji-bakudan": () => ["", "", 2], "relay-bakudan": () => ({ q: "", a: [], d: 2 }), torokko: () => ({ q: "", c: ["", ""], a: 0, d: 2 }), "quiz-gassen": () => ({ q: "", c: ["", "", "", ""], a: 0, g: S.lv }), "kanji-furigana": () => ({ k: "", a: "", d: 2 }), "kanji-tegaki": () => ({ k: "", y: "", d: 2, c: "" }) };
 $("add").onclick = () => edit(null);
 function edit(row) {
   S.cur = row;
@@ -338,7 +340,7 @@ function form(err = "") {
     h += q.c ? `<div class="f"><div class="l">選択肢（丸を付けたものが正解）</div>${[0, 1, 2, 3].map((i) => `<div class="opt"><input type="radio" name="ok" value="${i}" aria-label="${i + 1}つ目が正解" ${q.a === i ? "checked" : ""}><input type="text" id="c${i}" value="${esc(q.c[i] || "")}" maxlength="40" aria-label="選択肢${i + 1}" autocomplete="off"></div>`).join("")}<p class="hint">使わない欄は空けておく</p></div>`
       : `<div class="f"><label for="a">正解にする答え</label><textarea id="a" style="min-height:110px">${esc(q.a.join("\n"))}</textarea><p class="hint"><span class=w>1行に1つ。</span><span class=w>漢字とひらがななど、</span><span class=w>正解にしたい書き方を全部書く</span></p></div>`;
   }
-  if (L) h += `<div class="f"><div class="l">難しさ</div><div class="chips">${Object.entries(L).map(([d, t]) => `<button data-lv="${d}" class="${levelOf(q) === +d ? "on" : ""}">${t}</button>`).join("")}</div></div>`;
+  if (L) h += `<div class="f"><div class="l">${GAMES[g].sort || "難しさ"}</div><div class="chips">${Object.entries(L).map(([d, t]) => `<button data-lv="${d}" class="${levelOf(q) === +d ? "on" : ""}">${t}</button>`).join("")}</div></div>`;
   $("editBox").innerHTML = `<div class="head"><h2>${r ? "問題を直す" : "問題を足す"}</h2><button id="close">閉じる</button></div>${h}<div class="err" id="err">${esc(err)}</div><p class="hint" style="margin-bottom:10px"><span class=w>保存した内容は、</span><span class=w>すべての学校のゲームに</span><span class=w>反映されます。</span></p><div class="foot"><button class="main" id="save">保存する</button>${r ? `<button class="${r.off ? "" : "warn"}" id="off">${r.off ? "また出すようにする" : "この問題を外す"}</button>${r.off && S.owner ? '<button class="warn" id="del">完全に削除する</button>' : ""}${r.state === "edited" ? '<button id="undo">はじめの内容にもどす</button>' : ""}` : ""}</div>`;
 }
 // 画面の入力を1問の形にする
@@ -352,6 +354,7 @@ function read() {
   const o = { q: v("q") };
   if (q.c) { o.c = [0, 1, 2, 3].map((i) => v("c" + i)); const x = document.querySelector("[name=ok]:checked"); o.a = x ? +x.value : -1; } else o.a = lines(v("a"));
   if (q.img) o.img = q.img;
+  o.g = q.g;
   return o;
 }
 // 空けた選択肢をつめる
@@ -386,7 +389,7 @@ $("editBox").onclick = async (e) => {
   if (b.id === "off") return send({ op: r.off ? "show" : "hide", id: r.id, rev: r.rev }, r.off ? "また出るようにしました" : "外しました");
   if (b.id === "del") return void ((await ask(`「${look(S.game, r.q).q}」を\n完全に削除しますか？\nすべての学校のゲームから消えて、\nもとに戻せません。`, "削除する")) && send({ op: "delete", id: r.id, rev: r.rev }, "削除しました"));
   if (b.id === "undo") return send({ op: "undo", id: r.id, rev: r.rev }, "はじめの内容にもどしました");
-  if (d.lv) { keep(); if (Array.isArray(S.draft)) S.draft[2] = +d.lv; else S.draft.d = +d.lv; return form(); }
+  if (d.lv) { keep(); if (Array.isArray(S.draft)) S.draft[2] = +d.lv; else S.draft[S.game === "quiz-gassen" ? "g" : "d"] = +d.lv; return form(); }
   if (d.kind) { keep(); const q = S.draft; if ((d.kind === "c") === !!q.c) return; if (q.c) { q.a = [q.c[q.a] || ""].filter(Boolean); delete q.c; } else { q.c = [q.a[0] || "", "", "", ""]; q.a = 0; } return form(); }
   if (d.nopic) { keep(); if (d.nopic === "img") delete S.draft.img; else if (S.draft.f) S.draft.f[+d.nopic] = ""; return form(); }
   if (d.pic) { keep(); return pickPic(d.pic); }
