@@ -313,6 +313,7 @@
 <script src="lib/peerjs.min.js"></script>
 <script src="lib/relay.js"></script>
 <script src="lib/qrcode.js"></script>
+<script src="lib/share.js"></script>
 <!-- 公開先はファイルを1本ずつ最大10分ためる。新しい index.html と古い scene.js が混ざると止まる（12/14 出陣が真っ黒になった）。
      room.js・questions.js・scene.js を直したら、下の v= をそろえて上げる -->
 <script src="lib/room.js?v=1214c"></script>
@@ -1632,6 +1633,7 @@ function renderPlay() {
 // =====================================================================
 // 起動
 // =====================================================================
+shareInit("kanji-tegaki"); // 1台を何人かで回して使う（lib/share.js）
 Room.init({
   prefix: ID_PREFIX, title: "✍🏻 漢字手書きクイズ",
   desc: '<span class="w">墨の異界へ出陣！</span><span class="w">ボスが撃ってくる読みを、</span><span class="w">スマホに漢字で書いて</span><span class="w">斬り返そう。</span><span class="w">25秒で書けないと</span><span class="w">次の人へ交代。</span>',

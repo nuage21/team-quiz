@@ -343,6 +343,7 @@
 <script src="lib/peerjs.min.js"></script>
 <script src="lib/relay.js"></script>
 <script src="lib/qrcode.js"></script>
+<script src="lib/share.js"></script>
 <script src="lib/room.js"></script>
 <script src="lib/synth.js"></script>
 <script src="questions.js"></script>
@@ -1150,12 +1151,13 @@ function renderPlay() {
 // 起動
 // =====================================================================
 const COUNT_OPTS = [5, 6, 7, 8, 9, 10].map((n) => `<option value="${n}" ${n === 8 ? "selected" : ""}>${n}問</option>`).join("");
+shareInit("relay-bakudan"); // 1台を何人かで回して使う（lib/share.js）
 Room.init({
   prefix: ID_PREFIX, title: "💣 リレーバクダン",
   desc: '<span class="w">答えがたくさんあるお題に、</span><span class="w">1番から5番まで</span><span class="w">順番に1つずつ答えます。</span><span class="w">まちがえても</span><span class="w">ブブー！で</span><span class="w">何度でもやり直し。</span><span class="w">時間切れで…ドカン！</span>',
   settingsHtml: `
     <div class="r-field"><span>問題の数</span><select id="optCount">${COUNT_OPTS}</select></div>
-    <div class="r-field"><span>制限時間</span><select id="optTime"><option value="20">5人で合計 20秒</option><option value="30" selected>5人で合計 30秒</option><option value="45">5人で合計 45秒</option><option value="60">5人で合計 60秒</option></select></div>
+    <div class="r-field"><span>制限時間</span><select id="optTime"><option value="20">5人で合計 20秒</option><option value="30" selected>5人で合計 30秒</option><option value="45">5人で合計 45秒</option><option value="60">5人で合計 60秒</option><option value="90">5人で合計 90秒</option><option value="120">5人で合計 120秒</option></select></div>
     <p class="r-note" id="poolInfo"></p>
     <div class="r-line"><button class="ghost small" id="btnResetUsed">出た問題の記録を消す</button></div>`,
   audio, hostReceive, hostDrop, playerReceive, localPlayerInit, localJoin, seatList, start, snapshot, apply, onSync, viewInit,
