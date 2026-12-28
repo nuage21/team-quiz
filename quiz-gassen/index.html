@@ -401,7 +401,7 @@
   <div class="card2">
     <h3>設定</h3>
     <div class="field"><span>チーム数</span><select id="optTeams"></select></div>
-    <div class="field"><span>制限時間</span><select id="optLimit"><option value="20">1問 20秒</option><option value="30" selected>1問 30秒</option><option value="45">1問 45秒</option><option value="60">1問 60秒</option><option value="90">1問 90秒</option></select></div>
+    <div class="field"><span>制限時間</span><select id="optLimit"><option value="20">1問 20秒</option><option value="30" selected>1問 30秒</option><option value="45">1問 45秒</option><option value="60">1問 60秒</option><option value="90">1問 90秒</option><option value="120">1問 120秒</option></select></div>
     <div class="field" id="orderRow"><span>出す順番</span><select id="optOrder"><option value="seq">順番どおり</option><option value="rand">ランダム</option></select></div>
     <div class="field"><span>問題の数</span><span class="qnwrap"><input type="number" class="qn" id="optQn" min="1" step="1" inputmode="numeric"> 問<span class="qnmax">（最大<b id="qnMax"></b>問）</span><button class="small" id="btnQnAll">全部</button></span></div>
     <p class="note" id="qnNote"></p>
@@ -488,6 +488,7 @@
 <script src="lib/relay.js"></script>
 <script src="lib/synth.js"></script>
 <script src="lib/qrcode.js"></script>
+<script src="lib/share.js"></script>
 <script src="questions.js"></script>
 <script>
 // =====================================================================
@@ -1481,6 +1482,7 @@ async function hubMenu() {
 // 起動
 // =====================================================================
 // 前に作った部屋が残っていれば、続きか新しく作るかを聞く（続きは、その部屋の司会あり・なしのまま）
+shareInit("quiz-gassen"); // 1台を何人かで回して使う（lib/share.js）
 async function makeRoom(role) {
   audio();
   const s = loadSaved();

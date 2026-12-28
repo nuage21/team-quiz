@@ -286,6 +286,7 @@
 <script src="lib/peerjs.min.js"></script>
 <script src="lib/relay.js"></script>
 <script src="lib/qrcode.js"></script>
+<script src="lib/share.js"></script>
 <script src="lib/room.js"></script>
 <script src="questions.js"></script>
 <script src="scene.js"></script>
@@ -1391,6 +1392,7 @@ function renderPlay() {
 // =====================================================================
 // 起動
 // =====================================================================
+shareInit("kanji-furigana"); // 1台を何人かで回して使う（lib/share.js）
 Room.init({
   prefix: ID_PREFIX, title: "📖 漢字ふりがなクイズ",
   desc: '<span class="w">基地から発進して、</span><span class="w">海・空・宇宙の敵をたおそう！</span><span class="w">飛んでくる漢字の</span><span class="w">よみがなを入れると</span><span class="w">ミサイルで爆破。</span><span class="w">15秒で読めないと</span><span class="w">被弾して次の人へ。</span>',
